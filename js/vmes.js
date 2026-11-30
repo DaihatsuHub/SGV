@@ -2,7 +2,7 @@
 // VENTAS MENSUALES x ARTÍCULO
 // ═══════════════════════════════════════════════════════════
 
-let _vmesRows = [], _vmesMonths = [], _vmesFiltrado = false;
+let _vmesRows = [], _vmesMonths = [], _vmesFiltrado = false, _vmesCostoOculto = false;
 const VMES_MES3 = ['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
 
 function vmesMonths(n){
@@ -122,7 +122,7 @@ async function vmesGenerar(){
     const r=await apiGet('/informes/vmes?'+qs.join('&'));
     if(!r.ok){ toast(r.error||'Error al generar','err'); if(status) status.textContent=''; return; }
 
-    _vmesRows=r.filas||[]; _vmesMonths=r.meses||[]; _vmesFiltrado=!!r.filtrado;
+    _vmesRows=r.filas||[]; _vmesMonths=r.meses||[]; _vmesFiltrado=!!r.filtrado; _vmesCostoOculto=!!r.costoOculto;
     vmesRender(_vmesRows, _vmesMonths);
     if(status){
       const quien=[];
@@ -146,14 +146,14 @@ function vmesRender(rows, months){
   const filt=_vmesFiltrado;
   const grid = filt
     ? `120px 100px ${months.map(()=>'58px').join(' ')} 72px 100px`
-    : `120px 100px ${months.map(()=>'58px').join(' ')} 72px 64px 92px 64px 100px 78px 70px 92px`;
+    : `120px 100px ${months.map(()=>'58px').join(' ')} 72px 64px 92px 64px 100px${_vmesCostoOculto?'':' 78px 70px 92px'}`;   // FOB/gasto/costo sólo si el grupo los ve
   head.style.gridTemplateColumns=grid;
   head.innerHTML=
     `<span>Código</span><span>Marca</span>`
     + months.map(m=>`<span style="text-align:right">${m.label}</span>`).join('')
     + (filt
         ? `<span style="text-align:right">Total</span><span style="text-align:right">Precio</span>`
-        : `<span style="text-align:right">Stock</span><span style="text-align:right;background:#000;color:#fff;font-weight:700;padding:0 4px;border-radius:2px">REPO</span><span>DFec</span><span style="text-align:right">DIng</span><span style="text-align:right">Precio</span><span style="text-align:right">FOB</span><span style="text-align:right">Gasto2</span><span style="text-align:right">Costo2</span>`);
+        : `<span style="text-align:right">Stock</span><span style="text-align:right;background:#000;color:#fff;font-weight:700;padding:0 4px;border-radius:2px">REPO</span><span>DFec</span><span style="text-align:right">DIng</span><span style="text-align:right">Precio</span>${_vmesCostoOculto?'':'<span style="text-align:right">FOB</span><span style="text-align:right">Gasto2</span><span style="text-align:right">Costo2</span>'}`);
   if(!rows.length){ body.innerHTML='<div class="empty">Sin resultados — probá otras marcas, otro cliente o más meses.</div>'; return; }
   const numF=v=>(v||0).toLocaleString('es-AR');
   const fdate=d=>{ if(!d) return ''; const p=d.substring(0,10).split('-'); return p.length===3?`${p[2]}/${p[1]}/${p[0].slice(-2)}`:''; };
@@ -171,9 +171,9 @@ function vmesRender(rows, months){
            <span class="col-sm">${fdate(r.dfec)}</span>
            <span style="text-align:right;font-family:var(--mono)">${r.ding?numF(r.ding):''}</span>
            <span style="text-align:right;font-family:var(--mono)">${reciFmt(r.precio)}</span>
-           <span style="text-align:right;font-family:var(--mono)">${reciFmt(r.fob)}</span>
+           ${_vmesCostoOculto?'':`<span style="text-align:right;font-family:var(--mono)">${reciFmt(r.fob)}</span>
            <span style="text-align:right;font-family:var(--mono)">${reciFmt(r.gas2)}</span>
-           <span style="text-align:right;font-family:var(--mono)">${reciFmt(r.costo)}</span>`}
+           <span style="text-align:right;font-family:var(--mono)">${reciFmt(r.costo)}</span>`}`}
     </div>`;
   }).join('');
 }
@@ -224,10 +224,10 @@ async function vmesExportar(){
   const filt=_vmesFiltrado;
   const headers = filt
     ? ['Marca','Código', ...months.map(m=>m.label), 'Total','', 'Precio']
-    : ['Marca','Código', ...months.map(m=>m.label), 'Stock','REPO','', 'DFec','DIng','Precio','FOB','Gasto2','Costo2'];
+    : ['Marca','Código', ...months.map(m=>m.label), 'Stock','REPO','', 'DFec','DIng','Precio', ...(_vmesCostoOculto?[]:['FOB','Gasto2','Costo2'])];
   const widths = filt
     ? [10,16, ...months.map(()=>8), 10, 1, 12]
-    : [10,16, ...months.map(()=>8), 9, 9, 1, 10,9,12,10,9,11];
+    : [10,16, ...months.map(()=>8), 9, 9, 1, 10,9,12, ...(_vmesCostoOculto?[]:[10,9,11])];
 
   const wb=new ExcelJS.Workbook();
   const ws=wb.addWorksheet('Ventas mensuales');
@@ -265,7 +265,7 @@ async function vmesExportar(){
           r.mes.reduce((s,q)=>s+q,0)||0, '', r.precio||0 ]
       : [ r.marca, r.cod, ...r.mes.map(q=>q||null),
           r.stock||0, r.repo||null, '', fdate(r.dfec), r.ding||null,
-          r.precio||0, r.fob||0, r.gas2||0, r.costo||0 ];
+          r.precio||0, ...(_vmesCostoOculto?[]:[r.fob||0, r.gas2||0, r.costo||0]) ];
     const row=ws.addRow(vals);
     for(let i=cM0;i<=cMn;i++){ row.getCell(i).numFmt='#,##0'; row.getCell(i).alignment={horizontal:'right'}; }
     row.getCell(cStock).numFmt='#,##0'; row.getCell(cStock).alignment={horizontal:'right'};
@@ -274,7 +274,7 @@ async function vmesExportar(){
       row.getCell(cDFec).numFmt='#,##0.00'; row.getCell(cDFec).alignment={horizontal:'right'};
     } else {
       row.getCell(cDIng).numFmt='#,##0';  row.getCell(cDIng).alignment={horizontal:'right'};
-      [cPrecio,cFob,cGas,cCosto].forEach(ci=>{ row.getCell(ci).numFmt='#,##0.00'; row.getCell(ci).alignment={horizontal:'right'}; });
+      (_vmesCostoOculto?[cPrecio]:[cPrecio,cFob,cGas,cCosto]).forEach(ci=>{ row.getCell(ci).numFmt='#,##0.00'; row.getCell(ci).alignment={horizontal:'right'}; });
       row.getCell(cDFec).alignment={horizontal:'center'};
     }
     // fondos naranja en Código y Stock; Precio naranja + negrita
@@ -437,7 +437,7 @@ function vmesSugRender(){
   _vsug=_vsCalc(m, mi, mr);
   const body=document.getElementById('vsug-body'); if(!body) return;
   const tot=_vsug.reduce((s,x)=>s+x.impo,0), uni=_vsug.reduce((s,x)=>s+x.sug,0);
-  const res=document.getElementById('vsug-res'); if(res) res.textContent=`${_vsug.length} artículo(s) · ${_vsN(uni)} unidades · costo estimado (FOB+gastos) ${_vsN(tot,2)}`;
+  const res=document.getElementById('vsug-res'); if(res) res.textContent=`${_vsug.length} artículo(s) · ${_vsN(uni)} unidades`+(_vmesCostoOculto?'':` · costo estimado (FOB+gastos) ${_vsN(tot,2)}`);
   const excl=(tit,arr,color)=> !arr.length ? '' : `<details style="margin:10px 16px;border:1px solid var(--b1);border-radius:8px"><summary style="padding:8px 12px;cursor:pointer;font-size:12px;font-weight:600;color:${color}">${tit} · ${arr.length} artículo(s) no sugeridos</summary>`
     + arr.map(x=>`<div style="display:grid;grid-template-columns:110px minmax(180px,1fr) 70px 70px 60px minmax(200px,1.2fr);gap:6px;padding:4px 12px;border-top:1px solid var(--b1);font-size:12px">
         <span style="font-family:var(--mono);font-weight:700">${esc(x.cod)}</span><span class="cond" style="color:var(--t2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.des)}</span>
@@ -467,7 +467,7 @@ function vmesSugPrint(){
   const m=parseInt(document.getElementById('vsug-meses')?.value)||3;
   const tr=_vsug.map(x=>`<tr><td><b>${esc(x.cod)}</b></td><td>${esc(x.marca)}</td><td>${esc(sgvCorta?sgvCorta(x.des,38):x.des)}</td><td>${_vsF(x.dfec)}</td><td class="n">${x.ding?_vsN(x.ding):''}</td><td class="n">${x.mesesIng==null?'':_vsN(x.mesesIng,1)}</td><td class="n">${_vsN(x.rate,1)}</td><td class="n">${_vsN(x.stock)}</td><td class="n">${x.repo?_vsN(x.repo):''}</td><td class="n">${_vsN(x.cob,1)}</td><td class="n"><b>${_vsN(x.sug)}</b></td><td class="n">${x.costo?_vsN(x.impo,2):''}</td></tr>`).join('');
   const tot=_vsug.reduce((s,x)=>s+x.impo,0), uni=_vsug.reduce((s,x)=>s+x.sug,0);
-  sgvPrint({ titulo:'Sugerencia de Reposición', subtitulo:`Para cubrir ${m} mes(es) · ${_vsug.length} artículos · ${_vsN(uni)} unidades · costo estimado (FOB+gastos) ${_vsN(tot,2)}`,
+  sgvPrint({ titulo:'Sugerencia de Reposición', subtitulo:`Para cubrir ${m} mes(es) · ${_vsug.length} artículos · ${_vsN(uni)} unidades`+(_vmesCostoOculto?'':` · costo estimado (FOB+gastos) ${_vsN(tot,2)}`),
     cuerpo:`<table><thead><tr><th>Código</th><th>Marca</th><th>Descripción</th><th>Últ. ingreso</th><th class="n">Cant.</th><th class="n">Vende en (m)</th><th class="n">Venta/mes</th><th class="n">Stock</th><th class="n">REPO</th><th class="n">Cobert.</th><th class="n">Sugerido</th><th class="n">Costo est.</th></tr></thead><tbody>${tr}</tbody></table>` });
 }
 async function vmesSugExcel(){

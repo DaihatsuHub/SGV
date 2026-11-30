@@ -9,7 +9,7 @@ const _resOpen = {};         // estado de colapso por clave de nodo (true = abie
 
 // ── Helpers de formato ────────────────────────────────────
 function _resFmtN(n)  { return (Math.round(n)||0).toLocaleString('es-AR'); }
-function _resFmtN2(n) { return (Math.round((n||0)*100)/100).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function _resFmtN2(n) { if(n==null) return '—'; return (Math.round((n||0)*100)/100).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}); }   // null = costo oculto para el grupo
 
 // ── Traductor código→descripción (usa las tablas ya cargadas en el front) ──
 const _resMap = { CCOS:{}, MARC:{}, RUBR:{} };
