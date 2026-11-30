@@ -34,7 +34,11 @@ function puedeh(modulo, accion) {
   // que su grupo no le oculte; sin grupo, o grupo sin reglas, ve todo. Los
   // permisos por nivel ya no cuentan (salvo administración, por nivel mínimo).
   const _mr=(window.MIS_REGLAS&&window.MIS_REGLAS.menu)||[];
-  return !_mr.includes(modulo);
+  if (_mr.includes(modulo)) return false;
+  // MENÚ ENTERO apagado (regla 'menu:tnav-xxx'): tampoco ve los ítems que se
+  // agreguen después a ese menú (Ricardo, Nov 2026: GER no debe ver Cobranzas)
+  const tn=_MOD_TNAV[modulo];
+  return !(tn && _mr.includes('menu:'+tn));
   const p = _permisos.find(x => x.modulo === modulo && x.accion === accion);
   if (!p) return false;
   return nivel >= (p.nivel_min || 99);
@@ -222,6 +226,9 @@ const MODULOS_PERM = MENU_DEF.flatMap(g =>
 // Mapa pantalla→módulo (derivado de MENU_DEF: id 'ddi-<sub>' → mod).
 const SUB_MODULO = {};
 const SUB_LABEL  = {};
+// módulo → menú de la barra al que pertenece
+const _MOD_TNAV = {};
+MENU_DEF.forEach(g => g.items.forEach(it => { if (g.tnav) _MOD_TNAV[it.mod] = g.tnav; }));
 MENU_DEF.forEach(g => g.items.forEach(it => {
   const sub = it.id.replace(/^ddi-/, '');
   SUB_MODULO[sub] = it.mod;
