@@ -860,12 +860,24 @@ function reciChequeInput(i,campo,val,checked){
   const c=_reciCheques[i]; if(!c) return;
   if(c.bloqueado){ toast('El cheque ya salió de cartera: no se puede modificar','err'); renderReciCheques(); return; }
   if(campo==='importe'){ if(!reciInstImp(c,'cheq',i,val)) return; }
-  else if(campo==='fisico') c.fisico=checked;
-  else if(campo==='propio') c.propio=checked;
+  else if(campo==='fisico'){ c.fisico=checked; _reciChequesTodosSync(); }
+  else if(campo==='propio'){ c.propio=checked; _reciChequesTodosSync(); }
   else if(campo==='numero'){ c.numero=(val||'').replace(/\D/g,'').slice(0,4);
     const e=document.querySelector(`#rf-cheq-body [data-nav="${i}-1"]`); if(e) e.value=c.numero; }
   else c.fecha=val;
   reciInstSubs(); reciReconcile();
+}
+// Tilde del título: marca o desmarca Fís. / Prop. en todos (menos los bloqueados)
+function reciChequesTodos(campo, on){
+  _reciCheques.forEach(c=>{ if(!c.bloqueado) c[campo]=!!on; });
+  renderReciCheques(); reciReconcile();
+}
+function _reciChequesTodosSync(){
+  [['fisico','rf-cheq-allfis'],['propio','rf-cheq-allprop']].forEach(([k,id])=>{
+    const e=document.getElementById(id); if(!e) return;
+    const l=_reciCheques.filter(c=>!c.bloqueado), n=l.filter(c=>c[k]).length;
+    e.checked = l.length>0 && n===l.length; e.indeterminate = n>0 && n<l.length;
+  });
 }
 function renderReciCheques(){
   const b=document.getElementById('rf-cheq-body'); if(!b) return;
@@ -881,7 +893,7 @@ function renderReciCheques(){
     <input type="checkbox" data-nav="${i}-4" ${c.propio?'checked':''} onchange="reciChequeInput(${i},'propio',null,this.checked)"${RECI_IENTER} title="Propio"${dis}>
     ${bl ? '<span title="Fuera de cartera" style="text-align:center;color:var(--t3)">🔒</span>' : reciInstDel('reciDelCheque',i)}
   </div>`;}).join('');
-  reciInstSubs();
+  reciInstSubs(); _reciChequesTodosSync();
 }
 
 // ── RETENCIONES ──
@@ -1282,7 +1294,7 @@ sgvVigilar('page-reci', { segs:['recibos','acuenta','cheques'],
 /* ===========================================================================
    IMPORTAR CHEQUES DESDE EXCEL (Ricardo, Dic 2026)
    El archivo trae: Fecha de pago · Nº de cheque · Importe. Se cargan como
-   cheques FÍSICOS (de terceros) en la ventana de cheques del recibo.
+   E-CHEQ (no físicos) de terceros; con los tildes del título se cambian todos.
    - Busca los títulos ("fecha", "cheque"/"número", "importe") en las primeras
      filas; si no hay títulos, toma las columnas A, B y C en ese orden.
    - Fecha: fecha de Excel, dd/mm/aa(aa) o aaaa-mm-dd. Importe: regla general.
@@ -1334,11 +1346,11 @@ async function reciImportarCheques(){
       const imp=typeof row[cI]==='number'?row[cI]:sgvParseNum(row[cI]);
       const num=String(row[cN]==null?'':row[cN]).replace(/\D/g,'').slice(-4);
       if(!fecha || !(imp>0)){ malos.push(r+1); continue; }
-      nuevos.push({ fecha, numero:num, importe:Math.round(imp*100)/100, fisico:true, propio:false });
+      nuevos.push({ fecha, numero:num, importe:Math.round(imp*100)/100, fisico:false, propio:false });   // e-cheq de terceros
     }
     if(!nuevos.length){ toast('No encontré cheques válidos en el archivo (Fecha de pago, Nº de cheque, Importe)','err'); return; }
     const tot=nuevos.reduce((s,c)=>s+c.importe,0);
-    if(!confirm(`Importar ${nuevos.length} cheque(s) físicos por $ ${reciFmt(tot)}?`+(malos.length?`\n\nSe saltean ${malos.length} fila(s) sin fecha o importe válido (filas ${malos.slice(0,10).join(', ')}${malos.length>10?'…':''}).`:''))) return;
+    if(!confirm(`Importar ${nuevos.length} e-cheq(s) de terceros por $ ${reciFmt(tot)}?`+(malos.length?`\n\nSe saltean ${malos.length} fila(s) sin fecha o importe válido (filas ${malos.slice(0,10).join(', ')}${malos.length>10?'…':''}).`:''))) return;
     // Si sólo había un renglón vacío, se reemplaza
     if(_reciCheques.length===1 && !(_reciCheques[0].importe>0) && !_reciCheques[0].bloqueado) _reciCheques.length=0;
     _reciCheques.push(...nuevos);
