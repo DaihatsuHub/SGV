@@ -1277,3 +1277,72 @@ sgvVigilar('page-reci', { segs:['recibos','acuenta','cheques'],
       renderReci();
     });
   } });
+
+
+/* ===========================================================================
+   IMPORTAR CHEQUES DESDE EXCEL (Ricardo, Dic 2026)
+   El archivo trae: Fecha de pago · Nº de cheque · Importe. Se cargan como
+   cheques FÍSICOS (de terceros) en la ventana de cheques del recibo.
+   - Busca los títulos ("fecha", "cheque"/"número", "importe") en las primeras
+     filas; si no hay títulos, toma las columnas A, B y C en ese orden.
+   - Fecha: fecha de Excel, dd/mm/aa(aa) o aaaa-mm-dd. Importe: regla general.
+   - Número: los últimos 4 dígitos (como se carga a mano).
+   - El selector de archivo arranca en la carpeta Descargas (Chrome/Edge).
+   =========================================================================== */
+async function _reciLeerArchivo(){
+  if(window.showOpenFilePicker){
+    try{
+      const [h]=await window.showOpenFilePicker({ startIn:'downloads', multiple:false,
+        types:[{ description:'Planilla de cheques', accept:{
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':['.xlsx'],
+          'application/vnd.ms-excel':['.xls'], 'text/csv':['.csv'] } }] });
+      return await h.getFile();
+    }catch(e){ if(e && e.name==='AbortError') return null; }
+  }
+  return await new Promise(res=>{
+    const inp=document.createElement('input'); inp.type='file'; inp.accept='.xlsx,.xls,.csv';
+    inp.onchange=()=>res(inp.files[0]||null); inp.click();
+  });
+}
+function _reciFechaXls(v){
+  if(v instanceof Date && !isNaN(v)) return `${v.getFullYear()}-${String(v.getMonth()+1).padStart(2,'0')}-${String(v.getDate()).padStart(2,'0')}`;
+  if(typeof v==='number' && v>20000 && v<80000){ const d=new Date(Math.round((v-25569)*86400000)); return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`; }
+  const t=String(v||'').trim(); let m;
+  if((m=t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  if((m=t.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/))){ const a=m[3].length===2?'20'+m[3]:m[3]; return `${a}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`; }
+  return '';
+}
+async function reciImportarCheques(){
+  const f=await _reciLeerArchivo(); if(!f) return;
+  try{
+    if(!window.XLSX) await new Promise((ok,err)=>{ const sc=document.createElement('script');
+      sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; sc.onload=ok; sc.onerror=()=>err(new Error('No se pudo cargar el lector de Excel')); document.head.appendChild(sc); });
+    const wb=XLSX.read(await f.arrayBuffer(),{ type:'array', cellDates:true });
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{ header:1, defval:'', raw:true });
+    // ¿Hay títulos? Buscarlos en las primeras 10 filas
+    let cF=0, cN=1, cI=2, desde=0;
+    for(let r=0;r<Math.min(rows.length,10);r++){
+      const h=rows[r].map(x=>String(x||'').toLowerCase());
+      const iF=h.findIndex(x=>x.includes('fecha')), iI=h.findIndex(x=>x.includes('importe')||x.includes('monto'));
+      const iN=h.findIndex(x=>x.includes('cheque')||x.includes('número')||x.includes('numero')||x.includes('nro'));
+      if(iF>=0 && iI>=0){ cF=iF; cI=iI; cN=iN>=0?iN:cN; desde=r+1; break; }
+    }
+    const nuevos=[], malos=[];
+    for(let r=desde;r<rows.length;r++){
+      const row=rows[r]; if(!row || row.every(x=>String(x).trim()==='')) continue;
+      const fecha=_reciFechaXls(row[cF]);
+      const imp=typeof row[cI]==='number'?row[cI]:sgvParseNum(row[cI]);
+      const num=String(row[cN]==null?'':row[cN]).replace(/\D/g,'').slice(-4);
+      if(!fecha || !(imp>0)){ malos.push(r+1); continue; }
+      nuevos.push({ fecha, numero:num, importe:Math.round(imp*100)/100, fisico:true, propio:false });
+    }
+    if(!nuevos.length){ toast('No encontré cheques válidos en el archivo (Fecha de pago, Nº de cheque, Importe)','err'); return; }
+    const tot=nuevos.reduce((s,c)=>s+c.importe,0);
+    if(!confirm(`Importar ${nuevos.length} cheque(s) físicos por $ ${reciFmt(tot)}?`+(malos.length?`\n\nSe saltean ${malos.length} fila(s) sin fecha o importe válido (filas ${malos.slice(0,10).join(', ')}${malos.length>10?'…':''}).`:''))) return;
+    // Si sólo había un renglón vacío, se reemplaza
+    if(_reciCheques.length===1 && !(_reciCheques[0].importe>0) && !_reciCheques[0].bloqueado) _reciCheques.length=0;
+    _reciCheques.push(...nuevos);
+    renderReciCheques(); reciReconcile();
+    toast(`${nuevos.length} cheque(s) importados`,'scs');
+  }catch(e){ console.error(e); toast('No se pudo leer el archivo: '+e.message,'err'); }
+}
