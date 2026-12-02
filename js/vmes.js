@@ -437,6 +437,14 @@ function vmesSugRender(){
   const mi=Math.max(3,parseInt(document.getElementById('vsug-maxing')?.value)||12);
   const mr=Math.max(1,parseInt(document.getElementById('vsug-maxrot')?.value)||6);
   _vsug=_vsCalc(m, mi, mr);
+  // Con la DISPONIBILIDAD del proveedor cargada: sólo lo que el proveedor tiene,
+  // y el sugerido como máximo lo disponible (Ricardo, Dic 2026)
+  if(_vsDisp){
+    _vsug=_vsug.filter(x=>(_vsDispDe(x)||0)>0).map(x=>{
+      const d=_vsDispDe(x), nec=x.sug, sug=Math.min(nec,d);
+      return { ...x, nec, sug, impo:sug*(x.costo||0) };
+    });
+  }
   const body=document.getElementById('vsug-body'); if(!body) return;
   const tot=_vsug.reduce((s,x)=>s+x.impo,0), uni=_vsug.reduce((s,x)=>s+x.sug,0);
   const res=document.getElementById('vsug-res'); if(res) res.textContent=`${_vsug.length} artículo(s) · ${_vsN(uni)} unidades`+(_vmesCostoOculto?'':` · costo estimado (FOB+gastos) ${_vsN(tot,2)}`)+(_vsDisp?` · disponibilidad: ${_vsDispArch}`:'');
@@ -460,7 +468,7 @@ function vmesSugRender(){
       <span style="text-align:right;font-family:var(--mono)">${_vsN(x.rate,1)}</span><span style="text-align:right">${_vsN(x.stock)}</span>
       <span style="text-align:right">${x.repo?_vsN(x.repo):''}</span>
       <span style="text-align:right;font-weight:600;color:${col}">${_vsN(x.cob,1)}</span>
-      <span style="text-align:right;font-weight:700;color:var(--acc);font-size:13px">${_vsN(x.sug)}</span>
+      <span style="text-align:right;font-weight:700;color:var(--acc);font-size:13px"${x.nec!=null&&x.nec>x.sug?` title="Hacían falta ${_vsN(x.nec)}: limitado a lo disponible"`:''}>${_vsN(x.sug)}${x.nec!=null&&x.nec>x.sug?'<span style="color:#d97706">*</span>':''}</span>
       ${_vsDispCel(x)}
       <span style="text-align:right;font-family:var(--mono)">${x.costo?_vsN(x.impo,2):'—'}</span></div>`; }).join('');
   body.innerHTML=hd+filas+extra;
@@ -499,7 +507,9 @@ async function vmesSugExcel(){
    Se importa el Excel del proveedor (código + cantidad disponible) y se
    muestra al lado del Sugerido. El código se compara sin guiones, espacios ni
    barras, contra el código Casio y contra el código interno.
-   Verde: alcanza para el sugerido · naranja: hay menos · "—": no figura. */
+   Con la disponibilidad cargada se listan SÓLO los artículos que el proveedor
+   tiene, y el sugerido se limita a lo disponible (con * si hacía falta más).
+   Verde: alcanza para lo necesario · naranja: hay menos de lo necesario. */
 let _vsDisp=null, _vsDispArch='';
 const _vsNorm=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 function _vsDispDe(x){
@@ -511,8 +521,8 @@ function _vsDispCel(x){
   if(!_vsDisp) return '<span style="text-align:right;color:var(--t3)">·</span>';
   const d=_vsDispDe(x);
   if(d==null) return '<span style="text-align:right;color:var(--t3)" title="No figura en la lista del proveedor">—</span>';
-  const col=d>=x.sug?'var(--grn)':(d>0?'#d97706':'var(--red)');
-  return `<span style="text-align:right;font-weight:700;color:${col}" title="${d>=x.sug?'Alcanza para el sugerido':'El proveedor tiene menos que el sugerido'}">${_vsN(d)}</span>`;
+  const nec=x.nec!=null?x.nec:x.sug, alc=d>=nec;
+  return `<span style="text-align:right;font-weight:700;color:${alc?'var(--grn)':'#d97706'}" title="${alc?'Alcanza para lo necesario':'Hacían falta '+_vsN(nec)+': el sugerido se limitó a lo disponible'}">${_vsN(d)}</span>`;
 }
 async function vmesSugDisponibilidad(){
   let f=null;
