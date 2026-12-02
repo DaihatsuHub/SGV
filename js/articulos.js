@@ -85,7 +85,8 @@ function renderArts(){
   const list = filtArts();
   const body = document.getElementById('art-body');
   const cols  = getActiveCols('art');
-  const gridTpl = cols.map(c => c.width||'1fr').join(' ');
+  // El precio necesita lugar para mostrarse completo (1.699.900,00): mínimo 125px (Dic 2026)
+  const gridTpl = cols.map(c => c.field==='ART_PRE' && (parseInt(c.width)||0) < 125 ? '125px' : (c.width||'1fr')).join(' ');
 
   const thArt = document.querySelector('.th-art');
   if (thArt) {
@@ -151,13 +152,13 @@ function artRowHtml(a, cols, gridTpl){
   return `<div class="tr-art ${sel}" style="grid-template-columns:${gridTpl}" onclick="selArt(${idx})" ondblclick="artDetail(${idx})">` +
     cols.map(c => {
       if(c.field==='ART_COD')   return `<span class="col-cod">${esc(a.ART_COD)}</span>`;
-      if(c.field==='ART_DES')   return `<span class="col-des">${esc(a.ART_DES)}</span>`;
+      if(c.field==='ART_DES')   return `<span class="col-des cond" style="font-size:13px" title="${esc(a.ART_DES)}">${esc(a.ART_DES)}</span>`;   // condensada: más lugar para los números
       if(c.field==='ART_RUB')   return `<span style="font-family:var(--mono);font-size:12px;color:var(--t2)">${esc(a.ART_RUB||'')}</span>`;
       if(c.field==='ART_SRUB')  return `<span style="font-family:var(--mono);font-size:12px;color:var(--t3)">${esc(a.ART_SRUB||'')}</span>`;
       // Sólo el precio con el signo de su moneda. El % de IVA NO va en la
       // grilla: partía la celda en varias líneas y no aporta al listado.
       if(c.field==='ART_PRE')   { const mone=(TABLAS['MONE']||[]).find(m=>m.CODIGO===a.ART_MONEDA); const signo=mone?mone.STRING1:'$';
-        if(_artPrecios) return `<span class="col-num" style="white-space:nowrap;display:flex;align-items:center;gap:3px;justify-content:flex-end" onclick="event.stopPropagation()" ondblclick="event.stopPropagation()"><span style="color:var(--t3);font-size:11px">${signo}</span><input class="finp art-pre-in" data-idx="${idx}" inputmode="decimal" data-sinfmt value="${fmt(a.ART_PRE)}" style="width:100%;max-width:110px;height:24px;padding:1px 5px;text-align:right;font-family:var(--mono);font-size:12px;font-weight:700;color:var(--grn)" onfocus="selArt(${idx});this.select()" onkeydown="artPreKey(event,this)" onchange="artPrecioGrilla(${idx},this)"></span>`;
+        if(_artPrecios) return `<span class="col-num" style="white-space:nowrap;display:flex;align-items:center;gap:3px;justify-content:flex-end" onclick="event.stopPropagation()" ondblclick="event.stopPropagation()"><span style="color:var(--t3);font-size:11px">${signo}</span><input class="finp art-pre-in" data-idx="${idx}" inputmode="decimal" data-sinfmt value="${fmt(a.ART_PRE)}" style="width:100%;min-width:0;height:24px;padding:1px 4px;text-align:right;font-family:var(--mono);font-size:12px;font-weight:700;color:var(--grn)" onfocus="selArt(${idx});this.select()" onkeydown="artPreKey(event,this)" onchange="artPrecioGrilla(${idx},this)"></span>`;
         return `<span class="col-num" style="color:var(--grn);white-space:nowrap">${signo} ${fmt(a.ART_PRE)}</span>`; }
       if(c.field==='ART_STK')   return `<span class="col-num" style="${STK_BG}">${sH===0?'—':sH}</span>`;
       if(c.field==='ART_STKT')  return `<span class="col-num" style="${STK_BG}">${sT===0?'—':sT}</span>`;
