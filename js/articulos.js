@@ -156,7 +156,9 @@ function artRowHtml(a, cols, gridTpl){
       if(c.field==='ART_SRUB')  return `<span style="font-family:var(--mono);font-size:12px;color:var(--t3)">${esc(a.ART_SRUB||'')}</span>`;
       // Sólo el precio con el signo de su moneda. El % de IVA NO va en la
       // grilla: partía la celda en varias líneas y no aporta al listado.
-      if(c.field==='ART_PRE')   { const mone=(TABLAS['MONE']||[]).find(m=>m.CODIGO===a.ART_MONEDA); const signo=mone?mone.STRING1:'$'; return `<span class="col-num" style="color:var(--grn);white-space:nowrap">${signo} ${fmt(a.ART_PRE)}</span>`; }
+      if(c.field==='ART_PRE')   { const mone=(TABLAS['MONE']||[]).find(m=>m.CODIGO===a.ART_MONEDA); const signo=mone?mone.STRING1:'$';
+        if(_artPrecios) return `<span class="col-num" style="white-space:nowrap;display:flex;align-items:center;gap:3px;justify-content:flex-end" onclick="event.stopPropagation()" ondblclick="event.stopPropagation()"><span style="color:var(--t3);font-size:11px">${signo}</span><input class="finp art-pre-in" data-idx="${idx}" inputmode="decimal" data-sinfmt value="${fmt(a.ART_PRE)}" style="width:100%;max-width:110px;height:24px;padding:1px 5px;text-align:right;font-family:var(--mono);font-size:12px;font-weight:700;color:var(--grn)" onfocus="selArt(${idx});this.select()" onkeydown="artPreKey(event,this)" onchange="artPrecioGrilla(${idx},this)"></span>`;
+        return `<span class="col-num" style="color:var(--grn);white-space:nowrap">${signo} ${fmt(a.ART_PRE)}</span>`; }
       if(c.field==='ART_STK')   return `<span class="col-num" style="${STK_BG}">${sH===0?'—':sH}</span>`;
       if(c.field==='ART_STKT')  return `<span class="col-num" style="${STK_BG}">${sT===0?'—':sT}</span>`;
       if(c.field==='ART_DEPH')  return `<span class="col-num" style="${DEP_BG};border-left:3px solid rgba(74,127,193,0.5)">${sDH===0?'—':sDH}</span>`;
@@ -665,3 +667,49 @@ sgvVigilar('page-art', { segs:['articulos','facturas','despachos','mstk'],
     else if(typeof nfStockFresco==='function') await nfStockFresco(true);
     await sgvConScroll('art-body', async()=>{ renderArts(); });
   } });
+
+
+/* ===========================================================================
+   💲 PRECIOS EN LA GRILLA (Ricardo, Dic 2026)
+   Sólo para quien puede MODIFICAR artículos. Con el botón prendido, la columna
+   Precio se vuelve editable: se cambia, Enter (o salir del campo) y se graba
+   en el server; Enter baja al precio del renglón siguiente; Esc vuelve al
+   valor anterior. Se graba SÓLO el precio (POST /articulos/precio).
+   =========================================================================== */
+let _artPrecios=false;
+function artModoPrecios(){
+  if(typeof puedeh==='function' && !puedeh('art','modif')){ toast('No tenés permiso para modificar precios','err'); return; }
+  _artPrecios=!_artPrecios;
+  const b=document.getElementById('btn-art-precios');
+  if(b){ b.classList.toggle('pri', _artPrecios); b.textContent=_artPrecios?'💲 Precios ✓ (terminar)':'💲 Precios'; }
+  renderArts();
+  if(_artPrecios){
+    toast('Modo precios: cambiá el precio y Enter. Enter baja al siguiente, Esc deshace.','scs');
+    setTimeout(()=>{ (document.querySelector(`#art-body .art-pre-in[data-idx="${artSelIdx}"]`)||document.querySelector('#art-body .art-pre-in'))?.focus(); },50);
+  }
+}
+function artPreKey(e, inp){
+  if(e.key==='Escape'){ e.preventDefault(); const a=ARTS[+inp.dataset.idx]; inp.value=fmt(a?.ART_PRE||0); inp.blur(); return; }
+  if(e.key==='Enter' || e.key==='ArrowDown' || e.key==='ArrowUp'){
+    e.preventDefault(); e.stopPropagation();
+    const todos=[...document.querySelectorAll('#art-body .art-pre-in')], k=todos.indexOf(inp);
+    const sig=todos[k+(e.key==='ArrowUp'?-1:1)];
+    inp.dispatchEvent(new Event('change'));
+    if(sig){ sig.focus(); sig.scrollIntoView({block:'nearest'}); }
+  }
+}
+async function artPrecioGrilla(idx, inp){
+  const a=ARTS[idx]; if(!a) return;
+  const nuevo=sgvParseNum(inp.value), viejo=Number(a.ART_PRE)||0;
+  if(!(nuevo>=0)){ inp.value=fmt(viejo); toast('Precio no válido','err'); return; }
+  if(Math.abs(nuevo-viejo)<0.005){ inp.value=fmt(viejo); return; }
+  inp.disabled=true; inp.style.opacity='.6';
+  try{
+    const r=await apiPost('/articulos/precio',{ cod:a.ART_COD, precio:nuevo });
+    if(!r || r.ok===false) throw new Error((r&&r.error)||'No se pudo grabar');
+    a.ART_PRE=r.precio;
+    inp.value=fmt(r.precio);
+    inp.style.background='#dcfce7'; setTimeout(()=>{ inp.style.background=''; },900);
+  }catch(e){ inp.value=fmt(viejo); toast(`${a.ART_COD}: ${e.message}`,'err'); }
+  finally{ inp.disabled=false; inp.style.opacity=''; }
+}
