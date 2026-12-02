@@ -381,7 +381,7 @@ function despGastoModal(desp, items){
     </div>
     <div style="max-height:300px;overflow:auto;border:1px solid var(--b1);border-radius:6px">
       <table style="width:100%;border-collapse:collapse;font-size:12px">
-        <thead><tr style="position:sticky;top:0;background:var(--bg2,#1a1a2e)">
+        <thead><tr style="position:sticky;top:0;background:#1e3a8a;color:#fff;z-index:1">
           <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--b1)">Artículo</th>
           <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--b1)">Descripción</th>
           <th style="text-align:right;padding:6px 8px;border-bottom:1px solid var(--b1)">Cant</th>
@@ -577,7 +577,7 @@ function despImportModal(items){
     </div>
     <div style="max-height:320px;overflow:auto;border:1px solid var(--b1);border-radius:6px">
       <table style="width:100%;border-collapse:collapse;font-size:12px">
-        <thead><tr style="position:sticky;top:0;background:var(--bg2,#1a1a2e)">
+        <thead><tr style="position:sticky;top:0;background:#1e3a8a;color:#fff;z-index:1">
           <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--b1)">Casio</th>
           <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--b1)">ART_Cod</th>
           <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--b1)">Descripción</th>
