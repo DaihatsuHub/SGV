@@ -86,7 +86,15 @@ function renderArts(){
   const body = document.getElementById('art-body');
   const cols  = getActiveCols('art');
   // El precio necesita lugar para mostrarse completo (1.699.900,00): mínimo 125px (Dic 2026)
-  const gridTpl = cols.map(c => c.field==='ART_PRE' && (parseInt(c.width)||0) < 125 ? '125px' : (c.width||'1fr')).join(' ');
+  // La descripción se lleva ~80% del espacio libre (antes 100%) y el 20% restante
+  // se reparte entre las demás columnas, que crecen un poco (Ricardo, Dic 2026)
+  const _otras = cols.filter(c => (c.width||'1fr').endsWith('px')).length || 1;
+  const gridTpl = cols.map(c => {
+    let w = c.width || '1fr';
+    if (c.field==='ART_PRE' && (parseInt(w)||0) < 125) w = '125px';
+    if (w.endsWith('fr')) return `minmax(0,${(0.8*(parseFloat(w)||1)).toFixed(2)}fr)`;
+    return `minmax(${w},${(0.2/_otras).toFixed(3)}fr)`;
+  }).join(' ');
 
   const thArt = document.querySelector('.th-art');
   if (thArt) {
