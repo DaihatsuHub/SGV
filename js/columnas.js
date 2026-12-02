@@ -12,6 +12,7 @@ const COL_DEFS = {
     {field:'ART_RUB',   label:'Rubro',         width:'70px',  active:true},
     {field:'ART_SRUB',  label:'Sub-Rubro',     width:'70px',  active:false},
     {field:'ART_PRE',   label:'Precio',        width:'95px',  align:'right', active:true},
+    {field:'ART_PRE_ANT', label:'Lista ant.',  width:'110px', align:'right', active:true, nuevo:true},   // lista anterior (Dic 2026)
     {field:'ART_STK',   label:'Stk Hat',       width:'68px',  align:'right', active:true},
     {field:'ART_STKT',  label:'Stk Tre',       width:'68px',  align:'right', active:true},
     {field:'ART_DEPH',  label:'Dep Hat',       width:'68px',  align:'right', active:false},
@@ -142,9 +143,19 @@ function getActiveCols(grid) {
   };
   if (!cfg || !cfg.activas || cfg.activas.length === 0) return defs.filter(c => c.active).map(norm);
   let ordered = (cfg.orden || []).map(f => defs.find(d => d.field === f)).filter(Boolean);
-  defs.forEach(d => { if (!ordered.find(o => o.field === d.field)) ordered.push(d); });
+  // Columnas NUEVAS (nuevo:true) que el usuario nunca vio: aparecen activas y
+  // al lado de la columna que tienen antes en la definición
+  const extraAct = [];
+  defs.forEach((d, i) => {
+    if (ordered.find(o => o.field === d.field)) return;
+    if (d.nuevo && !(cfg.orden || []).includes(d.field)) {
+      const prev = defs[i - 1], at = prev ? ordered.findIndex(o => o.field === prev.field) : -1;
+      if (at >= 0) ordered.splice(at + 1, 0, d); else ordered.push(d);
+      extraAct.push(d.field);
+    } else ordered.push(d);
+  });
   return ordered
-    .filter(c => cfg.activas.includes(c.field))
+    .filter(c => cfg.activas.includes(c.field) || extraAct.includes(c.field))
     .map(c => cfg.labels && cfg.labels[c.field] ? { ...c, label: cfg.labels[c.field] } : c)
     .map(norm);
 }

@@ -168,6 +168,8 @@ function artRowHtml(a, cols, gridTpl){
       if(c.field==='ART_PRE')   { const mone=(TABLAS['MONE']||[]).find(m=>m.CODIGO===a.ART_MONEDA); const signo=mone?mone.STRING1:'$';
         if(_artPrecios) return `<span class="col-num" style="white-space:nowrap;display:flex;align-items:center;gap:3px;justify-content:flex-end" onclick="event.stopPropagation()" ondblclick="event.stopPropagation()"><span style="color:var(--t3);font-size:11px">${signo}</span><input class="finp art-pre-in" data-idx="${idx}" inputmode="decimal" data-sinfmt value="${fmt(a.ART_PRE)}" style="width:100%;min-width:0;height:24px;padding:1px 4px;text-align:right;font-family:var(--mono);font-size:12px;font-weight:700;color:var(--grn)" onfocus="selArt(${idx});this.select()" onkeydown="artPreKey(event,this)" onchange="artPrecioGrilla(${idx},this)"></span>`;
         return `<span class="col-num" style="color:var(--grn);white-space:nowrap">${signo} ${fmt(a.ART_PRE)}</span>`; }
+      if(c.field==='ART_PRE_ANT'){ const mone=(TABLAS['MONE']||[]).find(m=>m.CODIGO===a.ART_MONEDA); const signo=mone?mone.STRING1:'$';
+        return a.ART_PRE_ANT==null ? '<span class="col-num" style="color:var(--t3)">—</span>' : `<span class="col-num" style="color:var(--t2);white-space:nowrap">${signo} ${fmt(a.ART_PRE_ANT)}</span>`; }
       if(c.field==='ART_STK')   return `<span class="col-num" style="${STK_BG}">${sH===0?'—':sH}</span>`;
       if(c.field==='ART_STKT')  return `<span class="col-num" style="${STK_BG}">${sT===0?'—':sT}</span>`;
       if(c.field==='ART_DEPH')  return `<span class="col-num" style="${DEP_BG};border-left:3px solid rgba(74,127,193,0.5)">${sDH===0?'—':sDH}</span>`;
@@ -721,4 +723,40 @@ async function artPrecioGrilla(idx, inp){
     inp.style.background='#dcfce7'; setTimeout(()=>{ inp.style.background=''; },900);
   }catch(e){ inp.value=fmt(viejo); toast(`${a.ART_COD}: ${e.message}`,'err'); }
   finally{ inp.disabled=false; inp.style.opacity=''; }
+}
+
+
+/* ── ⏪ PASAR A LISTA ANTERIOR (Ricardo, Dic 2026) ──
+   Copia el precio ACTUAL a la LISTA ANTERIOR, de una marca o de todas, en el
+   server. Pide confirmación. Sólo quien puede modificar artículos. */
+function artPasarListaAnterior(){
+  if(typeof puedeh==='function' && !puedeh('art','modif')){ toast('No tenés permiso','err'); return; }
+  document.getElementById('art-pl-ov')?.remove();
+  const marcas=[...new Set((ARTS||[]).map(a=>String(a.ART_MARCA||'').trim()).filter(Boolean))].sort();
+  const ov=document.createElement('div'); ov.id='art-pl-ov';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9000;display:flex;align-items:center;justify-content:center;padding:20px';
+  ov.innerHTML=`<div style="background:var(--s1);border-radius:12px;width:100%;max-width:430px;box-shadow:0 12px 40px rgba(0,0,0,.35);overflow:hidden">
+    <div style="background:var(--acc);color:#fff;padding:12px 18px;font-weight:600">⏪ Pasar a Lista Anterior</div>
+    <div style="padding:16px 18px;display:flex;flex-direction:column;gap:10px">
+      <div style="font-size:13px;color:var(--t2)">Copia el <b>precio actual</b> de cada artículo a la <b>Lista Anterior</b>. Lo que hoy hay en la Lista Anterior se reemplaza.</div>
+      <div><div style="font-size:11px;color:var(--t2);margin-bottom:4px">Marca</div>
+        <select id="art-pl-marca" class="finp" style="width:100%"><option value="">Todas las marcas</option>${marcas.map(m=>`<option value="${esc(m)}">${esc((TABLAS['MARC']||[]).find(x=>x.CODIGO===m)?.DETALLE||m)} (${esc(m)})</option>`).join('')}</select></div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;padding:0 18px 16px">
+      <button class="btn" onclick="document.getElementById('art-pl-ov').remove()">Cancelar</button>
+      <button class="btn pri" id="art-pl-ok">⏪ Pasar</button>
+    </div></div>`;
+  document.body.appendChild(ov);
+  ov.querySelector('#art-pl-ok').onclick=async()=>{
+    const sel=document.getElementById('art-pl-marca'), marca=sel.value, txt=sel.selectedOptions[0].text;
+    const n=(ARTS||[]).filter(a=>!marca || String(a.ART_MARCA||'').trim()===marca).length;
+    if(!confirm(`¿Pasar a Lista Anterior los precios de ${marca?txt:'TODAS las marcas'}?\n\nSon ${n} artículo(s). Lo que hoy tiene la Lista Anterior se reemplaza.`)) return;
+    try{
+      const r=await apiPost('/articulos/pasar-lista',{ marca });
+      if(!r || r.ok===false) throw new Error((r&&r.error)||'No se pudo');
+      (ARTS||[]).forEach(a=>{ if(!marca || String(a.ART_MARCA||'').trim()===marca) a.ART_PRE_ANT=a.ART_PRE; });
+      ov.remove(); renderArts();
+      toast(`Listo: ${r.cantidad} artículo(s) pasados a Lista Anterior`,'scs');
+    }catch(e){ toast('Error: '+e.message,'err'); }
+  };
 }

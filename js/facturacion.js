@@ -1651,7 +1651,7 @@ function facNavegar(fn) {
 
 async function facAlta() {
   await sgvTablaFresca('MONE');   // cotizaciones del server, no las del login
-  window._nfCliAvisado=null;
+  window._nfCliAvisado=null; _nfLista='A';   // cada factura nueva arranca con la lista actual
   FAC_ITEMS_NUEVA=[]; NF_PERCEP=[]; if(typeof nfiReset==='function') nfiReset(); if(typeof nfbReset==='function') nfbReset();
   FAC_MODO='A';
   renderFacModal(new Date().toISOString().substring(0,10),'H','');
@@ -1733,9 +1733,18 @@ function renderFacModal(fecha, empresa, cliCod) {
               <label style="font-size:10px;color:var(--t3);display:block;margin-bottom:2px">Moneda</label>
               <select class="finp" id="nf-moneda" onchange="nfOnMonedaChange()" style="width:100%">${monesOpts}</select>
             </div>
-            <div>
-              <label style="font-size:10px;color:var(--t3);display:block;margin-bottom:2px">Descuento %</label>
-              <input class="finp" id="nf-dto" type="number" min="0" max="100" step="0.1" value="0" oninput="nfCalcTotales()" onclick="this.select()" style="width:100%">
+            <div style="display:flex;gap:6px">
+              <div style="flex:0 0 72px">
+                <label style="font-size:10px;color:var(--t3);display:block;margin-bottom:2px">Dto. %</label>
+                <input class="finp" id="nf-dto" type="number" min="0" max="100" step="0.1" value="0" oninput="nfCalcTotales()" onclick="this.select()" style="width:100%">
+              </div>
+              <div style="flex:1;min-width:0">
+                <label style="font-size:10px;color:var(--t3);display:block;margin-bottom:2px">Lista de precios</label>
+                <div id="nf-lista" style="display:flex;border:1px solid var(--b2);border-radius:8px;overflow:hidden;height:36px">
+                  <button type="button" data-l="A" onclick="nfSetLista('A')" style="flex:1;border:none;cursor:pointer;font-size:12px;font-weight:600;background:var(--acc);color:#fff">Actual</button>
+                  <button type="button" data-l="N" onclick="nfSetLista('N')" style="flex:1;border:none;cursor:pointer;font-size:12px;font-weight:600;background:var(--s2);color:var(--t2)">Anterior</button>
+                </div>
+              </div>
             </div>
           </div>
           <!-- Cliente -->
@@ -2220,7 +2229,7 @@ async function nfCargarGrupo() {
     const yaExiste=FAC_ITEMS_NUEVA.find(it=>it.ite_art===a.ART_COD);
     if(yaExiste) continue;
     const disp=empresa==='T'?(a.ART_STKT||0):(a.ART_STK||0);
-    let precioBase=a.ART_PRE||0;
+    let precioBase=nfPrecioLista(a);
     const monArtGrupo=a.ART_MONEDA||'P';
     let cotizItem=1;
     if(monFacGrupo==='P' && monArtGrupo!=='P') {
@@ -2548,7 +2557,7 @@ async function nfItemArtChange(idx,cod) {
   FAC_ITEMS_NUEVA[idx]._artReal=empresa==='T'?(art.ART_STKT||0):(art.ART_STK||0);
   FAC_ITEMS_NUEVA[idx]._artPfac=empresa==='T'?(art.ART_DEPT||0):(art.ART_DEPH||0);
   // Convertir precio según moneda
-  let precio=art.ART_PRE||0;
+  let precio=nfPrecioLista(art);
   let cotizItem=1;
   if(monFac!==monArt) {
     if(monFac==='P' && monArt!=='P') {
@@ -2861,7 +2870,7 @@ function nfRecalcularItems(){
     const monArt=a.ART_MONEDA||'P';
     // Regla de monedas: si la factura no es en pesos, sólo artículos de esa misma moneda
     if(monFac!=='P' && monArt!==monFac){ removidos.push(it.ite_art); return false; }
-    let precio=a.ART_PRE||0, cotiz=1;
+    let precio=nfPrecioLista(a), cotiz=1;
     if(monFac==='P' && monArt!=='P'){ cotiz=nfGetCotiz(monArt); precio=precio*cotiz; }
     it.ite_uni=precio; it.ite_preori=precio; it.ite_moneda=monArt; it.ite_cotiz=cotiz;
     return true;
@@ -3838,3 +3847,30 @@ async function facActualizarRecientes(){
   if(body) body.scrollTop=top;
 }
 sgvVigilar('page-fac', { segs:['facturas','nc','recibos','acuenta','afip'], actualizar: facActualizarRecientes });
+
+
+// ── LISTA DE PRECIOS ACTUAL / ANTERIOR (Ricardo, Dic 2026) ──
+// La llave al lado del descuento decide de qué lista sale el precio de los
+// ítems: Actual (por defecto, ART_PRE) o Anterior (ART_PRE_ANT). Al cambiarla
+// se recalculan los ítems ya cargados. Si un artículo no tiene lista anterior
+// se usa la actual y se avisa.
+let _nfLista='A';
+function nfPrecioLista(a){
+  if(_nfLista==='N'){
+    if(a && a.ART_PRE_ANT!=null) return Number(a.ART_PRE_ANT)||0;
+    (window._nfSinAnt=window._nfSinAnt||new Set()).add(a?.ART_COD);
+  }
+  return Number(a?.ART_PRE)||0;
+}
+function nfSetLista(l){
+  _nfLista = l==='N' ? 'N' : 'A';
+  document.querySelectorAll('#nf-lista button').forEach(b=>{
+    const on=b.dataset.l===_nfLista;
+    b.style.background=on?(_nfLista==='N'?'#d97706':'var(--acc)'):'var(--s2)'; b.style.color=on?'#fff':'var(--t2)';
+  });
+  window._nfSinAnt=new Set();
+  if(FAC_ITEMS_NUEVA.some(it=>it.ite_art)) nfRecalcularItems();
+  const sin=[...(window._nfSinAnt||[])].filter(Boolean);
+  if(_nfLista==='N' && sin.length) toast(`Sin lista anterior (va con la actual): ${sin.slice(0,6).join(', ')}${sin.length>6?'…':''}`,'err');
+  else toast(_nfLista==='N'?'Precios de la LISTA ANTERIOR':'Precios de la lista actual','scs');
+}

@@ -80,6 +80,7 @@ function dbToArt(r) {
     ART_SRUB:  r.art_srub,
     ART_MARCA: r.art_marca,
     ART_PRE:   r.art_pre,
+    ART_PRE_ANT: r.art_pre_ant ?? null,   // lista anterior (Dic 2026)
     ART_STK:   r.art_stk,
     ART_STKT:  r.art_stkt,
     ART_DEPH:  r.art_deph || 0,   // Stock depósito Hatsu
