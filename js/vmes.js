@@ -2,6 +2,8 @@
 // VENTAS MENSUALES x ARTÍCULO
 // ═══════════════════════════════════════════════════════════
 
+// Código a mostrar: los CASIO por su código Casio (provisorio, Ricardo Dic 2026)
+function _vmCod(r){ return (String(r.marca||'').toUpperCase().includes('CASIO') && r.codcasio) ? r.codcasio : r.cod; }
 let _vmesRows = [], _vmesMonths = [], _vmesFiltrado = false, _vmesCostoOculto = false;
 const VMES_MES3 = ['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
 
@@ -160,7 +162,7 @@ function vmesRender(rows, months){
   body.innerHTML=rows.map(r=>{
     const tot=r.mes.reduce((s,q)=>s+q,0);
     return `<div class="tr-art" style="grid-template-columns:${grid}">
-      <span class="col-cod" style="color:var(--acc)">${esc(r.cod)}</span>
+      <span class="col-cod" style="color:var(--acc)" title="${esc(r.cod)}">${esc(_vmCod(r))}</span>
       <span class="col-sm" style="font-family:var(--mono)">${esc(r.marca)}</span>
       ${r.mes.map(q=>`<span style="text-align:right;font-family:var(--mono)">${q?numF(q):''}</span>`).join('')}
       ${filt
@@ -261,9 +263,9 @@ async function vmesExportar(){
     prevMarca=r.marca;
 
     const vals = filt
-      ? [ r.marca, r.cod, ...r.mes.map(q=>q||null),
+      ? [ r.marca, _vmCod(r), ...r.mes.map(q=>q||null),
           r.mes.reduce((s,q)=>s+q,0)||0, '', r.precio||0 ]
-      : [ r.marca, r.cod, ...r.mes.map(q=>q||null),
+      : [ r.marca, _vmCod(r), ...r.mes.map(q=>q||null),
           r.stock||0, r.repo||null, '', fdate(r.dfec), r.ding||null,
           r.precio||0, ...(_vmesCostoOculto?[]:[r.fob||0, r.gas2||0, r.costo||0]) ];
     const row=ws.addRow(vals);
@@ -389,7 +391,7 @@ function _vsCalc(meses, maxSinIng, maxRot){
     if(sug<=0) continue;
     const cob=(stock+repo)/rate;
     const mesesIng = ding ? ding/rate : null;
-    const x={ cod:r.cod, marca:r.marca, des:r.des, dfec:df, ding, mesesIng, rate, stock, repo, cob, sug, base,
+    const x={ cod:_vmCod(r), codint:r.cod, codcasio:r.codcasio||'', marca:r.marca, des:r.des, dfec:df, ding, mesesIng, rate, stock, repo, cob, sug, base,
       costo:Number(r.costo)||0, impo:sug*(Number(r.costo)||0), mesesDesde };
     if(mesesDesde!==null && mesesDesde>maxSinIng){ x.motivo=`último ingreso hace ${Math.round(mesesDesde)} meses`; _vsExcl.desc.push(x); continue; }
     if(mesesIng!==null && mesesIng>maxRot){ x.motivo=`vender un ingreso como el último tarda ${mesesIng.toFixed(1)} meses`; _vsExcl.lenta.push(x); continue; }
@@ -415,7 +417,7 @@ function vmesSugerencia(){
       <label style="font-size:12px;color:var(--t2)" title="Si a ese ritmo un ingreso como el último tarda más en venderse, no se sugiere">Baja rotación si el ingreso tarda más de</label>
       <input id="vsug-maxrot" class="finp" type="number" min="1" max="36" step="1" value="6" style="width:56px;text-align:right" onchange="vmesSugRender()"><span style="font-size:12px;color:var(--t2)">meses</span>
       <span id="vsug-res" style="font-size:12px;color:var(--t2)"></span>
-      <span style="margin-left:auto;display:flex;gap:6px"><button class="btn" onclick="vmesSugPrint()">🖨 Imprimir</button>
+      <span style="margin-left:auto;display:flex;gap:6px"><button class="btn" onclick="vmesSugDisponibilidad()" title="Importar el Excel con lo que el proveedor tiene disponible">📦 Disponibilidad</button><button class="btn" onclick="vmesSugPrint()">🖨 Imprimir</button>
         <button class="btn" onclick="vmesSugExcel()">⬇ Excel</button>
         <button class="btn" onclick="document.getElementById('vsug-ov').remove()">✕</button></span>
     </div>
@@ -427,7 +429,7 @@ function vmesSugerencia(){
   ov.addEventListener('keydown',e=>{ if(e.key==='Escape') ov.remove(); });
   vmesSugRender();
 }
-const _vsCols='110px 80px minmax(180px,1fr) 70px 55px 60px 70px 60px 55px 70px 80px 105px';
+const _vsCols='120px 70px minmax(160px,1fr) 70px 50px 60px 70px 55px 50px 60px 72px 72px 100px';
 const _vsN=(n,d=0)=>(Number(n)||0).toLocaleString('es-AR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const _vsF=d=>{ if(!d) return '—'; const p=d.split('-'); return `${p[2]}/${p[1]}/${p[0].slice(-2)}`; };
 function vmesSugRender(){
@@ -437,7 +439,7 @@ function vmesSugRender(){
   _vsug=_vsCalc(m, mi, mr);
   const body=document.getElementById('vsug-body'); if(!body) return;
   const tot=_vsug.reduce((s,x)=>s+x.impo,0), uni=_vsug.reduce((s,x)=>s+x.sug,0);
-  const res=document.getElementById('vsug-res'); if(res) res.textContent=`${_vsug.length} artículo(s) · ${_vsN(uni)} unidades`+(_vmesCostoOculto?'':` · costo estimado (FOB+gastos) ${_vsN(tot,2)}`);
+  const res=document.getElementById('vsug-res'); if(res) res.textContent=`${_vsug.length} artículo(s) · ${_vsN(uni)} unidades`+(_vmesCostoOculto?'':` · costo estimado (FOB+gastos) ${_vsN(tot,2)}`)+(_vsDisp?` · disponibilidad: ${_vsDispArch}`:'');
   const excl=(tit,arr,color)=> !arr.length ? '' : `<details style="margin:10px 16px;border:1px solid var(--b1);border-radius:8px"><summary style="padding:8px 12px;cursor:pointer;font-size:12px;font-weight:600;color:${color}">${tit} · ${arr.length} artículo(s) no sugeridos</summary>`
     + arr.map(x=>`<div style="display:grid;grid-template-columns:110px minmax(180px,1fr) 70px 70px 60px minmax(200px,1.2fr);gap:6px;padding:4px 12px;border-top:1px solid var(--b1);font-size:12px">
         <span style="font-family:var(--mono);font-weight:700">${esc(x.cod)}</span><span class="cond" style="color:var(--t2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.des)}</span>
@@ -447,7 +449,7 @@ function vmesSugRender(){
   const hd=`<div style="display:grid;grid-template-columns:${_vsCols};gap:6px;padding:7px 16px;background:var(--s2);font-size:11px;color:var(--t2);position:sticky;top:0;z-index:2">
     <span>Código</span><span>Marca</span><span>Descripción</span><span>Últ. ingreso</span><span style="text-align:right">Cant.</span><span style="text-align:right" title="Meses que tarda en venderse un ingreso como el último">Vende en</span>
     <span style="text-align:right">Venta/mes</span><span style="text-align:right">Stock</span><span style="text-align:right">REPO</span><span style="text-align:right" title="Meses que cubre stock + REPO">Cobert.</span>
-    <span style="text-align:right">Sugerido</span><span style="text-align:right">Costo est.</span></div>`;
+    <span style="text-align:right">Sugerido</span><span style="text-align:right" title="Disponible del proveedor (botón Disponibilidad)">Disp. prov.</span><span style="text-align:right">Costo est.</span></div>`;
   const filas=_vsug.map(x=>{
     const col=x.cob<1?'var(--red)':(x.cob<2?'#d97706':'var(--t2)');
     return `<div style="display:grid;grid-template-columns:${_vsCols};gap:6px;padding:5px 16px;border-bottom:1px solid var(--b1);font-size:12px;align-items:center" title="Venta mensual ${x.base}">
@@ -459,34 +461,92 @@ function vmesSugRender(){
       <span style="text-align:right">${x.repo?_vsN(x.repo):''}</span>
       <span style="text-align:right;font-weight:600;color:${col}">${_vsN(x.cob,1)}</span>
       <span style="text-align:right;font-weight:700;color:var(--acc);font-size:13px">${_vsN(x.sug)}</span>
+      ${_vsDispCel(x)}
       <span style="text-align:right;font-family:var(--mono)">${x.costo?_vsN(x.impo,2):'—'}</span></div>`; }).join('');
   body.innerHTML=hd+filas+extra;
 }
 function vmesSugPrint(){
   if(!_vsug.length){ toast('No hay sugerencias','err'); return; }
   const m=parseInt(document.getElementById('vsug-meses')?.value)||3;
-  const tr=_vsug.map(x=>`<tr><td><b>${esc(x.cod)}</b></td><td>${esc(x.marca)}</td><td>${esc(sgvCorta?sgvCorta(x.des,38):x.des)}</td><td>${_vsF(x.dfec)}</td><td class="n">${x.ding?_vsN(x.ding):''}</td><td class="n">${x.mesesIng==null?'':_vsN(x.mesesIng,1)}</td><td class="n">${_vsN(x.rate,1)}</td><td class="n">${_vsN(x.stock)}</td><td class="n">${x.repo?_vsN(x.repo):''}</td><td class="n">${_vsN(x.cob,1)}</td><td class="n"><b>${_vsN(x.sug)}</b></td><td class="n">${x.costo?_vsN(x.impo,2):''}</td></tr>`).join('');
+  const tr=_vsug.map(x=>`<tr><td><b>${esc(x.cod)}</b></td><td>${esc(x.marca)}</td><td>${esc(sgvCorta?sgvCorta(x.des,38):x.des)}</td><td>${_vsF(x.dfec)}</td><td class="n">${x.ding?_vsN(x.ding):''}</td><td class="n">${x.mesesIng==null?'':_vsN(x.mesesIng,1)}</td><td class="n">${_vsN(x.rate,1)}</td><td class="n">${_vsN(x.stock)}</td><td class="n">${x.repo?_vsN(x.repo):''}</td><td class="n">${_vsN(x.cob,1)}</td><td class="n"><b>${_vsN(x.sug)}</b></td><td class="n">${_vsDispDe(x)==null?'':_vsN(_vsDispDe(x))}</td><td class="n">${x.costo?_vsN(x.impo,2):''}</td></tr>`).join('');
   const tot=_vsug.reduce((s,x)=>s+x.impo,0), uni=_vsug.reduce((s,x)=>s+x.sug,0);
   sgvPrint({ titulo:'Sugerencia de Reposición', subtitulo:`Para cubrir ${m} mes(es) · ${_vsug.length} artículos · ${_vsN(uni)} unidades`+(_vmesCostoOculto?'':` · costo estimado (FOB+gastos) ${_vsN(tot,2)}`),
-    cuerpo:`<table><thead><tr><th>Código</th><th>Marca</th><th>Descripción</th><th>Últ. ingreso</th><th class="n">Cant.</th><th class="n">Vende en (m)</th><th class="n">Venta/mes</th><th class="n">Stock</th><th class="n">REPO</th><th class="n">Cobert.</th><th class="n">Sugerido</th><th class="n">Costo est.</th></tr></thead><tbody>${tr}</tbody></table>` });
+    cuerpo:`<table><thead><tr><th>Código</th><th>Marca</th><th>Descripción</th><th>Últ. ingreso</th><th class="n">Cant.</th><th class="n">Vende en (m)</th><th class="n">Venta/mes</th><th class="n">Stock</th><th class="n">REPO</th><th class="n">Cobert.</th><th class="n">Sugerido</th><th class="n">Disp. prov.</th><th class="n">Costo est.</th></tr></thead><tbody>${tr}</tbody></table>` });
 }
 async function vmesSugExcel(){
   if(!_vsug.length){ toast('No hay sugerencias','err'); return; }
   try{ await vmesLoadExcelJS(); }catch(e){ toast('No se pudo cargar Excel','err'); return; }
   const m=parseInt(document.getElementById('vsug-meses')?.value)||3;
   const wb=new ExcelJS.Workbook(), ws=wb.addWorksheet('Reposición');
-  ws.columns=[{width:14},{width:12},{width:40},{width:11},{width:8},{width:8},{width:10},{width:8},{width:8},{width:9},{width:10},{width:14}];
+  ws.columns=[{width:14},{width:12},{width:40},{width:11},{width:8},{width:8},{width:10},{width:8},{width:8},{width:9},{width:10},{width:10},{width:14}];
   ws.addRow([`Sugerencia de Reposición — para cubrir ${m} mes(es)`]).font={bold:true,size:13};
   ws.addRow([]);
-  const h=ws.addRow(['Código','Marca','Descripción','Últ. ingreso','Cant.','Vende en (meses)','Venta/mes','Stock','REPO','Cobert. (meses)','Sugerido','Costo est. (FOB+gastos)']);
+  const h=ws.addRow(['Código','Marca','Descripción','Últ. ingreso','Cant.','Vende en (meses)','Venta/mes','Stock','REPO','Cobert. (meses)','Sugerido','Disp. prov.','Costo est. (FOB+gastos)']);
   h.eachCell(c=>{ c.font={bold:true}; c.border={bottom:{style:'thin'}}; });
-  _vsug.forEach(x=>{ const r=ws.addRow([x.cod,x.marca,x.des,_vsF(x.dfec),x.ding||null,x.mesesIng==null?null:Math.round(x.mesesIng*10)/10,Math.round(x.rate*10)/10,x.stock,x.repo||null,Math.round(x.cob*10)/10,x.sug,x.costo?Math.round(x.impo*100)/100:null]);
-    r.getCell(12).numFmt='#,##0.00'; });
-  const t=ws.addRow(['','','Total','','','','','','','',_vsug.reduce((s,x)=>s+x.sug,0),_vsug.reduce((s,x)=>s+x.impo,0)]);
-  t.font={bold:true}; t.getCell(12).numFmt='#,##0.00';
+  _vsug.forEach(x=>{ const r=ws.addRow([x.cod,x.marca,x.des,_vsF(x.dfec),x.ding||null,x.mesesIng==null?null:Math.round(x.mesesIng*10)/10,Math.round(x.rate*10)/10,x.stock,x.repo||null,Math.round(x.cob*10)/10,x.sug,_vsDispDe(x),x.costo?Math.round(x.impo*100)/100:null]);
+    r.getCell(13).numFmt='#,##0.00'; });
+  const t=ws.addRow(['','','Total','','','','','','','',_vsug.reduce((s,x)=>s+x.sug,0),'',_vsug.reduce((s,x)=>s+x.impo,0)]);
+  t.font={bold:true}; t.getCell(13).numFmt='#,##0.00';
   ws.views=[{state:'frozen', ySplit:3}];
   const buf=await wb.xlsx.writeBuffer();
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
   a.download=`Sugerencia_reposicion_${new Date().toISOString().substring(0,10)}.xlsx`; a.click(); URL.revokeObjectURL(a.href);
+}
+
+
+/* ── DISPONIBILIDAD DEL PROVEEDOR (Ricardo, Dic 2026) ──
+   Se importa el Excel del proveedor (código + cantidad disponible) y se
+   muestra al lado del Sugerido. El código se compara sin guiones, espacios ni
+   barras, contra el código Casio y contra el código interno.
+   Verde: alcanza para el sugerido · naranja: hay menos · "—": no figura. */
+let _vsDisp=null, _vsDispArch='';
+const _vsNorm=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+function _vsDispDe(x){
+  if(!_vsDisp) return null;
+  for(const k of [x.codcasio, x.cod, x.codint]){ const n=_vsNorm(k); if(n && _vsDisp.has(n)) return _vsDisp.get(n); }
+  return null;
+}
+function _vsDispCel(x){
+  if(!_vsDisp) return '<span style="text-align:right;color:var(--t3)">·</span>';
+  const d=_vsDispDe(x);
+  if(d==null) return '<span style="text-align:right;color:var(--t3)" title="No figura en la lista del proveedor">—</span>';
+  const col=d>=x.sug?'var(--grn)':(d>0?'#d97706':'var(--red)');
+  return `<span style="text-align:right;font-weight:700;color:${col}" title="${d>=x.sug?'Alcanza para el sugerido':'El proveedor tiene menos que el sugerido'}">${_vsN(d)}</span>`;
+}
+async function vmesSugDisponibilidad(){
+  let f=null;
+  if(window.showOpenFilePicker){
+    try{ const [h]=await window.showOpenFilePicker({ startIn:'downloads', types:[{ description:'Disponibilidad del proveedor', accept:{
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':['.xlsx'], 'application/vnd.ms-excel':['.xls'], 'text/csv':['.csv'] } }] });
+      f=await h.getFile(); }
+    catch(e){ if(e && e.name==='AbortError') return; }
+  }
+  if(!f) f=await new Promise(res=>{ const i=document.createElement('input'); i.type='file'; i.accept='.xlsx,.xls,.csv'; i.onchange=()=>res(i.files[0]||null); i.click(); });
+  if(!f) return;
+  try{
+    if(!window.XLSX) await new Promise((ok,err)=>{ const sc=document.createElement('script');
+      sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; sc.onload=ok; sc.onerror=()=>err(new Error('No se pudo cargar el lector de Excel')); document.head.appendChild(sc); });
+    const wb=XLSX.read(await f.arrayBuffer(),{ type:'array' });
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{ header:1, defval:'', raw:true });
+    // Títulos: código / modelo y disponible / stock / cantidad. Si no hay, A y B.
+    let cC=0, cD=1, desde=0;
+    for(let r=0;r<Math.min(rows.length,15);r++){
+      const h=rows[r].map(x=>String(x||'').toLowerCase());
+      const iC=h.findIndex(x=>/c[óo]d|model|art[ií]culo|item|sku/.test(x));
+      const iD=h.findIndex(x=>/disp|stock|cant|qty|avail|exist/.test(x));
+      if(iC>=0 && iD>=0){ cC=iC; cD=iD; desde=r+1; break; }
+    }
+    const m=new Map();
+    for(let r=desde;r<rows.length;r++){
+      const k=_vsNorm(rows[r][cC]); if(!k) continue;
+      const v=typeof rows[r][cD]==='number'?rows[r][cD]:sgvParseNum(rows[r][cD]);
+      m.set(k,(m.get(k)||0)+(Number(v)||0));
+    }
+    if(!m.size){ toast('No encontré códigos con disponible en el archivo','err'); return; }
+    _vsDisp=m; _vsDispArch=f.name;
+    const enc=_vsug.filter(x=>_vsDispDe(x)!=null).length;
+    toast(`Disponibilidad: ${m.size} códigos leídos · ${enc} de ${_vsug.length} sugeridos encontrados`,'scs');
+    vmesSugRender();
+  }catch(e){ console.error(e); toast('No se pudo leer el archivo: '+e.message,'err'); }
 }
