@@ -278,33 +278,62 @@ function _ccInjectStyle(){
 }
 
 /* ─────────── Imprimir ─────────── */
+// Impresión y Excel = LO QUE SE VE: respetan "Solo con saldo" y "Ver aplicaciones" (Ricardo, Dic 2026)
+function _ccListado(){
+  const monedas=_ccData.monedas||{}, out=[];
+  const claves=Object.keys(monedas).sort((a,b)=>(a==='P'?-1:b==='P'?1:0)||a.localeCompare(b));
+  for(const m of claves){
+    const d=monedas[m], filas=[], tit=_ccMonLabel(m)+' ('+_ccMonSimbolo(m)+')';
+    if(_ccSoloSaldo){
+      const lista=_ccFilasSaldo(d); if(!lista.length) continue;
+      let pend=0;
+      lista.forEach(mv=>{
+        const esCred=mv.tipo==='C'||mv.tipo==='ACU', imp=Math.abs(Number(mv.saldo)||0);
+        pend=Math.round((pend+(esCred?-imp:imp))*100)/100;
+        filas.push({t:'mov', fec:mv.fecha, comp:mv.comprobante, debe:esCred?null:imp, haber:esCred?imp:null, saldo:pend});
+      });
+      filas.push({t:'fin', comp:'Total pendiente', saldo:pend});
+      out.push({tit, cols:['Fecha','Comprobante','Saldo deudor','Saldo acreedor','Acumulado'], filas});
+      continue;
+    }
+    let saldo=Number(d.saldoAnterior)||0;
+    filas.push({t:'ant', comp:'Saldo anterior', saldo});
+    (d.movimientos||[]).forEach(mv=>{
+      saldo=Math.round((saldo+(mv.debe||0)-(mv.haber||0))*100)/100;
+      filas.push({t:'mov', fec:mv.fecha, comp:mv.comprobante, debe:mv.debe||null, haber:mv.haber||null, saldo});
+      if(_ccVerAplic) (mv.aplic||[]).forEach(a=>filas.push({t:'ap', comp:'   ↳ '+(a.aCuenta?'A/Cuenta (sin aplicar)':a.comp), haber:Number(a.importe)||0}));
+    });
+    filas.push({t:'fin', comp:'Saldo final', saldo});
+    out.push({tit, cols:['Fecha','Comprobante','Debe','Haber','Saldo'], filas});
+  }
+  return out;
+}
+function _ccSubtitulo(){
+  const per=(_ccData.desde||_ccData.hasta)?`Período: ${_ccData.desde?_ccFecha(_ccData.desde):'inicio'} a ${_ccData.hasta?_ccFecha(_ccData.hasta):'hoy'}`:'Todos los movimientos';
+  return per
+    +(_ccEmpresa?' — '+(_ccEmpresa==='H'?'Hatsu':'Tressa'):'')
+    +(_ccContable?' — vista contable (importes declarados, en pesos)':'')
+    +(_ccSoloSaldo?' — solo con saldo':'')
+    +(!_ccSoloSaldo&&_ccVerAplic?' — con aplicaciones':'');
+}
 function ctactePrint(){
   if(!_ccData){ if(typeof toast==='function') toast('Consultá primero','err'); return; }
   const cli=_ccData._cli, nom=_ccCliNombre(cli);
-  const per=(_ccData.desde||_ccData.hasta) ? `Período: ${_ccData.desde?_ccFecha(_ccData.desde):'inicio'} a ${_ccData.hasta?_ccFecha(_ccData.hasta):'hoy'}` : 'Todos los movimientos';
+  const L=_ccListado();
+  if(!L.length){ if(typeof toast==='function') toast('No hay nada para imprimir con ese filtro','err'); return; }
   let cuerpo='';
-  const monedas=_ccData.monedas||{};
-  const claves=Object.keys(monedas).sort((a,b)=>(a==='P'?-1:b==='P'?1:0)||a.localeCompare(b));
-  for(const m of claves){
-    const d=monedas[m]; let saldo=Number(d.saldoAnterior)||0;
-    let filas=`<tr><td></td><td><i>Saldo anterior</i></td><td></td><td></td><td class="r">${_ccFmt(d.saldoAnterior)}</td></tr>`;
-    (d.movimientos||[]).forEach(mv=>{
-      saldo=Math.round((saldo+(mv.debe||0)-(mv.haber||0))*100)/100;
-      filas+=`<tr><td>${_ccFecha(mv.fecha)}</td><td>${_ccEsc(mv.comprobante)}</td><td class="r">${mv.debe?_ccFmt(mv.debe):''}</td><td class="r">${mv.haber?_ccFmt(mv.haber):''}</td><td class="r">${_ccFmt(saldo)}</td></tr>`;
-    });
-    filas+=`<tr class="fin"><td></td><td><b>Saldo final</b></td><td></td><td></td><td class="r"><b>${_ccFmt(saldo)}</b></td></tr>`;
-    cuerpo+=`<h3>${_ccMonLabel(m)} (${_ccMonSimbolo(m)})</h3>
-      <table><thead><tr><th>Fecha</th><th>Comprobante</th><th class="r">Debe</th><th class="r">Haber</th><th class="r">Saldo</th></tr></thead><tbody>${filas}</tbody></table>`;
+  for(const b of L){
+    const filas=b.filas.map(f=>{
+      const n=v=>v==null||v===''?'':_ccFmt(v);
+      if(f.t==='fin') return `<tr class="fin"><td></td><td><b>${_ccEsc(f.comp)}</b></td><td></td><td></td><td class="r"><b>${_ccFmt(f.saldo)}</b></td></tr>`;
+      if(f.t==='ant') return `<tr><td></td><td><i>${_ccEsc(f.comp)}</i></td><td></td><td></td><td class="r">${_ccFmt(f.saldo)}</td></tr>`;
+      if(f.t==='ap')  return `<tr style="color:#666;font-size:90%"><td></td><td>${_ccEsc(f.comp)}</td><td></td><td class="r">${n(f.haber)}</td><td></td></tr>`;
+      return `<tr><td>${_ccFecha(f.fec)}</td><td>${_ccEsc(f.comp)}</td><td class="r">${n(f.debe)}</td><td class="r">${n(f.haber)}</td><td class="r">${_ccFmt(f.saldo)}</td></tr>`;
+    }).join('');
+    cuerpo+=`<h3>${_ccEsc(b.tit)}</h3><table><thead><tr><th>${b.cols[0]}</th><th>${b.cols[1]}</th><th class="r">${b.cols[2]}</th><th class="r">${b.cols[3]}</th><th class="r">${b.cols[4]}</th></tr></thead><tbody>${filas}</tbody></table>`;
   }
-  sgvPrint({
-    titulo:`Cuenta Corriente — ${_ccEsc(cli)} ${_ccEsc(nom)}`,
-    subtitulo:per
-      +(_ccEmpresa?' — '+(_ccEmpresa==='H'?'Hatsu':'Tressa'):'')
-      +(_ccContable?' — vista contable (importes declarados, en pesos)':''),
-    cuerpo:cuerpo
-  });
+  sgvPrint({ titulo:`Cuenta Corriente — ${_ccEsc(cli)} ${_ccEsc(nom)}`, subtitulo:_ccSubtitulo(), cuerpo });
 }
-
 /* ─────────── Excel (.xlsx nativo con ExcelJS) ─────────── */
 async function _ccLoadExcelJS(){
   if(window.ExcelJS) return window.ExcelJS;
@@ -315,32 +344,27 @@ async function _ccLoadExcelJS(){
 }
 async function ctacteExcel(){
   if(!_ccData){ if(typeof toast==='function') toast('Consultá primero','err'); return; }
+  const L=_ccListado();
+  if(!L.length){ if(typeof toast==='function') toast('No hay nada para exportar con ese filtro','err'); return; }
   let ExcelJS; try{ ExcelJS=await _ccLoadExcelJS(); }catch(e){ if(typeof toast==='function') toast(e.message,'err'); return; }
   const cli=_ccData._cli, nom=_ccCliNombre(cli);
   const wb=new ExcelJS.Workbook(); const ws=wb.addWorksheet('Cta Corriente');
   ws.columns=[{width:12},{width:36},{width:16},{width:16},{width:18}];
   const titulo=ws.addRow([`Cuenta Corriente — ${cli} ${nom}`]); titulo.font={bold:true,size:13}; ws.mergeCells(titulo.number,1,titulo.number,5);
-  const per=(_ccData.desde||_ccData.hasta)?`Período: ${_ccData.desde?_ccFecha(_ccData.desde):'inicio'} a ${_ccData.hasta?_ccFecha(_ccData.hasta):'hoy'}`:'Todos los movimientos';
-  const rp=ws.addRow([per]); rp.font={italic:true,color:{argb:'FF666666'}}; ws.mergeCells(rp.number,1,rp.number,5);
+  const rp=ws.addRow([_ccSubtitulo()]); rp.font={italic:true,color:{argb:'FF666666'}}; ws.mergeCells(rp.number,1,rp.number,5);
   ws.addRow([]);
-  const monedas=_ccData.monedas||{};
-  const claves=Object.keys(monedas).sort((a,b)=>(a==='P'?-1:b==='P'?1:0)||a.localeCompare(b));
   const NUM='#,##0.00';
-  for(const m of claves){
-    const d=monedas[m]; let saldo=Number(d.saldoAnterior)||0;
-    const rm=ws.addRow([_ccMonLabel(m)+' ('+_ccMonSimbolo(m)+')']); rm.font={bold:true,size:12,color:{argb:'FF0A58CA'}}; ws.mergeCells(rm.number,1,rm.number,5);
-    const hr=ws.addRow(['Fecha','Comprobante','Debe','Haber','Saldo']);
+  for(const b of L){
+    const rm=ws.addRow([b.tit]); rm.font={bold:true,size:12,color:{argb:'FF0A58CA'}}; ws.mergeCells(rm.number,1,rm.number,5);
+    const hr=ws.addRow(b.cols);
     hr.eachCell(c=>{ c.font={bold:true}; c.alignment={horizontal:'center'}; c.border={bottom:{style:'thin'}}; });
-    const ant=ws.addRow(['','Saldo anterior','','',Number(d.saldoAnterior)||0]);
-    ant.getCell(2).font={italic:true}; ant.getCell(5).numFmt=NUM;
-    (d.movimientos||[]).forEach(mv=>{
-      saldo=Math.round((saldo+(mv.debe||0)-(mv.haber||0))*100)/100;
-      const r=ws.addRow([_ccFecha(mv.fecha), mv.comprobante, mv.debe||null, mv.haber||null, saldo]);
-      r.getCell(3).numFmt=NUM; r.getCell(4).numFmt=NUM; r.getCell(5).numFmt=NUM;
-    });
-    const fr=ws.addRow(['','Saldo final','','',saldo]);
-    fr.getCell(2).font={bold:true}; fr.getCell(5).font={bold:true}; fr.getCell(5).numFmt=NUM;
-    fr.eachCell(c=>{ c.border={top:{style:'medium',color:{argb:'FF0A58CA'}}}; });
+    for(const f of b.filas){
+      const r=ws.addRow([f.t==='mov'?_ccFecha(f.fec):'', f.comp, f.debe??null, f.haber??null, f.t==='ap'?null:f.saldo]);
+      [3,4,5].forEach(i=>r.getCell(i).numFmt=NUM);
+      if(f.t==='ant') r.getCell(2).font={italic:true};
+      if(f.t==='ap')  r.eachCell(c=>{ c.font={color:{argb:'FF666666'},size:10}; });
+      if(f.t==='fin'){ r.getCell(2).font={bold:true}; r.getCell(5).font={bold:true}; r.eachCell(c=>{ c.border={top:{style:'medium',color:{argb:'FF0A58CA'}}}; }); }
+    }
     ws.addRow([]);
   }
   const buf=await wb.xlsx.writeBuffer();
