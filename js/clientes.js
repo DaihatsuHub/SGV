@@ -279,10 +279,19 @@ async function _cliProximoCod(){
     return (/^\s*\d+\s*$/.test(c.CLI_CODIGO||'') && n>m) ? n : m; }, 0);
   return String(max + 1);
 }
+// Alta: apenas se pone el código se avisa si ya existe (Ricardo, Dic 2026)
+document.addEventListener('change', e=>{
+  const el=e.target; if(!el || el.id!=='cf-cod' || window._ce!=='A') return;
+  const cod=el.value.trim(); if(!cod){ el.style.outline=''; return; }
+  const c=(CLIS||[]).find(x=>String(x.CLI_CODIGO||'').trim()===cod);
+  el.style.outline = c ? '2px solid #e05555' : '';
+  if(c) toast(`El código ${cod} ya existe: ${c.CLI_RAZON||''}`,'err');
+});
 async function cAlta(){
   _cliSoloVer(false);
   clrCliForm();
   const ci = document.getElementById('cf-cod');
+  ci.style.outline = '';
   ci.disabled = false; ci.value = await _cliProximoCod();
   document.getElementById('cli-mtit').textContent='Nuevo Cliente';
   setMtag('cli-mtag','ALTA','tag-a');

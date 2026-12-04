@@ -18,7 +18,16 @@ function setTog(btnId,hidId,on){
 function setMtag(id,txt,cls){const el=document.getElementById(id);el.textContent=txt;el.className='mtag '+cls;}
 function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function fmt(n){return Number(n||0).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});}
+// Los ERRORES van como aviso grande en el centro con botón Continuar: el cartelito
+// de abajo no se llegaba a ver (Ricardo, Dic 2026). Los de "grabado" siguen abajo.
+let _toastErrAbierto = '';
 function toast(msg,type='scs'){
+  if(type==='err'){
+    if(_toastErrAbierto===String(msg)) return;          // el mismo aviso ya está en pantalla
+    _toastErrAbierto=String(msg);
+    setTimeout(()=>sgvAviso({ texto:msg, tipo:'err', boton:'Continuar', alCerrar:()=>{ _toastErrAbierto=''; } }),0);
+    return;
+  }
   const el=document.getElementById('toast');
   el.className='toast '+type;
   document.getElementById('toast-msg').textContent=msg;
@@ -180,13 +189,14 @@ function sgvAviso(op){
     <div style="padding:18px 20px;font-size:15px;line-height:1.6;color:var(--txt,#1b2a36);white-space:pre-wrap">${esc(o.texto||'')}</div>
     <div style="display:flex;gap:8px;justify-content:flex-end;padding:0 20px 18px">
       ${o.accion?`<button class="btn" id="sgvav-ac" style="padding:7px 16px;font-size:14px">${esc(o.accion.texto||'Aceptar')}</button>`:''}
-      <button class="btn pri" id="sgvav-ok" style="padding:7px 20px;font-size:14px">Entendido</button>
+      <button class="btn pri" id="sgvav-ok" style="padding:7px 20px;font-size:14px">${esc(o.boton||'Entendido')}</button>
     </div>
   </div>`;
   document.body.appendChild(ov);
-  const cerrar=()=>{ if(ov.parentNode) document.body.removeChild(ov); document.removeEventListener('keydown',esc2); };
-  const esc2=e=>{ if(e.key==='Escape'||e.key==='Enter') cerrar(); };
-  document.addEventListener('keydown',esc2);
+  const cerrar=()=>{ if(ov.parentNode) document.body.removeChild(ov); document.removeEventListener('keydown',esc2);
+    if(typeof o.alCerrar==='function') try{ o.alCerrar(); }catch(e){ console.error(e); } };
+  const esc2=e=>{ if(e.key==='Escape'||e.key==='Enter'){ e.preventDefault(); cerrar(); } };
+  setTimeout(()=>document.addEventListener('keydown',esc2),0);   // el Enter que lo abrió no lo cierra
   ov.querySelector('#sgvav-ok').onclick=cerrar;
   const ac=ov.querySelector('#sgvav-ac');
   if(ac) ac.onclick=()=>{ cerrar(); try{ o.accion.fn(); }catch(e){ console.error(e); } };
