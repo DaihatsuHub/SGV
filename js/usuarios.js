@@ -380,3 +380,30 @@ async function saveUsua() {
   }
 }
 
+
+// REGLAS AL MOMENTO (Ricardo, Dic 2026): si alguien cambia las reglas de los
+// grupos (o los usuarios), en menos de 30 s se vuelven a leer y se aplican
+// sin tener que volver a entrar al sistema.
+let _sgvReglasK = null;
+async function sgvReglasVigilar(){
+  if(typeof usuarioActual==='undefined' || !usuarioActual || document.hidden) return;
+  try{
+    const r = await apiGet('/cambios');
+    const k = ((r.v && r.v.reglas) || 0) + ':' + ((r.v && r.v.usuarios) || 0);
+    if(_sgvReglasK === null){ _sgvReglasK = k; return; }
+    if(k === _sgvReglasK) return;
+    _sgvReglasK = k;
+    const jAntes = JSON.stringify(window.MIS_REGLAS || {});
+    const antes = new Set(((window.MIS_REGLAS && window.MIS_REGLAS.menu) || []));
+    document.querySelectorAll('.dd-wrap').forEach(w => { w.style.display = ''; });
+    await aplicarReglasMenu();
+    const ahora = new Set(((window.MIS_REGLAS && window.MIS_REGLAS.menu) || []));
+    // Botones que dejaron de estar ocultos por el grupo: se vuelven a mostrar
+    antes.forEach(id => { if(id.startsWith('btn:') && !ahora.has(id))
+      document.querySelectorAll(`[data-regla="${id.slice(4)}"]`).forEach(b => { b.style.display = ''; }); });
+    // Sólo se avisa si a ESTE usuario le cambió algo
+    if(JSON.stringify(window.MIS_REGLAS || {}) !== jAntes) toast('Se actualizaron los permisos de tu grupo', 'scs');
+  }catch(e){ console.warn('sgvReglasVigilar', e); }
+}
+setInterval(sgvReglasVigilar, 30000);
+sgvReglasVigilar();
