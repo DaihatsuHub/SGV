@@ -270,14 +270,26 @@ function fillCliSelects() {
   fillCliPercepSelect();
 }
 
-function cAlta(){
+// ALTA: se ofrece el último código + 1 (puede cambiarlo). La lista se trae del
+// SERVER para no repetir un código que otro usuario acaba de dar de alta (Ricardo, Dic 2026).
+async function _cliProximoCod(){
+  let lista = CLIS || [];
+  try { const r = await apiGet('/clientes'); if (r && r.clientes) { lista = r.clientes; CLIS = r.clientes; } } catch(e){}
+  const max = lista.reduce((m,c)=>{ const n = parseInt(String(c.CLI_CODIGO||'').trim(),10);
+    return (/^\s*\d+\s*$/.test(c.CLI_CODIGO||'') && n>m) ? n : m; }, 0);
+  return String(max + 1);
+}
+async function cAlta(){
   _cliSoloVer(false);
-  clrCliForm();document.getElementById('cf-cod').disabled=false;
+  clrCliForm();
+  const ci = document.getElementById('cf-cod');
+  ci.disabled = false; ci.value = await _cliProximoCod();
   document.getElementById('cli-mtit').textContent='Nuevo Cliente';
   setMtag('cli-mtag','ALTA','tag-a');
   document.getElementById('ov-cli').classList.add('open');
   fillCliSelects();
   window._ce='A';
+  setTimeout(()=>{ ci.focus(); ci.select(); }, 50);
 }
 // Al modificar: el registro se pide AL SERVER (puede haberlo cambiado otro
 // usuario) y se RESERVA. Si lo tiene otro, cartel grande y no se abre.
@@ -399,7 +411,7 @@ function fillCliForm(c){
   _cliPercep = Array.isArray(c.CLI_PERCEP) ? JSON.parse(JSON.stringify(c.CLI_PERCEP)) : [];
   renderCliPercep();
 }
-function saveCli(){
+async function saveCli(){
   const cod=document.getElementById('cf-cod').value.trim();
   const razon=document.getElementById('cf-razon').value.trim();
   if(!cod||!razon){toast('Código y razón social son obligatorios','err');return;}
@@ -437,9 +449,16 @@ function saveCli(){
     CLI_NODAR:document.getElementById('cf-nodar').value==='1',
   };
   if(window._ce==='A'){
-    if(CLIS.find(c=>c.CLI_CODIGO===cod)){toast('Código ya existe','err');return;}
+    if(CLIS.find(c=>String(c.CLI_CODIGO||'').trim()===cod)){toast('Código ya existe','err');return;}
+    // El server rechaza el alta si el código ya existe (otro usuario pudo darlo de alta recién)
+    syncSaving();
+    try{ await apiPost('/clientes/guardar', { cliente: d, nuevo: true }); syncOk(); }
+    catch(e){ syncErr(); toast(e.message||'No se pudo grabar','err'); return; }
     CLIS.unshift(d);cliSelIdx=0;toast('Cliente dado de alta','scs');
-  }else{CLIS[cliSelIdx]=d;toast('Cliente modificado','scs');}
+    cliCerrarEditor();renderClis();
+    return;
+  }
+  CLIS[cliSelIdx]=d;toast('Cliente modificado','scs');
   sbSaveCli(d);cliCerrarEditor();renderClis();
 }
 function printCli(){
