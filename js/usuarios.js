@@ -201,11 +201,16 @@ async function cerrarSistema() {
 }
 
 // ─────────────────────────────────────────────────────────
-//  Auto-logout por inactividad: 60 min, con aviso 1 min antes
+//  Cierre de sesión por INACTIVIDAD (acordado Sep 2026, completado Dic 2026)
+//  · A la hora sin actividad: cartel grande con CUENTA REGRESIVA de 30 s.
+//  · Cualquier tecla, clic o movimiento lo cancela.
+//  · Si hay una FACTURA o un RECIBO a medio cargar NO cierra: pregunta.
+//  · Al cerrar se recarga la página y el beacon suelta lo tomado
+//    (numerador, registro en edición).
 // ─────────────────────────────────────────────────────────
-const INACT_MS      = 60*60*1000;   // cierra a los 60 min sin actividad
-const INACT_WARN_MS = 59*60*1000;   // avisa al minuto 59 (1 min antes)
-let _inactTimer=null, _inactWarn=null, _inactLast=0;
+const INACT_AVISO_MS = 60*60*1000 - 30*1000;   // a los 59:30 aparece el cartel
+const INACT_CUENTA   = 30;                      // segundos de cuenta regresiva
+let _inactAviso=null, _inactCuenta=null, _inactQuedan=0, _inactLast=0;
 
 function inactStart(){
   ['mousemove','mousedown','keydown','scroll','touchstart','click'].forEach(ev=>
@@ -213,39 +218,57 @@ function inactStart(){
   inactReset();
 }
 function inactStop(){
-  clearTimeout(_inactTimer); clearTimeout(_inactWarn);
+  clearTimeout(_inactAviso); clearInterval(_inactCuenta);
   inactHideWarn();
 }
-function inactReset(){
-  if(!usuarioActual) return;
-  const warnVisible = document.getElementById('inact-warn')?.style.display==='flex';
-  const now=Date.now();
-  if(!warnVisible && now-_inactLast < 3000) return;   // throttle de actividad normal
-  _inactLast=now;
-  clearTimeout(_inactTimer); clearTimeout(_inactWarn);
-  inactHideWarn();
-  _inactWarn  = setTimeout(inactShowWarn, INACT_WARN_MS);
-  _inactTimer = setTimeout(()=>{ inactStop(); if(typeof cerrarSistema==='function') cerrarSistema(); }, INACT_MS);
+function _inactPendiente(){
+  const nf=document.getElementById('ov-nf'), rc=document.getElementById('ov-reci');
+  if(nf && nf.classList.contains('open') && typeof FAC_MODO!=='undefined' && FAC_MODO==='A') return 'una factura';
+  if(rc && rc.classList.contains('open') && typeof _reciReadonly!=='undefined' && !_reciReadonly) return 'un recibo';
+  return '';
+}
+function _inactCartel(html){
+  let ov=document.getElementById('inact-warn');
+  if(!ov){ ov=document.createElement('div'); ov.id='inact-warn';
+    ov.style.cssText='position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55)';
+    document.body.appendChild(ov); }
+  ov.innerHTML=`<div style="background:var(--s1,#fff);color:var(--txt,#111);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.4);padding:24px 28px;width:min(420px,90vw);text-align:center">${html}</div>`;
+  ov.style.display='flex';
 }
 function inactShowWarn(){
-  let ov=document.getElementById('inact-warn');
-  if(!ov){
-    ov=document.createElement('div');
-    ov.id='inact-warn';
-    ov.style.cssText='position:fixed;inset:0;z-index:10000;align-items:center;justify-content:center;background:rgba(0,0,0,.55);font-family:system-ui,Arial,sans-serif';
-    ov.innerHTML='<div style="background:#1a1d24;border:1px solid #333;border-radius:12px;padding:26px 30px;max-width:360px;text-align:center;color:#cfd6e4">'+
-      '<div style="font-size:16px;margin-bottom:8px">Tu sesión está por cerrarse</div>'+
-      '<div style="font-size:13px;color:#9aa6ba;line-height:1.5;margin-bottom:18px">Por inactividad vas a salir en 1 minuto. ¿Querés seguir conectado?</div>'+
-      '<button id="inact-stay" style="padding:9px 22px;background:#4f8ef7;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:14px">Seguir conectado</button>'+
-      '</div>';
-    document.body.appendChild(ov);
-    document.getElementById('inact-stay').addEventListener('click', inactReset);
-  }
-  ov.style.display='flex';
+  _inactQuedan=INACT_CUENTA;
+  const pintar=()=>_inactCartel(`<div style="font-size:17px;font-weight:700;margin-bottom:8px">Tu sesión está por cerrarse</div>
+    <div style="font-size:44px;font-weight:800;color:var(--red,#d33);font-family:var(--mono,monospace)">${_inactQuedan}</div>
+    <div style="font-size:13px;color:var(--t2,#555);margin:6px 0 16px">segundos — tocá cualquier tecla o botón para seguir</div>
+    <button class="btn pri" onclick="inactReset()" style="padding:9px 22px">Seguir conectado</button>`);
+  pintar();
+  clearInterval(_inactCuenta);
+  _inactCuenta=setInterval(()=>{
+    _inactQuedan--; if(_inactQuedan>0) return pintar();
+    clearInterval(_inactCuenta);
+    const p=_inactPendiente();
+    if(!p){ inactStop(); if(typeof cerrarSistema==='function') cerrarSistema(); return; }
+    _inactCartel(`<div style="font-size:17px;font-weight:700;margin-bottom:8px">No se cerró la sesión</div>
+      <div style="font-size:14px;margin-bottom:16px">Tenés ${p} sin grabar. ¿Qué hacemos?</div>
+      <div style="display:flex;gap:10px;justify-content:center"><button class="btn pri" data-inact="seguir" onclick="inactReset()">Sigo trabajando</button>
+      <button class="btn" data-inact="cerrar" onclick="cerrarSistema()">Cerrar sin grabar</button></div>`);
+  },1000);
 }
 function inactHideWarn(){
   const ov=document.getElementById('inact-warn');
   if(ov) ov.style.display='none';
+}
+function inactReset(e){
+  if(!usuarioActual) return;
+  const ov=document.getElementById('inact-warn'), visible=ov&&ov.style.display==='flex';
+  // Con la pregunta de "sin grabar" en pantalla, sólo la cierran sus botones
+  if(visible && ov.querySelector('[data-inact]') && !(e && e.target && e.target.closest && e.target.closest('[data-inact="seguir"]')) && e && e.type!=='click') return;
+  if(visible && ov.querySelector('[data-inact]') && e && e.type==='click' && !(e.target.closest && e.target.closest('[data-inact="seguir"]'))) return;
+  const now=Date.now();
+  if(!visible && now-_inactLast < 3000) return;   // throttle de actividad normal
+  _inactLast=now;
+  inactStop();
+  _inactAviso=setTimeout(inactShowWarn, INACT_AVISO_MS);
 }
 
 // ── ABM USUARIOS ──────────────────────────────────────────
