@@ -213,6 +213,7 @@ const MENU_DEF = [
     { id:'ddi-usua',   nivelMin:88,    label:'🔑 Usuarios' },
     { id:'ddi-grtr',   nivelMin:88,    label:'👥 Grupos de Trabajo', tabla:true },
     { id:'ddi-regl2',  nivelMin:88,    label:'🔒 Qué ve cada grupo' },
+    { id:'ddi-emp',    nivelMin:88,    label:'🏢 Empresas' },
     { id:'ddi-backup', mod:'backup',   label:'🗄️ Backup' },
     { id:'ddi-edd',    nivelMin:99,    label:'🧮 Editor de datos' },
   ]},
