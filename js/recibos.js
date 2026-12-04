@@ -935,7 +935,16 @@ const RECI_INST = {
 };
 let _reciInstAbierto = null;
 
+// Sin CLIENTE elegido no se cargan instrumentos (Ricardo, Dic 2026)
+function _reciSinCliente(){
+  if(typeof _reciReadonly!=='undefined' && _reciReadonly) return false;
+  if(_reciHdr && String(_reciHdr.cliente||'').trim()) return false;
+  toast('Elegí primero el cliente del recibo','err');
+  setTimeout(()=>document.getElementById('rf-cli')?.focus(), 50);
+  return true;
+}
 function reciAbrirInst(k){
+  if(_reciSinCliente()) return;
   const d=RECI_INST[k]; if(!d) return;
   const box=document.getElementById(d.box), body=document.getElementById('inst-body');
   if(!box||!body) return;
@@ -1325,6 +1334,7 @@ function _reciFechaXls(v){
   return '';
 }
 async function reciImportarCheques(){
+  if(_reciSinCliente()) return;
   const f=await _reciLeerArchivo(); if(!f) return;
   try{
     if(!window.XLSX) await new Promise((ok,err)=>{ const sc=document.createElement('script');
