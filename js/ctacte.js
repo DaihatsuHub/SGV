@@ -112,6 +112,7 @@ function _ccDias(ent){
 // Clic en el número → ver el comprobante (sólo facturas/NC/ND: traen fecha de entrega)
 function _ccCompLink(mv){
   const t=_ccEsc(mv.comprobante);
+  if(mv.recId) return `<a href="#" class="cc-ver" onclick="sgvVerRecibo(${Number(mv.recId)});return false" title="Ver el recibo">${t}</a>`;
   if(mv.ent===undefined) return t;
   return `<a href="#" class="cc-ver" onclick="sgvVerComp(this.dataset.nro);return false" data-nro="${_ccEsc(mv.comprobante)}" title="Ver el comprobante">${t}</a>`;
 }

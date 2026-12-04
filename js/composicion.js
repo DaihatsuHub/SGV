@@ -106,7 +106,7 @@ function _cpPintar(){
       <span class="r mono">${nuevo?_cpFmt(f.total):''}</span>
       <span class="r mono ${(f.saldoComp||0)>0.005?'deuda':''}">${nuevo?_cpFmt(f.saldoComp):''}</span>
       <span class="sm ${f.cancTipo==='Nota de Crédito'?'nc':'rec'}">${_cpEsc(f.cancTipo)}</span>
-      <span class="mono sm">${f.cancTipo==='Nota de Crédito'?sgvCompLink(f.cancNro):_cpEsc(f.cancNro)}</span>
+      <span class="mono sm">${f.cancTipo==='Nota de Crédito'?sgvCompLink(f.cancNro):(f.cancRecId?sgvRecLink(f.cancRecId,f.cancNro):_cpEsc(f.cancNro))}</span>
       <span class="sm">${_cpFecha(f.cancFec)}</span>
       <span class="r mono">${_cpFmtS(f.importe)}</span>
       <span class="r mono">${_cpFmt(f.acum)}</span>
@@ -116,7 +116,7 @@ function _cpPintar(){
   if(cred.length){
     html+=`<div class="cp-sec">Crédito sin aplicar</div>`
       + cred.map(c=>`<div class="cp-row" style="grid-template-columns:${CP_GRID}">
-          <span class="mono acc">${/a\/?cuenta/i.test(c.tipo||'')?_cpEsc(c.nro):sgvCompLink(c.nro)}</span>
+          <span class="mono acc">${c.recId?sgvRecLink(c.recId,c.nro):sgvCompLink(c.nro)}</span>
           <span class="sm">${_cpFecha(c.fecha)}</span>
           <span class="sm nc">${_cpEsc(c.tipo)}</span>
           <span></span><span></span><span></span><span></span><span></span><span></span>
