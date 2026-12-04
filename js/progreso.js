@@ -6,7 +6,7 @@
    (se guarda en el navegador); la primera vez muestra los segundos.
    ══════════════════════════════════════════════════════════════════════ */
 (function(){
-  const LENTO = /^\/(informes|ctacte|ficha|composicion|dashboard)/;   // qué muestra la barra
+  const LENTO = /^\/(informes|ctacte|ficha|composicion)/;   // qué muestra la barra (el tablero no: se refresca solo)
   const DEMORA = 600;                                                  // sólo si tarda más de 0,6 s
   const T = (()=>{ try{ return JSON.parse(localStorage.getItem('sgvTiempos')||'{}'); }catch(e){ return {}; } })();
   const clave = r => r.split('?')[0].replace(/\/[^/]*\d[^/]*$/,'/:x');
