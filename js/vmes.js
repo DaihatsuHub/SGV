@@ -148,14 +148,14 @@ function vmesRender(rows, months){
   const filt=_vmesFiltrado;
   const grid = filt
     ? `120px 100px ${months.map(()=>'58px').join(' ')} 72px 100px`
-    : `120px 100px ${months.map(()=>'58px').join(' ')} 72px 64px 92px 64px 100px${_vmesCostoOculto?'':' 78px 70px 92px'}`;   // FOB/gasto/costo sólo si el grupo los ve
+    : `120px 100px ${months.map(()=>'58px').join(' ')} 72px 64px 132px 100px${_vmesCostoOculto?'':' 78px 70px 92px'}`;   // FOB/gasto/costo sólo si el grupo los ve
   head.style.gridTemplateColumns=grid;
   head.innerHTML=
     `<span>Código</span><span>Marca</span>`
     + months.map(m=>`<span style="text-align:right">${m.label}</span>`).join('')
     + (filt
         ? `<span style="text-align:right">Total</span><span style="text-align:right">Precio</span>`
-        : `<span style="text-align:right">Stock</span><span style="text-align:right;background:#000;color:#fff;font-weight:700;padding:0 4px;border-radius:2px">REPO</span><span>DFec</span><span style="text-align:right">DIng</span><span style="text-align:right">Precio</span>${_vmesCostoOculto?'':'<span style="text-align:right">FOB</span><span style="text-align:right">Gasto2</span><span style="text-align:right">Costo2</span>'}`);
+        : `<span style="text-align:right">Stock</span><span style="text-align:right;background:#000;color:#fff;font-weight:700;padding:0 4px;border-radius:2px">REPO</span><span style="text-align:center;background:#0a3d6b;color:#fff;font-weight:700;padding:0 4px;border-radius:2px" title="Fecha y cantidad del último ingreso">Último Ingreso</span><span style="text-align:right">Precio</span>${_vmesCostoOculto?'':'<span style="text-align:right">FOB</span><span style="text-align:right">Gasto2</span><span style="text-align:right">Costo2</span>'}`);
   if(!rows.length){ body.innerHTML='<div class="empty">Sin resultados — probá otras marcas, otro cliente o más meses.</div>'; return; }
   const numF=v=>(v||0).toLocaleString('es-AR');
   const fdate=d=>{ if(!d) return ''; const p=d.substring(0,10).split('-'); return p.length===3?`${p[2]}/${p[1]}/${p[0].slice(-2)}`:''; };
@@ -170,8 +170,7 @@ function vmesRender(rows, months){
            <span style="text-align:right;font-family:var(--mono)">${reciFmt(r.precio)}</span>`
         : `<span style="text-align:right;font-family:var(--mono);${r.stock>0?'color:var(--grn);font-weight:600':''}">${numF(r.stock)}</span>
            <span style="text-align:right;font-family:var(--mono);font-weight:700">${r.repo?numF(r.repo):''}</span>
-           <span class="col-sm">${fdate(r.dfec)}</span>
-           <span style="text-align:right;font-family:var(--mono)">${r.ding?numF(r.ding):''}</span>
+           <span style="display:flex;justify-content:space-between;gap:6px;font-family:var(--mono);font-weight:700;background:rgba(10,61,107,.13);border-radius:3px;padding:0 6px">${r.dfec||r.ding?`<span>${fdate(r.dfec)}</span><span>${r.ding?numF(r.ding):''}</span>`:''}</span>
            <span style="text-align:right;font-family:var(--mono)">${reciFmt(r.precio)}</span>
            ${_vmesCostoOculto?'':`<span style="text-align:right;font-family:var(--mono)">${reciFmt(r.fob)}</span>
            <span style="text-align:right;font-family:var(--mono)">${reciFmt(r.gas2)}</span>
@@ -226,7 +225,7 @@ async function vmesExportar(){
   const filt=_vmesFiltrado;
   const headers = filt
     ? ['Marca','Código', ...months.map(m=>m.label), 'Total','', 'Precio']
-    : ['Marca','Código', ...months.map(m=>m.label), 'Stock','REPO','', 'DFec','DIng','Precio', ...(_vmesCostoOculto?[]:['FOB','Gasto2','Costo2'])];
+    : ['Marca','Código', ...months.map(m=>m.label), 'Stock','REPO','', 'Últ. Ingreso','Cant. Ingreso','Precio', ...(_vmesCostoOculto?[]:['FOB','Gasto2','Costo2'])];
   const widths = filt
     ? [10,16, ...months.map(()=>8), 10, 1, 12]
     : [10,16, ...months.map(()=>8), 9, 9, 1, 10,9,12, ...(_vmesCostoOculto?[]:[10,9,11])];
