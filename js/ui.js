@@ -529,3 +529,25 @@ async function sgvVigilarAhora(forzar){
 setInterval(()=>sgvVigilarAhora(false), 30000);
 document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) sgvVigilarAhora(false); });
 window.addEventListener('focus', ()=>sgvVigilarAhora(false));
+
+// Listas (clientes, artículos…): al elegir una opción el globo del navegador se
+// cierra solo. Se le saca la lista al campo apenas el texto coincide con una
+// opción, y vuelve en cuanto se toca el campo o se escribe (Ricardo, Dic 2026).
+document.addEventListener('input', e=>{
+  const el=e.target;
+  if(!(el instanceof HTMLInputElement)) return;
+  const id=el.getAttribute('list'); if(!id) return;
+  const dl=document.getElementById(id); if(!dl) return;
+  const v=el.value;
+  for(const o of dl.options){
+    if(o.value===v){ el.removeAttribute('list'); el.dataset.listaPend=id; return; }
+  }
+});
+(function(){
+  const volver=e=>{
+    const el=e.target;
+    if(el instanceof HTMLInputElement && el.dataset.listaPend){ el.setAttribute('list', el.dataset.listaPend); delete el.dataset.listaPend; }
+  };
+  document.addEventListener('keydown', volver, true);
+  document.addEventListener('mousedown', volver, true);
+})();
