@@ -88,7 +88,7 @@ async function renderFicha(){
   // Comprobante con el ancho justo; los importes se reparten el resto y no se
   // cortan nunca (Ricardo, Oct 2026: antes sobraba lugar entre Comprobante y
   // Pesos y el negativo grande desbordaba la columna).
-  const LGRID='56px 56px 92px repeat(3,minmax(0,1fr))';   // + Entrega (Dic 2026)
+  const LGRID='56px 92px 60px repeat(3,minmax(0,1fr))';   // + Entrega (Dic 2026)
   // En la vista contable todo va en pesos: se avisa arriba del bloque
   const _tit=document.getElementById('ficha-izq-tit');
   if(_tit) _tit.textContent=_fichaContables
@@ -108,7 +108,7 @@ async function renderFicha(){
     const cell = esNC ? '- '+reciFmt(v0) : reciFmt(v0);
     const est = esNC ? 'color:var(--red);font-weight:700' : '';
     _filas.push({fec:f.fec||'', k:f.nro||'', h:`<div style="display:grid;grid-template-columns:${LGRID};white-space:nowrap;gap:6px;font-size:var(--ffs,12px);font-family:var(--mono);padding:2px 0;${est}">
-      <span style="${esNC?'':'color:var(--t3)'}">${fec}</span><span style="${esNC?'':'color:var(--t3)'}" title="Fecha de entrega">${f.ent?_fichaFec(f.ent):'—'}</span><span style="${esNC?'':'color:var(--acc)'};overflow:hidden;text-overflow:ellipsis">${esc(f.nro||'')}</span>
+      <span style="${esNC?'':'color:var(--t3)'}">${fec}</span><span style="${esNC?'':'color:var(--acc)'};overflow:hidden;text-overflow:ellipsis">${esc(f.nro||'')}</span><span style="font-weight:700" title="Fecha de entrega">${f.ent?_fichaFec(f.ent):'—'}</span>
       <span style="text-align:right">${key==='pesos'?cell:''}</span>
       <span style="text-align:right">${key==='tressa'?cell:''}</span>
       <span style="text-align:right">${key==='casio'?cell:''}</span></div>`});
@@ -118,7 +118,7 @@ async function renderFicha(){
     if(key==='pesos') totP-=v; else if(key==='tressa') totT-=v; else totC-=v;
     const fec=_fichaFec(a.fec), cell='- '+reciFmt(v);
     _filas.push({fec:a.fec||'', k:'~'+(a.desc||''), h:`<div style="display:grid;grid-template-columns:${LGRID};white-space:nowrap;gap:6px;font-size:var(--ffs,12px);font-family:var(--mono);padding:2px 0;color:var(--grn)">
-      <span>${fec}</span><span></span><span style="overflow:hidden;text-overflow:ellipsis">${esc(a.desc||'A/Cuenta')}</span>
+      <span>${fec}</span><span style="overflow:hidden;text-overflow:ellipsis">${esc(a.desc||'A/Cuenta')}</span><span></span>
       <span style="text-align:right">${key==='pesos'?cell:''}</span>
       <span style="text-align:right">${key==='tressa'?cell:''}</span>
       <span style="text-align:right">${key==='casio'?cell:''}</span></div>`});
@@ -127,10 +127,10 @@ async function renderFicha(){
   if(!lrows){ izq.innerHTML='<div style="color:var(--t3);padding:12px">Sin comprobantes con saldo ni A/Cuenta.</div>'; }
   else izq.innerHTML=
     `<div style="display:grid;grid-template-columns:${LGRID};white-space:nowrap;gap:6px;font-size:calc(var(--ffs,12px) - 1px);color:var(--t2);font-weight:600;border-bottom:1px solid var(--b1);padding:4px 0;margin-bottom:4px;position:sticky;top:-8px;background:var(--s2);z-index:1">
-      <span>Fecha</span><span>Entrega</span><span>Comprobante</span><span style="text-align:right">Pesos</span><span style="text-align:right">Tressa</span><span style="text-align:right">Casio</span></div>`
+      <span>Fecha</span><span>Comprobante</span><span>Entrega</span><span style="text-align:right">Pesos</span><span style="text-align:right">Tressa</span><span style="text-align:right">Casio</span></div>`
     + lrows
     + `<div style="display:grid;grid-template-columns:${LGRID};white-space:nowrap;gap:6px;font-size:var(--ffs,12px);font-weight:700;font-family:var(--mono);border-top:1px solid var(--b1);padding:4px 0;margin-top:4px;position:sticky;bottom:-8px;background:var(--s2);z-index:1">
-      <span></span><span></span><span>Saldo</span><span style="text-align:right">${reciFmt(totP)}</span><span style="text-align:right">${reciFmt(totT)}</span><span style="text-align:right">${reciFmt(totC)}</span></div>`;
+      <span></span><span>Saldo</span><span></span><span style="text-align:right">${reciFmt(totP)}</span><span style="text-align:right">${reciFmt(totT)}</span><span style="text-align:right">${reciFmt(totC)}</span></div>`;
 
   // ── DERECHA: cheques encolumnado Físico / ECheq ──
   const hoy=new Date().toISOString().substring(0,10);
