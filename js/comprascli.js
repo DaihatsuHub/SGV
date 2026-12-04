@@ -46,7 +46,8 @@ function cxcInit(){
   if(dl && !dl.children.length)
     dl.innerHTML=(CLIS||[]).map(c=>`<option value="${esc((c.CLI_CODIGO||'').trim())} — ${esc(c.CLI_RAZON||'')}">`).join('');
   const d=document.getElementById('cxc-desde'), h=document.getElementById('cxc-hasta');
-  if(d && !d.value) d.value=cxcHoyIso();
+  // Desde: se ofrece 1 año antes de hoy (Ricardo, Dic 2026)
+  if(d && !d.value){ const h1=cxcHoyIso(); d.value=(parseInt(h1.substring(0,4),10)-1)+h1.substring(4).replace('-02-29','-02-28'); }
   if(h && !h.value) h.value=cxcHoyIso();
   if(!_cxcData) cxcRender();
 }
