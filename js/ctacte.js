@@ -109,6 +109,12 @@ function _ccDias(ent){
   const e=Date.parse(String(ent).substring(0,10)); if(isNaN(e)) return '';
   return Math.round((hoy-e)/864e5);
 }
+// Clic en el número → ver el comprobante (sólo facturas/NC/ND: traen fecha de entrega)
+function _ccCompLink(mv){
+  const t=_ccEsc(mv.comprobante);
+  if(mv.ent===undefined) return t;
+  return `<a href="#" class="cc-ver" onclick="sgvVerComp(this.dataset.nro);return false" data-nro="${_ccEsc(mv.comprobante)}" title="Ver el comprobante">${t}</a>`;
+}
 function _ccEntCeldas(mv){
   const ent=mv&&mv.ent; return `<span class="cc-ent">${ent?_ccFecha(ent):''}</span><span class="cc-num">${ent?_ccDias(ent):''}</span>`;
 }
@@ -192,7 +198,7 @@ function renderCtaCte(){
         const cls = mv.tipo==='ACU' ? 'cc-rec' : (mv.tipo==='C' ? 'cc-nc' : '');
         return `<div class="cc-row ${cls}">
           <span>${_ccFecha(mv.fecha)}</span>
-          <span class="cc-comp">${_ccEsc(mv.comprobante)}</span>${_ccEntCeldas(mv)}
+          <span class="cc-comp">${_ccCompLink(mv)}</span>${_ccEntCeldas(mv)}
           <span class="cc-num">${esCred?'':_ccFmt(imp)}</span>
           <span class="cc-num">${esCred?_ccFmt(imp):''}</span>
           <span class="cc-num cc-saldo">${_ccFmt(pend)}</span>
@@ -225,7 +231,7 @@ function renderCtaCte(){
       const cls = mv.tipo==='REC' ? 'cc-rec' : (mv.tipo==='C' ? 'cc-nc' : '');
       return `<div class="cc-row ${cls}">
         <span>${_ccFecha(mv.fecha)}</span>
-        <span class="cc-comp">${_ccEsc(mv.comprobante)}</span>${_ccEntCeldas(mv)}
+        <span class="cc-comp">${_ccCompLink(mv)}</span>${_ccEntCeldas(mv)}
         <span class="cc-num">${mv.debe?_ccFmt(mv.debe):''}</span>
         <span class="cc-num">${mv.haber?_ccFmt(mv.haber):''}</span>
         <span class="cc-num cc-saldo">${_ccFmt(saldo)}</span>
@@ -284,6 +290,8 @@ function _ccInjectStyle(){
     .cc-ap{background:var(--s2);font-size:12px;color:var(--t2);border-bottom:1px dotted var(--b1)}
     .cc-ap .cc-comp{padding-left:14px}
     .cc-ent{font-family:var(--mono);font-weight:700}
+    .cc-ver{color:inherit;text-decoration:none;border-bottom:1px dotted var(--acc)}
+    .cc-ver:hover{color:var(--acc)}
   `;
   document.head.appendChild(st);
 }
