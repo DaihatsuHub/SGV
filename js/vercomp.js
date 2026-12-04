@@ -111,3 +111,11 @@ async function sgvVerComp(nro){
   document.getElementById('vc-print').onclick=()=>sgvPrint({ titulo:`${tipoTxt} ${_vcEsc(nro.trim())}`, subtitulo:_vcEsc((f.fac_cli||'').trim()+' — '+(cli?cli.CLI_RAZON:'')), cuerpo:body.innerHTML });
 }
 function sgvVerCompCerrar(){ const ov=document.getElementById('ov-vercomp'); if(ov) ov.style.display='none'; }
+
+// Link para usar en cualquier grilla: el número clickeable abre el comprobante.
+// (Lo que va después de " · " —ej. "· Percep."— no es parte del número.)
+function sgvCompLink(nro, texto){
+  const n=String(nro||''); if(!n.trim()) return _vcEsc(texto??'');
+  const real=n.split(' · ')[0];
+  return `<a href="#" class="sgv-ver" data-nro="${_vcEsc(real)}" onclick="sgvVerComp(this.dataset.nro);return false" title="Ver el comprobante" style="color:inherit;text-decoration:none;border-bottom:1px dotted currentColor">${_vcEsc(texto??n)}</a>`;
+}

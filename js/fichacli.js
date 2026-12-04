@@ -108,7 +108,7 @@ async function renderFicha(){
     const cell = esNC ? '- '+reciFmt(v0) : reciFmt(v0);
     const est = esNC ? 'color:var(--red);font-weight:700' : '';
     _filas.push({fec:f.fec||'', k:f.nro||'', h:`<div style="display:grid;grid-template-columns:${LGRID};white-space:nowrap;gap:6px;font-size:var(--ffs,12px);font-family:var(--mono);padding:2px 0;${est}">
-      <span style="${esNC?'':'color:var(--t3)'}">${fec}</span><span style="${esNC?'':'color:var(--acc)'};overflow:hidden;text-overflow:ellipsis">${esc(f.nro||'')}</span><span style="font-weight:700" title="Fecha de entrega">${f.ent?_fichaFec(f.ent):'—'}</span>
+      <span style="${esNC?'':'color:var(--t3)'}">${fec}</span><span style="${esNC?'':'color:var(--acc)'};overflow:hidden;text-overflow:ellipsis">${sgvCompLink(f.nro||'')}</span><span style="font-weight:700" title="Fecha de entrega">${f.ent?_fichaFec(f.ent):'—'}</span>
       <span style="text-align:right">${key==='pesos'?cell:''}</span>
       <span style="text-align:right">${key==='tressa'?cell:''}</span>
       <span style="text-align:right">${key==='casio'?cell:''}</span></div>`});

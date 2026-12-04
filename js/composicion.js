@@ -99,14 +99,14 @@ function _cpPintar(){
     const nuevo = f.comp!==prev; prev=f.comp;
     const sim=_cpSimb(f.moneda);
     return `<div class="cp-row${nuevo?' cp-new':''}" style="grid-template-columns:${CP_GRID}">
-      <span class="mono acc">${nuevo?_cpEsc(f.comp):''}</span>
+      <span class="mono acc">${nuevo?sgvCompLink(f.comp):''}</span>
       <span class="sm">${nuevo?_cpFecha(f.fec):''}</span>
       <span class="sm">${nuevo?_cpEsc(f.tipoComp):''}</span>
       <span class="sm">${nuevo?_cpEsc(sim):''}</span>
       <span class="r mono">${nuevo?_cpFmt(f.total):''}</span>
       <span class="r mono ${(f.saldoComp||0)>0.005?'deuda':''}">${nuevo?_cpFmt(f.saldoComp):''}</span>
       <span class="sm ${f.cancTipo==='Nota de Crédito'?'nc':'rec'}">${_cpEsc(f.cancTipo)}</span>
-      <span class="mono sm">${_cpEsc(f.cancNro)}</span>
+      <span class="mono sm">${f.cancTipo==='Nota de Crédito'?sgvCompLink(f.cancNro):_cpEsc(f.cancNro)}</span>
       <span class="sm">${_cpFecha(f.cancFec)}</span>
       <span class="r mono">${_cpFmtS(f.importe)}</span>
       <span class="r mono">${_cpFmt(f.acum)}</span>
@@ -116,7 +116,7 @@ function _cpPintar(){
   if(cred.length){
     html+=`<div class="cp-sec">Crédito sin aplicar</div>`
       + cred.map(c=>`<div class="cp-row" style="grid-template-columns:${CP_GRID}">
-          <span class="mono acc">${_cpEsc(c.nro)}</span>
+          <span class="mono acc">${/a\/?cuenta/i.test(c.tipo||'')?_cpEsc(c.nro):sgvCompLink(c.nro)}</span>
           <span class="sm">${_cpFecha(c.fecha)}</span>
           <span class="sm nc">${_cpEsc(c.tipo)}</span>
           <span></span><span></span><span></span><span></span><span></span><span></span>
