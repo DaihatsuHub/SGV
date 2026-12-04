@@ -78,7 +78,7 @@ function _ccFilasAplic(mv){
   if(!aps.length) return '';
   return aps.map(a=>`<div class="cc-row cc-ap">
       <span></span>
-      <span class="cc-comp">↳ ${a.aCuenta?'<i>A/Cuenta (sin aplicar)</i>':_ccEsc(a.comp)}</span>
+      <span class="cc-comp">↳ ${a.aCuenta?'<i>A/Cuenta (sin aplicar)</i>':_ccEsc(a.comp)}</span><span></span><span></span>
       <span class="cc-num"></span>
       <span class="cc-num">${_ccFmt(a.importe)}</span>
       <span class="cc-num"></span>
@@ -102,6 +102,16 @@ function _ccFilasSaldo(d){
     (a.fecha||'').localeCompare(b.fecha||'') || (a.comprobante||'').localeCompare(b.comprobante||''));
 }
 
+// Fecha de entrega y DÍAS desde la entrega hasta hoy (sólo si tiene entrega) — Ricardo, Dic 2026
+function _ccDias(ent){
+  if(!ent) return '';
+  const h=new Date(), hoy=Date.UTC(h.getFullYear(),h.getMonth(),h.getDate());
+  const e=Date.parse(String(ent).substring(0,10)); if(isNaN(e)) return '';
+  return Math.round((hoy-e)/864e5);
+}
+function _ccEntCeldas(mv){
+  const ent=mv&&mv.ent; return `<span class="cc-ent">${ent?_ccFecha(ent):''}</span><span class="cc-num">${ent?_ccDias(ent):''}</span>`;
+}
 function _ccEsc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function _ccFmt(n){ return (Number(n)||0).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
 function _ccFecha(f){ const p=(f||'').substring(0,10).split('-'); return p.length===3?`${p[2]}/${p[1]}/${p[0].slice(-2)}`:(f||''); }
@@ -182,7 +192,7 @@ function renderCtaCte(){
         const cls = mv.tipo==='ACU' ? 'cc-rec' : (mv.tipo==='C' ? 'cc-nc' : '');
         return `<div class="cc-row ${cls}">
           <span>${_ccFecha(mv.fecha)}</span>
-          <span class="cc-comp">${_ccEsc(mv.comprobante)}</span>
+          <span class="cc-comp">${_ccEsc(mv.comprobante)}</span>${_ccEntCeldas(mv)}
           <span class="cc-num">${esCred?'':_ccFmt(imp)}</span>
           <span class="cc-num">${esCred?_ccFmt(imp):''}</span>
           <span class="cc-num cc-saldo">${_ccFmt(pend)}</span>
@@ -193,14 +203,14 @@ function renderCtaCte(){
           <div class="cc-mon-tit">${_ccMonLabel(m)} <span style="opacity:.6">(${sim})</span>
             <span style="font-size:11px;font-weight:400;color:var(--t2);margin-left:8px">solo con saldo</span></div>
           <div class="cc-head">
-            <span>Fecha</span><span>Comprobante</span>
+            <span>Fecha</span><span>Comprobante</span><span>Entrega</span><span class="cc-num">Días</span>
             <span class="cc-num">Saldo deudor</span><span class="cc-num">Saldo acreedor</span><span class="cc-num">Acumulado</span>
           </div>
         </div>
         <div class="cc-grid">
           ${filasS}
           <div class="cc-row cc-fin">
-            <span></span><span class="cc-comp"><b>Total pendiente</b></span>
+            <span></span><span class="cc-comp"><b>Total pendiente</b></span><span></span><span></span>
             <span class="cc-num"></span><span class="cc-num"></span>
             <span class="cc-num cc-saldo"><b>${sim} ${_ccFmt(pend)}</b></span>
           </div>
@@ -215,7 +225,7 @@ function renderCtaCte(){
       const cls = mv.tipo==='REC' ? 'cc-rec' : (mv.tipo==='C' ? 'cc-nc' : '');
       return `<div class="cc-row ${cls}">
         <span>${_ccFecha(mv.fecha)}</span>
-        <span class="cc-comp">${_ccEsc(mv.comprobante)}</span>
+        <span class="cc-comp">${_ccEsc(mv.comprobante)}</span>${_ccEntCeldas(mv)}
         <span class="cc-num">${mv.debe?_ccFmt(mv.debe):''}</span>
         <span class="cc-num">${mv.haber?_ccFmt(mv.haber):''}</span>
         <span class="cc-num cc-saldo">${_ccFmt(saldo)}</span>
@@ -227,19 +237,19 @@ function renderCtaCte(){
         <div class="cc-mon-tit">${_ccMonLabel(m)} <span style="opacity:.6">(${sim})</span>
           ${_ccContable?'<span style="font-size:11px;font-weight:400;color:var(--t2);margin-left:8px">vista contable — importes declarados</span>':''}</div>
         <div class="cc-head">
-          <span>Fecha</span><span>Comprobante</span>
+          <span>Fecha</span><span>Comprobante</span><span>Entrega</span><span class="cc-num">Días</span>
           <span class="cc-num">Debe</span><span class="cc-num">Haber</span><span class="cc-num">Saldo</span>
         </div>
       </div>
       <div class="cc-grid">
         <div class="cc-row cc-ant">
-          <span></span><span class="cc-comp"><i>Saldo anterior</i></span>
+          <span></span><span class="cc-comp"><i>Saldo anterior</i></span><span></span><span></span>
           <span class="cc-num"></span><span class="cc-num"></span>
           <span class="cc-num cc-saldo">${_ccFmt(d.saldoAnterior)}</span>
         </div>
         ${filas}
         <div class="cc-row cc-fin">
-          <span></span><span class="cc-comp"><b>Saldo final</b></span>
+          <span></span><span class="cc-comp"><b>Saldo final</b></span><span></span><span></span>
           <span class="cc-num"></span><span class="cc-num"></span>
           <span class="cc-num cc-saldo"><b>${sim} ${_ccFmt(saldo)}</b></span>
         </div>
@@ -260,7 +270,7 @@ function _ccInjectStyle(){
     .cc-stickyhead{position:sticky;top:0;z-index:5}
     .cc-mon-tit{font-size:14px;font-weight:700;color:var(--acc);padding:6px 10px;background:var(--s2);border-bottom:2px solid var(--acc)}
     .cc-grid{border:1px solid var(--b1);border-top:none}
-    .cc-head,.cc-row{display:grid;grid-template-columns:90px minmax(220px,1fr) 130px 130px 150px;gap:6px;padding:5px 10px;align-items:center}
+    .cc-head,.cc-row{display:grid;grid-template-columns:90px minmax(220px,1fr) 80px 56px 130px 130px 150px;gap:6px;padding:5px 10px;align-items:center}
     .cc-head{background:var(--s2);font-size:11px;color:var(--t2);border-bottom:1px solid var(--b1)}
     .cc-row{font-size:13px;border-bottom:1px solid var(--b1);background:var(--bg)}
     .cc-row:hover{background:var(--s2)}
@@ -273,6 +283,7 @@ function _ccInjectStyle(){
     .cc-nc .cc-comp{color:var(--wrn,#f59e0b)}
     .cc-ap{background:var(--s2);font-size:12px;color:var(--t2);border-bottom:1px dotted var(--b1)}
     .cc-ap .cc-comp{padding-left:14px}
+    .cc-ent{font-family:var(--mono);font-weight:700}
   `;
   document.head.appendChild(st);
 }
@@ -290,21 +301,21 @@ function _ccListado(){
       lista.forEach(mv=>{
         const esCred=mv.tipo==='C'||mv.tipo==='ACU', imp=Math.abs(Number(mv.saldo)||0);
         pend=Math.round((pend+(esCred?-imp:imp))*100)/100;
-        filas.push({t:'mov', fec:mv.fecha, comp:mv.comprobante, debe:esCred?null:imp, haber:esCred?imp:null, saldo:pend});
+        filas.push({t:'mov', fec:mv.fecha, comp:mv.comprobante, ent:mv.ent||'', debe:esCred?null:imp, haber:esCred?imp:null, saldo:pend});
       });
       filas.push({t:'fin', comp:'Total pendiente', saldo:pend});
-      out.push({tit, cols:['Fecha','Comprobante','Saldo deudor','Saldo acreedor','Acumulado'], filas});
+      out.push({tit, cols:['Fecha','Comprobante','Entrega','Días','Saldo deudor','Saldo acreedor','Acumulado'], filas});
       continue;
     }
     let saldo=Number(d.saldoAnterior)||0;
     filas.push({t:'ant', comp:'Saldo anterior', saldo});
     (d.movimientos||[]).forEach(mv=>{
       saldo=Math.round((saldo+(mv.debe||0)-(mv.haber||0))*100)/100;
-      filas.push({t:'mov', fec:mv.fecha, comp:mv.comprobante, debe:mv.debe||null, haber:mv.haber||null, saldo});
+      filas.push({t:'mov', fec:mv.fecha, comp:mv.comprobante, ent:mv.ent||'', debe:mv.debe||null, haber:mv.haber||null, saldo});
       if(_ccVerAplic) (mv.aplic||[]).forEach(a=>filas.push({t:'ap', comp:'   ↳ '+(a.aCuenta?'A/Cuenta (sin aplicar)':a.comp), haber:Number(a.importe)||0}));
     });
     filas.push({t:'fin', comp:'Saldo final', saldo});
-    out.push({tit, cols:['Fecha','Comprobante','Debe','Haber','Saldo'], filas});
+    out.push({tit, cols:['Fecha','Comprobante','Entrega','Días','Debe','Haber','Saldo'], filas});
   }
   return out;
 }
@@ -325,12 +336,12 @@ function ctactePrint(){
   for(const b of L){
     const filas=b.filas.map(f=>{
       const n=v=>v==null||v===''?'':_ccFmt(v);
-      if(f.t==='fin') return `<tr class="fin"><td></td><td><b>${_ccEsc(f.comp)}</b></td><td></td><td></td><td class="r"><b>${_ccFmt(f.saldo)}</b></td></tr>`;
-      if(f.t==='ant') return `<tr><td></td><td><i>${_ccEsc(f.comp)}</i></td><td></td><td></td><td class="r">${_ccFmt(f.saldo)}</td></tr>`;
-      if(f.t==='ap')  return `<tr style="color:#666;font-size:90%"><td></td><td>${_ccEsc(f.comp)}</td><td></td><td class="r">${n(f.haber)}</td><td></td></tr>`;
-      return `<tr><td>${_ccFecha(f.fec)}</td><td>${_ccEsc(f.comp)}</td><td class="r">${n(f.debe)}</td><td class="r">${n(f.haber)}</td><td class="r">${_ccFmt(f.saldo)}</td></tr>`;
+      if(f.t==='fin') return `<tr class="fin"><td></td><td><b>${_ccEsc(f.comp)}</b></td><td></td><td></td><td></td><td></td><td class="r"><b>${_ccFmt(f.saldo)}</b></td></tr>`;
+      if(f.t==='ant') return `<tr><td></td><td><i>${_ccEsc(f.comp)}</i></td><td></td><td></td><td></td><td></td><td class="r">${_ccFmt(f.saldo)}</td></tr>`;
+      if(f.t==='ap')  return `<tr style="color:#666;font-size:90%"><td></td><td>${_ccEsc(f.comp)}</td><td></td><td></td><td></td><td class="r">${n(f.haber)}</td><td></td></tr>`;
+      return `<tr><td>${_ccFecha(f.fec)}</td><td>${_ccEsc(f.comp)}</td><td><b>${f.ent?_ccFecha(f.ent):''}</b></td><td class="r">${f.ent?_ccDias(f.ent):''}</td><td class="r">${n(f.debe)}</td><td class="r">${n(f.haber)}</td><td class="r">${_ccFmt(f.saldo)}</td></tr>`;
     }).join('');
-    cuerpo+=`<h3>${_ccEsc(b.tit)}</h3><table><thead><tr><th>${b.cols[0]}</th><th>${b.cols[1]}</th><th class="r">${b.cols[2]}</th><th class="r">${b.cols[3]}</th><th class="r">${b.cols[4]}</th></tr></thead><tbody>${filas}</tbody></table>`;
+    cuerpo+=`<h3>${_ccEsc(b.tit)}</h3><table><thead><tr><th>${b.cols[0]}</th><th>${b.cols[1]}</th><th>${b.cols[2]}</th><th class="r">${b.cols[3]}</th><th class="r">${b.cols[4]}</th><th class="r">${b.cols[5]}</th><th class="r">${b.cols[6]}</th></tr></thead><tbody>${filas}</tbody></table>`;
   }
   sgvPrint({ titulo:`Cuenta Corriente — ${_ccEsc(cli)} ${_ccEsc(nom)}`, subtitulo:_ccSubtitulo(), cuerpo });
 }
@@ -349,21 +360,22 @@ async function ctacteExcel(){
   let ExcelJS; try{ ExcelJS=await _ccLoadExcelJS(); }catch(e){ if(typeof toast==='function') toast(e.message,'err'); return; }
   const cli=_ccData._cli, nom=_ccCliNombre(cli);
   const wb=new ExcelJS.Workbook(); const ws=wb.addWorksheet('Cta Corriente');
-  ws.columns=[{width:12},{width:36},{width:16},{width:16},{width:18}];
-  const titulo=ws.addRow([`Cuenta Corriente — ${cli} ${nom}`]); titulo.font={bold:true,size:13}; ws.mergeCells(titulo.number,1,titulo.number,5);
-  const rp=ws.addRow([_ccSubtitulo()]); rp.font={italic:true,color:{argb:'FF666666'}}; ws.mergeCells(rp.number,1,rp.number,5);
+  ws.columns=[{width:12},{width:36},{width:12},{width:8},{width:16},{width:16},{width:18}];
+  const titulo=ws.addRow([`Cuenta Corriente — ${cli} ${nom}`]); titulo.font={bold:true,size:13}; ws.mergeCells(titulo.number,1,titulo.number,7);
+  const rp=ws.addRow([_ccSubtitulo()]); rp.font={italic:true,color:{argb:'FF666666'}}; ws.mergeCells(rp.number,1,rp.number,7);
   ws.addRow([]);
   const NUM='#,##0.00';
   for(const b of L){
-    const rm=ws.addRow([b.tit]); rm.font={bold:true,size:12,color:{argb:'FF0A58CA'}}; ws.mergeCells(rm.number,1,rm.number,5);
+    const rm=ws.addRow([b.tit]); rm.font={bold:true,size:12,color:{argb:'FF0A58CA'}}; ws.mergeCells(rm.number,1,rm.number,7);
     const hr=ws.addRow(b.cols);
     hr.eachCell(c=>{ c.font={bold:true}; c.alignment={horizontal:'center'}; c.border={bottom:{style:'thin'}}; });
     for(const f of b.filas){
-      const r=ws.addRow([f.t==='mov'?_ccFecha(f.fec):'', f.comp, f.debe??null, f.haber??null, f.t==='ap'?null:f.saldo]);
-      [3,4,5].forEach(i=>r.getCell(i).numFmt=NUM);
+      const r=ws.addRow([f.t==='mov'?_ccFecha(f.fec):'', f.comp, f.ent?_ccFecha(f.ent):'', f.ent?_ccDias(f.ent):null, f.debe??null, f.haber??null, f.t==='ap'?null:f.saldo]);
+      [5,6,7].forEach(i=>r.getCell(i).numFmt=NUM);
+      if(f.ent) r.getCell(3).font={bold:true};
       if(f.t==='ant') r.getCell(2).font={italic:true};
       if(f.t==='ap')  r.eachCell(c=>{ c.font={color:{argb:'FF666666'},size:10}; });
-      if(f.t==='fin'){ r.getCell(2).font={bold:true}; r.getCell(5).font={bold:true}; r.eachCell(c=>{ c.border={top:{style:'medium',color:{argb:'FF0A58CA'}}}; }); }
+      if(f.t==='fin'){ r.getCell(2).font={bold:true}; r.getCell(7).font={bold:true}; r.eachCell(c=>{ c.border={top:{style:'medium',color:{argb:'FF0A58CA'}}}; }); }
     }
     ws.addRow([]);
   }
