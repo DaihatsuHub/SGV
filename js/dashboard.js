@@ -62,13 +62,17 @@ function _dColorMon(cod){
 
 // Parcial POR MONEDA debajo del total. La moneda dice de qué mercadería se
 // trata, así que el desglose informa tanto como la cifra.
+// Total por moneda: una por renglón, símbolo a la izquierda e importe encolumnado
+// a la derecha; no se muestran restos de menos de 1 (Ricardo, Dic 2026)
 function _dPorMoneda(obj){
   if(!obj) return '';
-  const claves=Object.keys(obj).filter(k=>Math.abs(Number(obj[k])||0)>0.005)
-    .sort((a,b)=>(a==='P'?-1:b==='P'?1:0)||a.localeCompare(b));
+  const orden={P:0,C:1,T:2};
+  const claves=Object.keys(obj).filter(k=>Math.abs(Number(obj[k])||0)>=0.5)
+    .sort((a,b)=>((orden[a]??9)-(orden[b]??9))||a.localeCompare(b));
   if(!claves.length || (claves.length===1 && claves[0]==='P')) return '';
-  return `<div class="dash-mon">`+claves.map(k=>
-    `<span><i>${_dEsc(_dSimb(k))}</i> ${_dFmt(obj[k])}</span>`).join('')+`</div>`;
+  return `<div class="dash-mon" style="display:grid;grid-template-columns:max-content max-content;column-gap:10px;row-gap:1px;justify-content:start">`
+    + claves.map(k=>`<i style="text-align:left">${_dEsc(_dSimb(k))}</i><span style="text-align:right;font-variant-numeric:tabular-nums">${_dFmt(obj[k])}</span>`).join('')
+    + `</div>`;
 }
 
 // Llena los combos de filtro
