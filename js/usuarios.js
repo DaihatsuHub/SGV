@@ -65,6 +65,12 @@ async function initLoginScreen(){
       const { data: u } = await sbClient.from('usuarios')
         .select('codigo').eq('user_id', session.user.id).maybeSingle();
       const cod = (u && u.codigo) ? u.codigo : '';
+      // Misma pestaña que ya estaba adentro → se retoma sin pedir la clave
+      let act=null; try{ act=JSON.parse(sessionStorage.getItem('sgvActivo')||'null'); }catch(e){}
+      if(cod && act && act.user_id===session.user.id && !usuarioActual){
+        const { data: uN } = await sbClient.from('usuarios').select('codigo, nivel').eq('user_id', session.user.id).maybeSingle();
+        if(uN){ usuarioActual = { codigo: uN.codigo, nivel: parseInt(uN.nivel)||0, user_id: session.user.id }; loginOk(); return; }
+      }
       if(cod && inp){
         inp.value = cod;
         inp.readOnly = true;
@@ -92,6 +98,10 @@ window.addEventListener('storage', ()=>{
 });
 
 async function loginOk() {
+  // Marca de sesión de ESTA pestaña: si la página se recarga (girar el celular,
+  // el navegador que la descarga por memoria, F5) sigue adentro sin pedir la
+  // clave. Al cerrar la pestaña o cerrar sesión se pierde (Ricardo, Dic 2026).
+  try { if (usuarioActual) sessionStorage.setItem('sgvActivo', JSON.stringify({ codigo: usuarioActual.codigo, user_id: usuarioActual.user_id })); } catch(e) {}
   document.getElementById('login-screen').style.display = 'none';
   // Mostrar pantalla de carga ANTES de revelar la app
   showAppLoading(true);
@@ -194,6 +204,7 @@ function showAppLoadingError(msg) {
 // sueltan los bloqueos que tuviera tomados (beacon de facturacion.js).
 async function cerrarSistema() {
   inactStop();  // frenar el control de inactividad
+  try { sessionStorage.removeItem('sgvActivo'); } catch(e) {}
   try { await sbClient.auth.signOut(); } catch(e) { console.warn('signOut:', e); }
   usuarioActual = null;
   document.getElementById('app').style.display = 'none';
