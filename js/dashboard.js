@@ -103,6 +103,7 @@ async function dashConsultar(){
   ['marca','rubro','vend','ccos'].forEach(k=>{ if(g('dash-'+k)) qs.push(k+'='+encodeURIComponent(g('dash-'+k))); });
   body.innerHTML='<div class="empty" style="margin-top:40px">⏳ Cargando…</div>';
   try{
+    window._dashQs=qs.slice();
     const r=await apiGet('/dashboard'+(qs.length?'?'+qs.join('&'):''));
     if(!r.ok){ body.innerHTML='<div class="empty" style="margin-top:40px">⚠️ '+_dEsc(r.error||'Error')+'</div>'; return; }
     _dashData=r;
@@ -121,7 +122,8 @@ function pintarDash(){
 
   const tarjeta=(tema,icono,titulo,importe,pie,extra,colorPie)=>{
     const T=_DASH_TEMA[tema];
-    return `<div class="dash-card" style="background:${T.bg}">
+    const clic = tema==='ventas' ? ` onclick="dashVentasDetalle()" title="Ver el detalle" style="background:${T.bg};cursor:pointer"` : ` style="background:${T.bg}"`;
+    return `<div class="dash-card"${clic}>
       <div class="dash-lbl" style="color:${T.tx}"><i class="ti ti-${icono}" aria-hidden="true"></i>${titulo}</div>
       <div class="dash-val" title="$ ${_dFmt(importe)}">${_dAbrev(importe)}</div>
       ${extra||''}
@@ -259,4 +261,65 @@ function _dashStyle(){
     @media(max-width:900px){ .dash-fila{grid-template-columns:1fr} }
   `;
   document.head.appendChild(st);
+}
+
+// ── DETALLE de "Vendido en …" (clic en la tarjeta, Ricardo, Dic 2026) ──────
+// Los mismos comprobantes que suma el tablero, agrupados por moneda con su
+// subtotal; cada número abre el comprobante. Imprimir y Excel.
+let _dashDet=null;
+async function dashVentasDetalle(){
+  const qs=(window._dashQs||[]).concat('detalle=1');
+  let r; try{ r=await apiGet('/dashboard?'+qs.join('&')); }catch(e){ toast(e.message||'Error','err'); return; }
+  _dashDet=r;
+  const filas=r.detalle||[];
+  const cliNom=c=>{ const x=(typeof CLIS!=='undefined'?CLIS:[]).find(k=>(k.CLI_CODIGO||'').trim()===c); return x?x.CLI_RAZON:''; };
+  const orden={P:0,C:1,T:2};
+  const mons=[...new Set(filas.map(f=>f.moneda))].sort((a,b)=>((orden[a]??9)-(orden[b]??9))||a.localeCompare(b));
+  const G='86px 120px minmax(0,1fr) 44px 120px 80px 130px';
+  let h='', totP=0;
+  for(const m of mons){
+    const L=filas.filter(f=>f.moneda===m); let tO=0,tP=0;
+    h+=`<div style="font-weight:700;color:var(--acc);margin:10px 0 4px">${_dEsc(_dSimb(m))} — ${L.length} comprobante${L.length===1?'':'s'}</div>
+      <div style="border:1px solid var(--b1);border-radius:8px;overflow:hidden">
+      <div style="display:grid;grid-template-columns:${G};gap:8px;padding:5px 8px;background:var(--s2);font-size:11px;font-weight:700;color:var(--t2)">
+        <span>Fecha</span><span>Comprobante</span><span>Cliente</span><span>Vend.</span><span style="text-align:right">Total ${_dEsc(_dSimb(m))}</span><span style="text-align:right">Cotiz.</span><span style="text-align:right">En pesos</span></div>`;
+    for(const f of L){
+      tO+=f.total; tP+=f.pesos;
+      h+=`<div style="display:grid;grid-template-columns:${G};gap:8px;padding:3px 8px;border-top:1px solid var(--b1);font-size:12px;${f.total<0?'color:var(--red)':''}">
+        <span>${_vcFec(f.fec)}</span><span style="font-family:var(--mono)">${sgvCompLink(f.nro)}</span>
+        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${_dEsc(f.cli+' '+cliNom(f.cli))}</span><span>${_dEsc(f.vend)}</span>
+        <span style="text-align:right;font-family:var(--mono)">${_dFmt(f.total)}</span><span style="text-align:right;font-family:var(--mono);color:var(--t3)">${m==='P'?'':_dFmt(f.cotiz)}</span>
+        <span style="text-align:right;font-family:var(--mono)">${_dFmt(f.pesos)}</span></div>`;
+    }
+    totP+=tP;
+    h+=`<div style="display:grid;grid-template-columns:${G};gap:8px;padding:5px 8px;border-top:2px solid var(--acc);font-size:12px;font-weight:700">
+      <span></span><span>Subtotal</span><span></span><span></span><span style="text-align:right;font-family:var(--mono)">${_dFmt(tO)}</span><span></span><span style="text-align:right;font-family:var(--mono)">${_dFmt(tP)}</span></div></div>`;
+  }
+  h+=`<div style="display:flex;justify-content:flex-end;gap:20px;margin-top:12px;font-weight:700;font-size:15px"><span>TOTAL EN PESOS</span><span style="font-family:var(--mono)">$ ${_dFmt(totP)}</span></div>`;
+  if(!filas.length) h='<div class="empty" style="margin:30px">Sin comprobantes en el período</div>';
+  const ov=_vcVentana(); ov.style.display='flex';
+  document.getElementById('vc-tit').textContent=`Vendido del ${_vcFec(r.desde)} al ${_vcFec(r.hasta)}`;
+  const body=document.getElementById('vc-body'); body.innerHTML=h;
+  const pr=document.getElementById('vc-print');
+  pr.onclick=()=>sgvPrint({ titulo:`Vendido del ${_vcFec(r.desde)} al ${_vcFec(r.hasta)}`, subtitulo:'Comprobantes que mueven stock, no anulados · total con impuestos · NC restan', cuerpo:body.innerHTML });
+  // Botón Excel (se agrega una sola vez al lado de Imprimir)
+  if(!document.getElementById('vc-xls')){
+    const b=document.createElement('button'); b.className='btn'; b.id='vc-xls'; b.style.padding='4px 10px'; b.textContent='📊 Excel';
+    pr.after(b);
+  }
+  const xb=document.getElementById('vc-xls'); xb.style.display=''; xb.onclick=dashVentasExcel;
+  // Al abrir otra cosa en la misma ventana, el botón Excel se esconde
+  const _cerrar=window.sgvVerCompCerrar; window.sgvVerCompCerrar=function(){ xb.style.display='none'; window.sgvVerCompCerrar=_cerrar; _cerrar(); };
+}
+async function dashVentasExcel(){
+  if(!_dashDet) return;
+  let ExcelJS; try{ ExcelJS=await _ccLoadExcelJS(); }catch(e){ toast(e.message,'err'); return; }
+  const cliNom=c=>{ const x=(typeof CLIS!=='undefined'?CLIS:[]).find(k=>(k.CLI_CODIGO||'').trim()===c); return x?x.CLI_RAZON:''; };
+  const wb=new ExcelJS.Workbook(), ws=wb.addWorksheet('Vendido');
+  ws.columns=[{header:'Fecha',width:11},{header:'Comprobante',width:16},{header:'Cliente',width:8},{header:'Razón social',width:34},{header:'Vend.',width:7},{header:'Moneda',width:8},{header:'Total',width:15},{header:'Cotiz.',width:10},{header:'En pesos',width:16}];
+  ws.getRow(1).font={bold:true};
+  (_dashDet.detalle||[]).forEach(f=>{ const r=ws.addRow([_vcFec(f.fec),f.nro,f.cli,cliNom(f.cli),f.vend,_dSimb(f.moneda),f.total,f.cotiz,f.pesos]); [7,8,9].forEach(i=>r.getCell(i).numFmt='#,##0.00'); });
+  const buf=await wb.xlsx.writeBuffer();
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  a.download=`Vendido_${_dashDet.desde}_${_dashDet.hasta}.xlsx`; a.click(); URL.revokeObjectURL(a.href);
 }
