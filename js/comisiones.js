@@ -13,7 +13,7 @@ let _comData = null;
 
 function _coEsc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function _coFmt(n){ return (Number(n)||0).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
-function _coFecha(f){ const p=(f||'').substring(0,10).split('-'); return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:(f||''); }
+function _coFecha(f){ const p=(f||'').substring(0,10).split('-'); return p.length===3?`${p[2]}/${p[1]}/${p[0].slice(-2)}`:(f||''); }   // dd/mm/aa
 function _coVal(id){ return (document.getElementById(id)?.value||'').trim(); }
 const COM_GRID='minmax(170px,1fr) 150px 130px 130px 70px 130px';
 
