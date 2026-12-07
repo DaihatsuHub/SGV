@@ -72,7 +72,7 @@ async function comConsultar(){
 // La grilla: un renglón por cobro, con una COLUMNA POR CENTRO DE COSTOS, y
 // el VENDEDOR como subtítulo —igual que Saldos por Mes—. Cierra con el total
 // de cada centro y el total de comisión (Ricardo, Oct 2026).
-function _coGrid(nCC){ return `80px minmax(150px,1fr) 110px 115px 120px 56px repeat(${nCC},105px) 120px`; }
+function _coGrid(nCC){ return `80px minmax(180px,1fr) 115px 120px 56px repeat(${nCC},105px) 120px`; }
 
 function _coPintar(){
   const body=document.getElementById('com-body'), head=document.getElementById('com-head');
@@ -83,7 +83,7 @@ function _coPintar(){
   if(head){
     head.style.gridTemplateColumns=GRID;
     // Sólo se comisionan FACTURAS, así que la factura cobrada va a la vista
-    head.innerHTML='<span>Fecha</span><span>Cliente</span><span>Recibo</span><span>Factura</span><span class="r">Cobrado</span><span class="r">%</span>'
+    head.innerHTML='<span>Fecha</span><span>Cliente</span><span>Factura</span><span class="r">Cobrado</span><span class="r">%</span>'
       + CC.map(c=>`<span class="r cc">${_coEsc(c)}</span>`).join('')
       + '<span class="r">Total comisión</span>';
   }
@@ -100,7 +100,6 @@ function _coPintar(){
   const fila=(x,cls)=>`<div class="co-row${cls||''}" style="grid-template-columns:${GRID}">
       <span>${_coFecha(x.fecha)}</span>
       <span class="cond" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${_coEsc(x.cliente||'')}</span>
-      <span class="co-t" style="font-size:12px">${_coEsc(x.recibo)}</span>
       <span class="co-t" style="font-size:12px;color:var(--acc)">${_coEsc(x.comprobante)}</span>
       <span class="r">${_coFmt(x.cobrado)}</span>
       <span class="r">${_coFmt(x.pct)}</span>
@@ -122,7 +121,7 @@ function _coPintar(){
       totGral.cobrado+=x.cobrado; totGral.comision+=x.comision;
     });
     html+=`<div class="co-row co-sub" style="grid-template-columns:${GRID}">
-      <span></span><span></span><span><b>Subtotal</b></span><span></span>
+      <span></span><span></span><span><b>Subtotal</b></span>
       <span class="r">${_coFmt(sub.cobrado)}</span>
       <span></span>
     ${CC.map(c=>`<span class="r cc">${sub.cc[c]?_coFmt(sub.cc[c]):''}</span>`).join('')}
@@ -132,7 +131,7 @@ function _coPintar(){
   }
 
   html+=`<div class="co-row co-tot" style="grid-template-columns:${GRID}">
-    <span><b>TOTAL</b></span><span></span><span></span><span></span>
+    <span><b>TOTAL</b></span><span></span><span></span>
     <span class="r">${_coFmt(totGral.cobrado)}</span>
     <span></span>
     ${CC.map(c=>`<span class="r cc">${totGral.cc[c]?_coFmt(totGral.cc[c]):''}</span>`).join('')}
@@ -166,25 +165,25 @@ function comPrint(){
   const D=_comData, CC=D.centros||[], grupos=_coAgrupado();
   if(!grupos.length){ toast('No hay nada para imprimir','err'); return; }
 
-  const th=`<tr><th>Fecha</th><th>Cliente</th><th>Recibo</th><th>Factura</th><th class="r">Cobrado</th><th class="r">%</th>`
+  const th=`<tr><th>Fecha</th><th>Cliente</th><th>Factura</th><th class="r">Cobrado</th><th class="r">%</th>`
     + CC.map(c=>`<th class="r cc">${_coEsc(c)}</th>`).join('')
     + `<th class="r">Total comisión</th></tr>`;
 
   let cuerpo='', tot={cc:{},cobrado:0,comision:0};
   for(const g of grupos){
-    cuerpo+=`<tr class="vend"><td colspan="${CC.length+7}">${_coEsc(g.vend)} — ${_coEsc(g.det)}</td></tr>`;
-    cuerpo+=g.filas.map(x=>`<tr><td>${_coFecha(x.fecha)}</td><td class="cond">${_coEsc(x.cliente||'')}</td><td>${_coEsc(x.recibo)}</td>
+    cuerpo+=`<tr class="vend"><td colspan="${CC.length+6}">${_coEsc(g.vend)} — ${_coEsc(g.det)}</td></tr>`;
+    cuerpo+=g.filas.map(x=>`<tr><td>${_coFecha(x.fecha)}</td><td class="cond">${_coEsc(x.cliente||'')}</td>
       <td>${_coEsc(x.comprobante)}</td><td class="r">${_coFmt(x.cobrado)}</td><td class="r">${_coFmt(x.pct)}</td>
       ${CC.map(c=>`<td class="r cc">${x.cc&&x.cc[c]?_coFmt(x.cc[c]):''}</td>`).join('')}
       <td class="r">${_coFmt(x.comision)}</td></tr>`).join('');
     const sub=_coSuma(g.filas, CC);
-    cuerpo+=`<tr class="sub"><td colspan="4"><b>Subtotal</b></td><td class="r">${_coFmt(sub.cobrado)}</td><td></td>
+    cuerpo+=`<tr class="sub"><td colspan="3"><b>Subtotal</b></td><td class="r">${_coFmt(sub.cobrado)}</td><td></td>
       ${CC.map(c=>`<td class="r cc">${sub.cc[c]?_coFmt(sub.cc[c]):''}</td>`).join('')}
       <td class="r"><b>${_coFmt(sub.comision)}</b></td></tr>`;
     CC.forEach(c=>{ if(sub.cc[c]) tot.cc[c]=(tot.cc[c]||0)+sub.cc[c]; });
     tot.cobrado+=sub.cobrado; tot.comision+=sub.comision;
   }
-  cuerpo+=`<tr class="fin"><td colspan="4"><b>TOTAL</b></td><td class="r">${_coFmt(tot.cobrado)}</td><td></td>
+  cuerpo+=`<tr class="fin"><td colspan="3"><b>TOTAL</b></td><td class="r">${_coFmt(tot.cobrado)}</td><td></td>
     ${CC.map(c=>`<td class="r cc">${tot.cc[c]?_coFmt(tot.cc[c]):''}</td>`).join('')}
     <td class="r"><b>${_coFmt(tot.comision)}</b></td></tr>`;
 
@@ -210,12 +209,12 @@ function _coPrintGrupal(){
   const D=_comData, CC=D.centros||[], grupos=_coAgrupado();
   if(!grupos.length){ toast('No hay nada para imprimir','err'); return; }
   const per=`Período ${_coFecha(D.desde)} a ${_coFecha(D.hasta)} · sobre lo cobrado, neto de IVA y percepciones, en pesos`;
-  const th=`<tr><th>Fecha</th><th>Cliente</th><th>Recibo</th><th>Factura</th><th class="r">Cobrado</th><th class="r">%</th>`
+  const th=`<tr><th>Fecha</th><th>Cliente</th><th>Factura</th><th class="r">Cobrado</th><th class="r">%</th>`
     + CC.map(c=>`<th class="r cc">${_coEsc(c)}</th>`).join('')
     + `<th class="r">Total comisión</th></tr>`;
   const bloques=grupos.map(g=>{
     const sub=_coSuma(g.filas, CC);
-    const filas=g.filas.map(x=>`<tr><td>${_coFecha(x.fecha)}</td><td class="cond">${_coEsc(x.cliente||'')}</td><td>${_coEsc(x.recibo)}</td>
+    const filas=g.filas.map(x=>`<tr><td>${_coFecha(x.fecha)}</td><td class="cond">${_coEsc(x.cliente||'')}</td>
       <td>${_coEsc(x.comprobante)}</td><td class="r">${_coFmt(x.cobrado)}</td><td class="r">${_coFmt(x.pct)}</td>
       ${CC.map(c=>`<td class="r cc">${x.cc&&x.cc[c]?_coFmt(x.cc[c]):''}</td>`).join('')}
       <td class="r">${_coFmt(x.comision)}</td></tr>`).join('');
@@ -223,7 +222,7 @@ function _coPrintGrupal(){
       <div class="bt">Liquidación de Comisiones — ${_coEsc(g.vend)} · ${_coEsc(g.det)}</div>
       <div class="sub">${per}</div>
       <table><thead>${th}</thead><tbody>${filas}
-        <tr class="fin"><td colspan="4"><b>TOTAL ${_coEsc(g.det)}</b></td><td class="r">${_coFmt(sub.cobrado)}</td><td></td>
+        <tr class="fin"><td colspan="3"><b>TOTAL ${_coEsc(g.det)}</b></td><td class="r">${_coFmt(sub.cobrado)}</td><td></td>
         ${CC.map(c=>`<td class="r cc">${sub.cc[c]?_coFmt(sub.cc[c]):''}</td>`).join('')}
         <td class="r"><b>${_coFmt(sub.comision)}</b></td></tr>
       </tbody></table>
@@ -250,7 +249,7 @@ async function comExcel(){
   const D=_comData, CC=D.centros||[], grupos=_coAgrupado(), NUM='#,##0.00';
   const wb=new ExcelJS.Workbook(); const ws=wb.addWorksheet('Comisiones');
   if(D.grupal) return _coExcelGrupal(wb, ws, D, CC, grupos, NUM);
-  ws.columns=[{width:11},{width:30},{width:14},{width:14},{width:15},{width:7},...CC.map(()=>({width:13})),{width:16}];
+  ws.columns=[{width:11},{width:34},{width:14},{width:15},{width:7},...CC.map(()=>({width:13})),{width:16}];
 
   ws.addRow(['Liquidación de Comisiones']).font={bold:true,size:13};
   ws.addRow([`Período ${_coFecha(D.desde)} a ${_coFecha(D.hasta)} · `
@@ -258,11 +257,11 @@ async function comExcel(){
     +' · sobre lo cobrado, neto de IVA y percepciones, en pesos'])
     .font={italic:true,color:{argb:'FF666666'}};
   ws.addRow([]);
-  const hr=ws.addRow(['Fecha','Cliente','Recibo','Factura','Cobrado','%',...CC,'Total comisión']);
+  const hr=ws.addRow(['Fecha','Cliente','Factura','Cobrado','%',...CC,'Total comisión']);
   hr.eachCell(c=>{ c.font={bold:true}; c.border={bottom:{style:'thin'}}; });
-  const colCC = i => 7 + i;                     // primera columna de centro (después del %)
-  const colPct = 6, colCom = 7 + CC.length;
-  const fmtFila = r => { r.getCell(5).numFmt=NUM; CC.forEach((_,i)=>{ r.getCell(colCC(i)).numFmt=NUM; });
+  const colCC = i => 6 + i;                     // primera columna de centro (después del %)
+  const colPct = 5, colCom = 6 + CC.length;
+  const fmtFila = r => { r.getCell(4).numFmt=NUM; CC.forEach((_,i)=>{ r.getCell(colCC(i)).numFmt=NUM; });
                          r.getCell(colPct).numFmt='#,##0.00'; r.getCell(colCom).numFmt=NUM; };
 
   const tot={cc:{},cobrado:0,comision:0};
@@ -270,17 +269,17 @@ async function comExcel(){
     const rv=ws.addRow([`${g.vend} — ${g.det}`]);
     rv.font={bold:true}; rv.getCell(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE8EEF7'}};
     g.filas.forEach(x=>{
-      const r=ws.addRow([_coFecha(x.fecha), x.cliente||'', x.recibo, x.comprobante, x.cobrado, x.pct,
+      const r=ws.addRow([_coFecha(x.fecha), x.cliente||'', x.comprobante, x.cobrado, x.pct,
         ...CC.map(c=>(x.cc&&x.cc[c])?x.cc[c]:null), x.comision]);
       fmtFila(r);
     });
     const sub=_coSuma(g.filas, CC);
-    const rs=ws.addRow(['','','','Subtotal', sub.cobrado, null, ...CC.map(c=>sub.cc[c]||null), sub.comision]);
+    const rs=ws.addRow(['','','Subtotal', sub.cobrado, null, ...CC.map(c=>sub.cc[c]||null), sub.comision]);
     rs.font={bold:true}; fmtFila(rs);
     CC.forEach(c=>{ if(sub.cc[c]) tot.cc[c]=(tot.cc[c]||0)+sub.cc[c]; });
     tot.cobrado+=sub.cobrado; tot.comision+=sub.comision;
   }
-  const rt=ws.addRow(['','','','TOTAL', tot.cobrado, null, ...CC.map(c=>tot.cc[c]||null), tot.comision]);
+  const rt=ws.addRow(['','','TOTAL', tot.cobrado, null, ...CC.map(c=>tot.cc[c]||null), tot.comision]);
   rt.font={bold:true}; fmtFila(rt);
   rt.eachCell(c=>{ c.border={top:{style:'medium',color:{argb:'FF0A58CA'}}}; });
 
@@ -297,12 +296,12 @@ async function comExcel(){
 // en lo que queda de la hoja (≈ 48 renglones por A4) se pone un salto de
 // página antes; si es más largo que una hoja, se deja correr.
 async function _coExcelGrupal(wb, ws, D, CC, grupos, NUM){
-  const POR_HOJA=48, nCol=7+CC.length;
-  ws.columns=[{width:11},{width:30},{width:14},{width:14},{width:15},{width:7},...CC.map(()=>({width:13})),{width:16}];
+  const POR_HOJA=48, nCol=6+CC.length;
+  ws.columns=[{width:11},{width:34},{width:14},{width:15},{width:7},...CC.map(()=>({width:13})),{width:16}];
   ws.pageSetup={paperSize:9, orientation:'portrait', fitToPage:true, fitToWidth:1, fitToHeight:0,
                 margins:{left:0.4,right:0.4,top:0.5,bottom:0.5,header:0.2,footer:0.2}};
-  const colPct=6, colCom=7+CC.length;
-  const fmtFila=r=>{ r.getCell(5).numFmt=NUM; CC.forEach((_,i)=>{ r.getCell(7+i).numFmt=NUM; });
+  const colPct=5, colCom=6+CC.length;
+  const fmtFila=r=>{ r.getCell(4).numFmt=NUM; CC.forEach((_,i)=>{ r.getCell(6+i).numFmt=NUM; });
                      r.getCell(colPct).numFmt='#,##0.00'; r.getCell(colCom).numFmt=NUM; };
   const per=`Período ${_coFecha(D.desde)} a ${_coFecha(D.hasta)} · sobre lo cobrado, neto de IVA y percepciones, en pesos`;
   let usados=0;                                  // renglones usados en la hoja actual
@@ -315,13 +314,13 @@ async function _coExcelGrupal(wb, ws, D, CC, grupos, NUM){
     const t=ws.addRow([`Liquidación de Comisiones — ${g.vend} · ${g.det}`]); t.font={bold:true,size:13};
     ws.addRow([per]).font={italic:true,color:{argb:'FF666666'}};
     ws.addRow([]);
-    const hr=ws.addRow(['Fecha','Cliente','Recibo','Factura','Cobrado','%',...CC,'Total comisión']);
+    const hr=ws.addRow(['Fecha','Cliente','Factura','Cobrado','%',...CC,'Total comisión']);
     hr.eachCell(c=>{ c.font={bold:true}; c.border={bottom:{style:'thin'}};
                      c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE8EAED'}}; });
-    g.filas.forEach(x=>fmtFila(ws.addRow([_coFecha(x.fecha), x.cliente||'', x.recibo, x.comprobante, x.cobrado, x.pct,
+    g.filas.forEach(x=>fmtFila(ws.addRow([_coFecha(x.fecha), x.cliente||'', x.comprobante, x.cobrado, x.pct,
       ...CC.map(c=>(x.cc&&x.cc[c])?x.cc[c]:null), x.comision])));
     const sub=_coSuma(g.filas, CC);
-    const rs=ws.addRow(['','','',`TOTAL ${g.det}`, sub.cobrado, null, ...CC.map(c=>sub.cc[c]||null), sub.comision]);
+    const rs=ws.addRow(['','',`TOTAL ${g.det}`, sub.cobrado, null, ...CC.map(c=>sub.cc[c]||null), sub.comision]);
     rs.font={bold:true}; fmtFila(rs);
     for(let c=1;c<=nCol;c++) rs.getCell(c).border={top:{style:'medium',color:{argb:'FF0A58CA'}}};
     usados+=alto; if(usados>POR_HOJA) usados%=POR_HOJA;
