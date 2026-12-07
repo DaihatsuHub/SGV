@@ -24,7 +24,7 @@ function renderComisiones(){
   if(h && !h.value) h.value=new Date().toISOString().substring(0,10);
   const v=document.getElementById('com-vend');
   if(v && v.options.length<=1){
-    v.innerHTML='<option value="">Todos — liquidación del gerente</option>'
+    v.innerHTML='<option value="">Vendedores de Gerencia — liquidación del gerente</option>'
       + '<option value="*GER">👥 Vendedores de Gerencia — uno por uno</option>'
       + (((typeof TABLAS!=='undefined'&&TABLAS['VEND'])||[])
          .map(x=>`<option value="${_coEsc(x.CODIGO)}">${_coEsc(x.CODIGO)} — ${_coEsc(x.DETALLE)}</option>`).join(''));
