@@ -30,7 +30,14 @@ function renderComisiones(){
          .map(x=>`<option value="${_coEsc(x.CODIGO)}">${_coEsc(x.CODIGO)} — ${_coEsc(x.DETALLE)}</option>`).join(''));
   }
   comPctSync();
-  comConsultar();
+  // No calcula solo: espera a que toque LIQUIDAR (Ricardo, Dic 2026)
+  if(!_comData) _comEspera();
+  ['com-desde','com-hasta','com-vend','com-pct'].forEach(id=>{ const e=document.getElementById(id);
+    if(e && !e._comLimpia){ e._comLimpia=true; e.addEventListener('change',()=>{ _comData=null; _comEspera(); }); } });
+}
+function _comEspera(){
+  const body=document.getElementById('com-body');
+  if(body) body.innerHTML='<div class="empty" style="margin-top:30px">Elegí el período y el vendedor, y tocá <b>🔍 Liquidar</b>.</div>';
 }
 
 // El % fijo sólo tiene sentido cuando se liquida a TODOS
