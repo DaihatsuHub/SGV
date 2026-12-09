@@ -551,3 +551,14 @@ document.addEventListener('input', e=>{
   document.addEventListener('keydown', volver, true);
   document.addEventListener('mousedown', volver, true);
 })();
+
+// Grillas con títulos aparte (.th-tab arriba de .tbl-body): al correr los datos
+// hacia los costados, los títulos acompañan (Ricardo, Dic 2026)
+document.addEventListener('scroll', e=>{
+  const b=e.target;
+  if(!b || !b.classList || !b.classList.contains('tbl-body')) return;
+  const h=b.previousElementSibling;
+  if(!h || !h.classList || !h.classList.contains('th-tab')) return;
+  if(h.style.overflow!=='hidden') h.style.overflow='hidden';
+  h.scrollLeft=b.scrollLeft;
+}, true);

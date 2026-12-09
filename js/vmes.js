@@ -177,6 +177,9 @@ function vmesRender(rows, months){
            <span style="text-align:right;font-family:var(--mono)">${reciFmt(r.costo)}</span>`}`}
     </div>`;
   }).join('');
+  // Títulos alineados con los datos aunque aparezca la barra de desplazamiento
+  head.style.paddingRight=(12 + body.offsetWidth - body.clientWidth)+'px';
+  head.scrollLeft=body.scrollLeft;
 }
 
 // ── Salida a Excel (.xlsx con ExcelJS) ────────────────────
@@ -210,7 +213,10 @@ async function vmesExportar(){
     await vmesLoadExcelJS();
   }catch(e){ console.error(e); toast('No se pudo cargar Excel (¿sin conexión?)','err'); if(status) status.textContent=''; return; }
 
-  const rows=_vmesRows.slice().sort((a,b)=> (a.marca||'').localeCompare(b.marca||'') || a.cod.localeCompare(b.cod));
+  // Ordenado por MARCA y RUBRO, con un renglón finito negro entre grupos (Ricardo, Dic 2026)
+  const _rubDe={}; (typeof ARTS!=='undefined'?ARTS:[]).forEach(x=>{ _rubDe[(x.ART_COD||'').trim()]=(x.ART_RUB||'').trim(); });
+  const rubro=r=>_rubDe[(r.cod||'').trim()]||'';
+  const rows=_vmesRows.slice().sort((a,b)=> (a.marca||'').localeCompare(b.marca||'') || rubro(a).localeCompare(rubro(b)) || a.cod.localeCompare(b.cod));
   const months=_vmesMonths;
   const nM=months.length;
   const fdate=d=>{ if(!d) return ''; const p=d.substring(0,10).split('-'); return p.length===3?`${p[2]}/${p[1]}/${p[0].slice(-2)}`:''; };
@@ -252,14 +258,15 @@ async function vmesExportar(){
     cell.border=allB;
   });
 
-  let prevMarca=null;
+  let prevGrupo=null;
   rows.forEach(r=>{
-    // separador entre marcas: fila negra a todo el ancho (hasta Costo)
-    if(prevMarca!==null && r.marca!==prevMarca){
-      const sep=ws.addRow([]); sep.height=7;
+    // separador entre marca/rubro: fila negra finita a todo el ancho
+    const grupo=(r.marca||'')+'|'+rubro(r);
+    if(prevGrupo!==null && grupo!==prevGrupo){
+      const sep=ws.addRow([]); sep.height=4;
       for(let i=1;i<=totalCols;i++){ sep.getCell(i).fill=blackFill; sep.getCell(i).border=allB; }
     }
-    prevMarca=r.marca;
+    prevGrupo=grupo;
 
     const vals = filt
       ? [ r.marca, _vmCod(r), ...r.mes.map(q=>q||null),
