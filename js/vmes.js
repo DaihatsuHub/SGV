@@ -261,10 +261,10 @@ async function vmesExportar(){
   const filt=_vmesFiltrado;
   const headers = filt
     ? ['Marca','Código', ...months.map(m=>m.label), 'Total','', 'Precio']
-    : ['Marca','Código', ...months.map(m=>m.label), 'Stock','REPO','', 'Últ. Ingreso','Cant. Ingreso','Precio', ...(_vmesCostoOculto?[]:['FOB','Gasto2','Costo2','','Costo $',''])];
+    : ['Marca','Código', ...months.map(m=>m.label), 'Stock','REPO','', 'Últ. Ingreso','Cant. Ingreso','Precio', ...(_vmesCostoOculto?[]:['FOB','Gasto2','Costo2','','Costo $','','IVA %','IIBB+COM %','Rentabilidad'])];
   const widths = filt
     ? [10,16, ...months.map(()=>8), 10, 1, 12]
-    : [10,16, ...months.map(()=>8), 9, 9, 1, 10,9,12, ...(_vmesCostoOculto?[]:[10,9,11,1,15,1])];
+    : [10,16, ...months.map(()=>8), 9, 9, 1, 10,9,12, ...(_vmesCostoOculto?[]:[10,9,11,1,15,1,7,11,13])];
 
   const wb=new ExcelJS.Workbook();
   const ws=wb.addWorksheet('Ventas mensuales');
@@ -277,6 +277,11 @@ async function vmesExportar(){
   const off = filt ? 0 : 1;
   const cBlack=4+nM+off, cDFec=5+nM+off, cDIng=6+nM+off, cPrecio=7+nM+off, cFob=8+nM+off, cGas=9+nM+off, cCosto=10+nM+off;
   const cBlack2=conPesos?11+nM+off:null, cPesos=conPesos?12+nM+off:null, cBlack3=conPesos?13+nM+off:null;
+  const cIva=conPesos?14+nM+off:null, cIibb=conPesos?15+nM+off:null, cRent=conPesos?16+nM+off:null;
+  // Datos del artículo para la rentabilidad: IVA % y moneda del precio de lista
+  const _artDe={}; (typeof ARTS!=='undefined'?ARTS:[]).forEach(x=>{ _artDe[(x.ART_COD||'').trim()]=x; });
+  const _cotMon=cod=>{ if(!cod||cod==='P') return 1; const m=((typeof TABLAS!=='undefined'&&TABLAS['MONE'])||[]).find(x=>x.CODIGO===cod); return m?(parseFloat(m.STRING2)||1):1; };
+  const YELLOW={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFFF00'}};
   const negras=[cBlack,cBlack2,cBlack3].filter(Boolean);
   const totalCols=headers.length;
 
@@ -285,7 +290,7 @@ async function vmesExportar(){
   hr.eachCell({includeEmpty:true},(cell,col)=>{
     cell.font={bold:true};
     cell.alignment={horizontal:'center',vertical:'middle'};
-    cell.fill = (negras.includes(col)||col===cRepo)?blackFill:orangeFill;
+    cell.fill = (negras.includes(col)||col===cRepo)?blackFill:(col===cRent?{type:'pattern',pattern:'solid',fgColor:{argb:'FFFFFF00'}}:orangeFill);
     if(col===cRepo) cell.font={bold:true,color:{argb:'FFFFFFFF'}};
     cell.border=allB;
   });
@@ -306,7 +311,8 @@ async function vmesExportar(){
       : [ r.marca, _vmCod(r), ...r.mes.map(q=>q||null),
           r.stock||0, r.repo||null, '', fdate(r.dfec), r.ding||null,
           r.precio||0, ...(_vmesCostoOculto?[]:[r.fob||0, r.gas2||0, r.costo||0,
-            '', Math.round((r.costo||0)*(String(r.marca||'').toUpperCase().includes('CASIO')?(cotCasio||cotAdu):cotAdu)*100)/100, '']) ];
+            '', Math.round((r.costo||0)*(String(r.marca||'').toUpperCase().includes('CASIO')?(cotCasio||cotAdu):cotAdu)*100)/100, '',
+            (()=>{ const a=_artDe[(r.cod||'').trim()]; return (a&&a.ART_IVA!=null&&a.ART_IVA!=='')?Number(a.ART_IVA):21; })(), 15, null]) ];
     const row=ws.addRow(vals);
     for(let i=cM0;i<=cMn;i++){ row.getCell(i).numFmt='#,##0'; row.getCell(i).alignment={horizontal:'right'}; }
     row.getCell(cStock).numFmt='#,##0'; row.getCell(cStock).alignment={horizontal:'right'};
@@ -325,6 +331,18 @@ async function vmesExportar(){
     // columnas negras separadoras
     negras.forEach(ci=>{ row.getCell(ci).fill=blackFill; });
     if(cPesos){ const c=row.getCell(cPesos); c.numFmt='#,##0.00'; c.alignment={horizontal:'right'}; c.font={bold:true}; }
+    // RENTABILIDAD (Ricardo, Dic 2026): precio de lista en pesos sin IVA = neto gravado;
+    // menos 5% de internos y menos IIBB+COM (los dos sobre el neto); contra el costo en pesos.
+    // Es una FÓRMULA: si se cambia el IVA % o el IIBB+COM % en el Excel, se recalcula.
+    if(cRent){
+      const a=_artDe[(r.cod||'').trim()], cm=_cotMon(a?a.ART_MONEDA:'P');
+      const P=row.getCell(cPrecio).address, C=row.getCell(cPesos).address, I=row.getCell(cIva).address, B=row.getCell(cIibb).address;
+      row.getCell(cIva).alignment={horizontal:'center'};
+      row.getCell(cIibb).alignment={horizontal:'center'};
+      const rc=row.getCell(cRent);
+      rc.value={ formula:`IF(${C}>0,(${P}*${cm}/(1+${I}/100))*(1-0.05-${B}/100)/${C}-1,"")` };
+      rc.numFmt='0.0%'; rc.font={bold:true}; rc.fill=YELLOW; rc.alignment={horizontal:'right'};
+    }
     // borde simple en toda la fila
     for(let i=1;i<=totalCols;i++) row.getCell(i).border=allB;
   });
