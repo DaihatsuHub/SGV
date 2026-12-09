@@ -296,7 +296,7 @@ async function vmesExportar(){
   hr.eachCell({includeEmpty:true},(cell,col)=>{
     cell.font={bold:true};
     cell.alignment={horizontal:'center',vertical:'middle'};
-    cell.fill = col===cTotal?GRIS:(negras.includes(col)||col===cRepo)?blackFill:(col===cRent?{type:'pattern',pattern:'solid',fgColor:{argb:'FFFFFF00'}}:orangeFill);
+    cell.fill = col===cTotal?GRIS:(negras.includes(col)||col===cRepo)?blackFill:((col===cRent||col===cDto)?{type:'pattern',pattern:'solid',fgColor:{argb:'FFFFFF00'}}:orangeFill);
     if(col===cRepo) cell.font={bold:true,color:{argb:'FFFFFFFF'}};
     cell.border=allB;
   });
