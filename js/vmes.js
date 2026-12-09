@@ -261,10 +261,10 @@ async function vmesExportar(){
   const filt=_vmesFiltrado;
   const headers = filt
     ? ['Marca','Código', ...months.map(m=>m.label), 'Total','', 'Precio']
-    : ['Marca','Código', ...months.map(m=>m.label), 'Total','Stock','REPO','', 'Últ. Ingreso','Cant. Ingreso','Precio', ...(_vmesCostoOculto?[]:['FOB','Gasto2','Costo2','','Costo $','','IVA %',15,'Rentabilidad',''])];
+    : ['Marca','Código', ...months.map(m=>m.label), 'Total','Stock','REPO','', 'Últ. Ingreso','Cant. Ingreso','Precio', ...(_vmesCostoOculto?[]:['FOB','Gasto2','Costo2','','Costo $','','IVA %',15,'Rentabilidad',24,''])];
   const widths = filt
     ? [10,16, ...months.map(()=>8), 10, 1, 12]
-    : [10,16, ...months.map(()=>8), 10, 9, 9, 1, 10,9,12, ...(_vmesCostoOculto?[]:[10,9,11,1,15,1,7,15,13,1])];
+    : [10,16, ...months.map(()=>8), 10, 9, 9, 1, 10,9,12, ...(_vmesCostoOculto?[]:[10,9,11,1,15,1,7,15,13,13,1])];
 
   const wb=new ExcelJS.Workbook();
   const ws=wb.addWorksheet('Ventas mensuales');
@@ -281,7 +281,7 @@ async function vmesExportar(){
   const GRIS={type:'pattern',pattern:'solid',fgColor:{argb:'FFD9D9D9'}};
   const cBlack=4+nM+off, cDFec=5+nM+off, cDIng=6+nM+off, cPrecio=7+nM+off, cFob=8+nM+off, cGas=9+nM+off, cCosto=10+nM+off;
   const cBlack2=conPesos?11+nM+off:null, cPesos=conPesos?12+nM+off:null, cBlack3=conPesos?13+nM+off:null;
-  const cIva=conPesos?14+nM+off:null, cIibb=conPesos?15+nM+off:null, cRent=conPesos?16+nM+off:null, cBlack4=conPesos?17+nM+off:null;
+  const cIva=conPesos?14+nM+off:null, cIibb=conPesos?15+nM+off:null, cRent=conPesos?16+nM+off:null, cDto=conPesos?17+nM+off:null, cBlack4=conPesos?18+nM+off:null;
   // Datos del artículo para la rentabilidad: IVA % y moneda del precio de lista
   const _artDe={}; (typeof ARTS!=='undefined'?ARTS:[]).forEach(x=>{ _artDe[(x.ART_COD||'').trim()]=x; });
   const _cotMon=cod=>{ if(!cod||cod==='P') return 1; const m=((typeof TABLAS!=='undefined'&&TABLAS['MONE'])||[]).find(x=>x.CODIGO===cod); return m?(parseFloat(m.STRING2)||1):1; };
@@ -292,6 +292,7 @@ async function vmesExportar(){
   // títulos: negrita + centrados + fondo naranja (col negra va negra)
   const hr=ws.addRow(headers);
   if(cIibb){ const hc=hr.getCell(cIibb); hc.numFmt='"IIBB+COM "0"%"'; }
+  if(cDto){ const hd=hr.getCell(cDto); hd.numFmt='"Dto. "0"%"'; hd.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFFF00'}}; }
   hr.eachCell({includeEmpty:true},(cell,col)=>{
     cell.font={bold:true};
     cell.alignment={horizontal:'center',vertical:'middle'};
@@ -317,7 +318,7 @@ async function vmesExportar(){
           r.mes.reduce((s,q)=>s+q,0)||0, r.stock||0, r.repo||null, '', fdate(r.dfec), r.ding||null,
           r.precio||0, ...(_vmesCostoOculto?[]:[r.fob||0, r.gas2||0, r.costo||0,
             '', Math.round((r.costo||0)*(String(r.marca||'').toUpperCase().includes('CASIO')?(cotCasio||cotAdu):cotAdu)*100)/100, '',
-            (()=>{ const a=_artDe[(r.cod||'').trim()]; return (a&&a.ART_IVA!=null&&a.ART_IVA!=='')?Number(a.ART_IVA):21; })(), null, null, '']) ];
+            (()=>{ const a=_artDe[(r.cod||'').trim()]; return (a&&a.ART_IVA!=null&&a.ART_IVA!=='')?Number(a.ART_IVA):21; })(), null, null, null, '']) ];
     const row=ws.addRow(vals);
     for(let i=cM0;i<=cMn;i++){ row.getCell(i).numFmt='#,##0'; row.getCell(i).alignment={horizontal:'right'}; }
     row.getCell(cStock).numFmt='#,##0'; row.getCell(cStock).alignment={horizontal:'right'};
@@ -350,6 +351,13 @@ async function vmesExportar(){
       const bc=row.getCell(cIibb); bc.value={ formula:`${NETO}*${PCT}/100` }; bc.numFmt='#,##0.00'; bc.alignment={horizontal:'right'};
       const rc=row.getCell(cRent);
       rc.value={ formula:`IF(${C}>0,(${NETO}-${B})/${C}-1,"")` };   // sin internos (Ricardo, Dic 2026)
+      // RENTABILIDAD CON DESCUENTO: el % del título (24, modificable) sobre el precio de lista;
+      // IIBB+COM se recalcula sobre el neto con descuento
+      const DPCT=ws.getRow(1).getCell(cDto).address.replace(/([A-Z]+)(\d+)/,'$$$1$$$2');
+      const ND=`(${NETO}*(1-${DPCT}/100))`;
+      const dc=row.getCell(cDto);
+      dc.value={ formula:`IF(${C}>0,(${ND}*(1-${PCT}/100))/${C}-1,"")` };
+      dc.numFmt='0.0%'; dc.font={bold:true}; dc.fill=YELLOW; dc.alignment={horizontal:'center'};
       rc.numFmt='0.0%'; rc.font={bold:true}; rc.fill=YELLOW; rc.alignment={horizontal:'center'};
     }
     // borde simple en toda la fila
