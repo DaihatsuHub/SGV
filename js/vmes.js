@@ -182,6 +182,25 @@ function vmesRender(rows, months){
   head.scrollLeft=body.scrollLeft;
 }
 
+// Pide un número en un cartel central (Enter acepta, Esc cancela). Devuelve null si cancela.
+function _vmPedirNumero(titulo, texto, valor){
+  return new Promise(res=>{
+    const ov=document.createElement('div');
+    ov.style.cssText='position:fixed;inset:0;z-index:9600;background:rgba(10,20,40,.45);display:flex;align-items:center;justify-content:center';
+    ov.innerHTML=`<div style="background:var(--s1);border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.35);padding:20px 24px;width:min(380px,90vw)">
+      <div style="font-weight:700;font-size:16px;margin-bottom:6px">${esc(titulo)}</div>
+      <div style="font-size:13px;color:var(--t2);margin-bottom:12px">${texto}</div>
+      <input class="finp" inputmode="decimal" style="width:100%;font-size:18px;text-align:right;font-family:var(--mono)" value="${esc(String(valor??''))}">
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-x="no">Cancelar</button><button class="btn pri" data-x="si">Aceptar</button></div></div>`;
+    document.body.appendChild(ov);
+    const inp=ov.querySelector('input'); setTimeout(()=>{ inp.focus(); inp.select(); },30);
+    const fin=ok=>{ const v=ok?(typeof sgvParseNum==='function'?sgvParseNum(inp.value):parseFloat(String(inp.value).replace(',','.'))):null; ov.remove(); res(ok&&v>0?v:null); };
+    ov.querySelector('[data-x="si"]').onclick=()=>fin(true);
+    ov.querySelector('[data-x="no"]').onclick=()=>fin(false);
+    inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); fin(true); } if(e.key==='Escape'){ e.preventDefault(); fin(false); } });
+  });
+}
+
 // ── Salida a Excel (.xlsx con ExcelJS) ────────────────────
 function vmesLoadExcelJS(){
   if(typeof ExcelJS!=='undefined') return Promise.resolve();
@@ -216,6 +235,17 @@ async function vmesExportar(){
   // Ordenado por MARCA y RUBRO, con un renglón finito negro entre grupos (Ricardo, Dic 2026)
   const _rubDe={}; (typeof ARTS!=='undefined'?ARTS:[]).forEach(x=>{ _rubDe[(x.ART_COD||'').trim()]=(x.ART_RUB||'').trim(); });
   const rubro=r=>_rubDe[(r.cod||'').trim()]||'';
+  // COSTO EN PESOS (Ricardo, Dic 2026): Casio con la cotización Casio, el resto con el dólar aduana,
+  // que se pide al exportar ofreciendo el de Monedas
+  let cotAdu=null, cotCasio=null;
+  const conPesos=!_vmesCostoOculto && !_vmesFiltrado;
+  if(conPesos){
+    try{ if(typeof sgvTablaFresca==='function') await sgvTablaFresca('MONE'); }catch(e){}
+    const mon=cod=>{ const m=((typeof TABLAS!=='undefined'&&TABLAS['MONE'])||[]).find(x=>x.CODIGO===cod); return m?(parseFloat(m.STRING2)||0):0; };
+    cotCasio=mon('C');
+    cotAdu=await _vmPedirNumero('Dólar aduana', `Para el costo en pesos. Los Casio van con la cotización Casio (${cotCasio?cotCasio.toLocaleString('es-AR',{minimumFractionDigits:2}):'—'}).`, mon('A')||'');
+    if(cotAdu===null){ if(status) status.textContent=''; return; }
+  }
   const rows=_vmesRows.slice().sort((a,b)=> (a.marca||'').localeCompare(b.marca||'') || rubro(a).localeCompare(rubro(b)) || a.cod.localeCompare(b.cod));
   const months=_vmesMonths;
   const nM=months.length;
@@ -231,10 +261,10 @@ async function vmesExportar(){
   const filt=_vmesFiltrado;
   const headers = filt
     ? ['Marca','Código', ...months.map(m=>m.label), 'Total','', 'Precio']
-    : ['Marca','Código', ...months.map(m=>m.label), 'Stock','REPO','', 'Últ. Ingreso','Cant. Ingreso','Precio', ...(_vmesCostoOculto?[]:['FOB','Gasto2','Costo2'])];
+    : ['Marca','Código', ...months.map(m=>m.label), 'Stock','REPO','', 'Últ. Ingreso','Cant. Ingreso','Precio', ...(_vmesCostoOculto?[]:['FOB','Gasto2','Costo2','','Costo $',''])];
   const widths = filt
     ? [10,16, ...months.map(()=>8), 10, 1, 12]
-    : [10,16, ...months.map(()=>8), 9, 9, 1, 10,9,12, ...(_vmesCostoOculto?[]:[10,9,11])];
+    : [10,16, ...months.map(()=>8), 9, 9, 1, 10,9,12, ...(_vmesCostoOculto?[]:[10,9,11,1,15,1])];
 
   const wb=new ExcelJS.Workbook();
   const ws=wb.addWorksheet('Ventas mensuales');
@@ -246,6 +276,8 @@ async function vmesExportar(){
   const cRepo = filt ? null : 4+nM;
   const off = filt ? 0 : 1;
   const cBlack=4+nM+off, cDFec=5+nM+off, cDIng=6+nM+off, cPrecio=7+nM+off, cFob=8+nM+off, cGas=9+nM+off, cCosto=10+nM+off;
+  const cBlack2=conPesos?11+nM+off:null, cPesos=conPesos?12+nM+off:null, cBlack3=conPesos?13+nM+off:null;
+  const negras=[cBlack,cBlack2,cBlack3].filter(Boolean);
   const totalCols=headers.length;
 
   // títulos: negrita + centrados + fondo naranja (col negra va negra)
@@ -253,7 +285,7 @@ async function vmesExportar(){
   hr.eachCell({includeEmpty:true},(cell,col)=>{
     cell.font={bold:true};
     cell.alignment={horizontal:'center',vertical:'middle'};
-    cell.fill = (col===cBlack||col===cRepo)?blackFill:orangeFill;
+    cell.fill = (negras.includes(col)||col===cRepo)?blackFill:orangeFill;
     if(col===cRepo) cell.font={bold:true,color:{argb:'FFFFFFFF'}};
     cell.border=allB;
   });
@@ -273,7 +305,8 @@ async function vmesExportar(){
           r.mes.reduce((s,q)=>s+q,0)||0, '', r.precio||0 ]
       : [ r.marca, _vmCod(r), ...r.mes.map(q=>q||null),
           r.stock||0, r.repo||null, '', fdate(r.dfec), r.ding||null,
-          r.precio||0, ...(_vmesCostoOculto?[]:[r.fob||0, r.gas2||0, r.costo||0]) ];
+          r.precio||0, ...(_vmesCostoOculto?[]:[r.fob||0, r.gas2||0, r.costo||0,
+            '', Math.round((r.costo||0)*(String(r.marca||'').toUpperCase().includes('CASIO')?(cotCasio||cotAdu):cotAdu)*100)/100, '']) ];
     const row=ws.addRow(vals);
     for(let i=cM0;i<=cMn;i++){ row.getCell(i).numFmt='#,##0'; row.getCell(i).alignment={horizontal:'right'}; }
     row.getCell(cStock).numFmt='#,##0'; row.getCell(cStock).alignment={horizontal:'right'};
@@ -289,8 +322,9 @@ async function vmesExportar(){
     row.getCell(2).fill=orangeFill;
     row.getCell(cStock).fill=orangeFill;
     if(!filt){ row.getCell(cPrecio).fill=orangeFill; row.getCell(cPrecio).font={bold:true}; }
-    // columna negra separadora
-    row.getCell(cBlack).fill=blackFill;
+    // columnas negras separadoras
+    negras.forEach(ci=>{ row.getCell(ci).fill=blackFill; });
+    if(cPesos){ const c=row.getCell(cPesos); c.numFmt='#,##0.00'; c.alignment={horizontal:'right'}; c.font={bold:true}; }
     // borde simple en toda la fila
     for(let i=1;i<=totalCols;i++) row.getCell(i).border=allB;
   });
