@@ -336,7 +336,7 @@ async function vmesExportar(){
     if(!filt){ row.getCell(cPrecio).fill=orangeFill; row.getCell(cPrecio).font={bold:true}; }
     // columnas negras separadoras
     negras.forEach(ci=>{ row.getCell(ci).fill=blackFill; });
-    if(cPesos){ const c=row.getCell(cPesos); c.numFmt='#,##0.00'; c.alignment={horizontal:'right'}; c.font={bold:true}; }
+    if(cPesos){ const c=row.getCell(cPesos); c.numFmt='#,##0.00'; c.alignment={horizontal:'right'}; c.font={bold:true}; c.fill=YELLOW; }
     // RENTABILIDAD (Ricardo, Dic 2026): precio de lista en pesos sin IVA = neto gravado;
     // menos 5% de internos y menos IIBB+COM (los dos sobre el neto); contra el costo en pesos.
     // Es una FÓRMULA: si se cambia el IVA % o el IIBB+COM % en el Excel, se recalcula.
@@ -350,7 +350,7 @@ async function vmesExportar(){
       const bc=row.getCell(cIibb); bc.value={ formula:`${NETO}*${PCT}/100` }; bc.numFmt='#,##0.00'; bc.alignment={horizontal:'right'};
       const rc=row.getCell(cRent);
       rc.value={ formula:`IF(${C}>0,(${NETO}*(1-0.05)-${B})/${C}-1,"")` };
-      rc.numFmt='0.0%'; rc.font={bold:true}; rc.fill=YELLOW; rc.alignment={horizontal:'right'};
+      rc.numFmt='0.0%'; rc.font={bold:true}; rc.fill=YELLOW; rc.alignment={horizontal:'center'};
     }
     // borde simple en toda la fila
     for(let i=1;i<=totalCols;i++) row.getCell(i).border=allB;
