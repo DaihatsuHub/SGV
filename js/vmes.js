@@ -261,10 +261,10 @@ async function vmesExportar(){
   const filt=_vmesFiltrado;
   const headers = filt
     ? ['Marca','Código', ...months.map(m=>m.label), 'Total','', 'Precio']
-    : ['Marca','Código', ...months.map(m=>m.label), 'Total','Stock','REPO','', 'Últ. Ingreso','Cant. Ingreso','Precio', ...(_vmesCostoOculto?[]:['FOB','Gasto2','Costo2','','Costo $','','IVA %',15,'Rentabilidad',24,''])];
+    : ['Marca','Código', ...months.map(m=>m.label), 'Total','Stock','REPO','', 'Últ. Ingreso','Cant. Ingreso','Precio', ...(_vmesCostoOculto?[]:['FOB','Gasto2','Costo2','','Costo $','','IVA %',15,'Rentabilidad','',24,'',24])];
   const widths = filt
     ? [10,16, ...months.map(()=>8), 10, 1, 12]
-    : [10,16, ...months.map(()=>8), 10, 9, 9, 1, 10,9,12, ...(_vmesCostoOculto?[]:[10,9,11,1,15,1,7,15,13,13,1])];
+    : [10,16, ...months.map(()=>8), 10, 9, 9, 1, 10,9,12, ...(_vmesCostoOculto?[]:[10,9,11,1,15,1,7,15,13,1,13,1,14])];
 
   const wb=new ExcelJS.Workbook();
   const ws=wb.addWorksheet('Ventas mensuales');
@@ -281,22 +281,24 @@ async function vmesExportar(){
   const GRIS={type:'pattern',pattern:'solid',fgColor:{argb:'FFD9D9D9'}};
   const cBlack=4+nM+off, cDFec=5+nM+off, cDIng=6+nM+off, cPrecio=7+nM+off, cFob=8+nM+off, cGas=9+nM+off, cCosto=10+nM+off;
   const cBlack2=conPesos?11+nM+off:null, cPesos=conPesos?12+nM+off:null, cBlack3=conPesos?13+nM+off:null;
-  const cIva=conPesos?14+nM+off:null, cIibb=conPesos?15+nM+off:null, cRent=conPesos?16+nM+off:null, cDto=conPesos?17+nM+off:null, cBlack4=conPesos?18+nM+off:null;
+  const cIva=conPesos?14+nM+off:null, cIibb=conPesos?15+nM+off:null, cRent=conPesos?16+nM+off:null, cBlack4=conPesos?17+nM+off:null, cDto=conPesos?18+nM+off:null,
+        cBlack5=conPesos?19+nM+off:null, cRem=conPesos?20+nM+off:null;
   // Datos del artículo para la rentabilidad: IVA % y moneda del precio de lista
   const _artDe={}; (typeof ARTS!=='undefined'?ARTS:[]).forEach(x=>{ _artDe[(x.ART_COD||'').trim()]=x; });
   const _cotMon=cod=>{ if(!cod||cod==='P') return 1; const m=((typeof TABLAS!=='undefined'&&TABLAS['MONE'])||[]).find(x=>x.CODIGO===cod); return m?(parseFloat(m.STRING2)||1):1; };
   const YELLOW={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFFF00'}};
-  const negras=[cBlack,cBlack2,cBlack3,cBlack4].filter(Boolean);
+  const negras=[cBlack,cBlack2,cBlack3,cBlack4,cBlack5].filter(Boolean);
   const totalCols=headers.length;
 
   // títulos: negrita + centrados + fondo naranja (col negra va negra)
   const hr=ws.addRow(headers);
   if(cIibb){ const hc=hr.getCell(cIibb); hc.numFmt='"IIBB+COM "0"%"'; }
-  if(cDto){ const hd=hr.getCell(cDto); hd.numFmt='"Dto. "0"%"'; hd.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFFF00'}}; }
+  if(cDto){ hr.getCell(cDto).numFmt='"Dto. "0"%"'; }
+  if(cRem){ hr.getCell(cRem).numFmt='"Remito "0"%"'; }
   hr.eachCell({includeEmpty:true},(cell,col)=>{
     cell.font={bold:true};
     cell.alignment={horizontal:'center',vertical:'middle'};
-    cell.fill = col===cTotal?GRIS:(negras.includes(col)||col===cRepo)?blackFill:((col===cRent||col===cDto)?{type:'pattern',pattern:'solid',fgColor:{argb:'FFFFFF00'}}:orangeFill);
+    cell.fill = col===cTotal?GRIS:(negras.includes(col)||col===cRepo)?blackFill:((col===cRent||col===cDto||col===cRem)?{type:'pattern',pattern:'solid',fgColor:{argb:'FFFFFF00'}}:orangeFill);
     if(col===cRepo) cell.font={bold:true,color:{argb:'FFFFFFFF'}};
     cell.border=allB;
   });
@@ -318,7 +320,7 @@ async function vmesExportar(){
           r.mes.reduce((s,q)=>s+q,0)||0, r.stock||0, r.repo||null, '', fdate(r.dfec), r.ding||null,
           r.precio||0, ...(_vmesCostoOculto?[]:[r.fob||0, r.gas2||0, r.costo||0,
             '', Math.round((r.costo||0)*(String(r.marca||'').toUpperCase().includes('CASIO')?(cotCasio||cotAdu):cotAdu)*100)/100, '',
-            (()=>{ const a=_artDe[(r.cod||'').trim()]; return (a&&a.ART_IVA!=null&&a.ART_IVA!=='')?Number(a.ART_IVA):21; })(), null, null, null, '']) ];
+            (()=>{ const a=_artDe[(r.cod||'').trim()]; return (a&&a.ART_IVA!=null&&a.ART_IVA!=='')?Number(a.ART_IVA):21; })(), null, null, '', null, '', null]) ];
     const row=ws.addRow(vals);
     for(let i=cM0;i<=cMn;i++){ row.getCell(i).numFmt='#,##0'; row.getCell(i).alignment={horizontal:'right'}; }
     row.getCell(cStock).numFmt='#,##0'; row.getCell(cStock).alignment={horizontal:'right'};
@@ -358,6 +360,14 @@ async function vmesExportar(){
       const dc=row.getCell(cDto);
       dc.value={ formula:`IF(${C}>0,(${ND}*(1-${PCT}/100))/${C}-1,"")` };
       dc.numFmt='0.0%'; dc.font={bold:true}; dc.fill=YELLOW; dc.alignment={horizontal:'center'};
+      // REMITO: el % del título (24, modificable) y además 12% si el IVA es 21 o 6% si es 10,5,
+      // sobre el neto con descuento; después IIBB+COM (Ricardo, Dic 2026)
+      const RPCT=ws.getRow(1).getCell(cRem).address.replace(/([A-Z]+)(\d+)/,'$$$1$$$2');
+      const EXTRA=`IF(${I}=21,12,IF(${I}=10.5,6,0))`;
+      const NR=`(${NETO}*(1-${RPCT}/100)*(1-${EXTRA}/100))`;
+      const rr=row.getCell(cRem);
+      rr.value={ formula:`IF(${C}>0,(${NR}*(1-${PCT}/100))/${C}-1,"")` };
+      rr.numFmt='0.0%'; rr.font={bold:true}; rr.fill=YELLOW; rr.alignment={horizontal:'center'};
       rc.numFmt='0.0%'; rc.font={bold:true}; rc.fill=YELLOW; rc.alignment={horizontal:'center'};
     }
     // borde simple en toda la fila
