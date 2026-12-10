@@ -261,10 +261,10 @@ async function vmesExportar(){
   const filt=_vmesFiltrado;
   const headers = filt
     ? ['Marca','Código', ...months.map(m=>m.label), 'Total','', 'Precio']
-    : ['Marca','Código', ...months.map(m=>m.label), 'Total','Stock','REPO','', 'Últ. Ingreso','Cant. Ingreso','Precio', ...(_vmesCostoOculto?[]:['FOB','Gasto2','Costo2','','Costo $','','IVA %',15,'Rentabilidad','',24,'',24])];
+    : ['Marca','Código', ...months.map(m=>m.label), 'Total','Stock','REPO','', 'Últ. Ingreso','Cant. Ingreso','Precio', ...(_vmesCostoOculto?[]:['FOB','Gasto2','Costo2','','Costo $','','IVA %',10,5,'Rentabilidad','',24,'IMPORTE','',24,'IMPORTE'])];
   const widths = filt
     ? [10,16, ...months.map(()=>8), 10, 1, 12]
-    : [10,16, ...months.map(()=>8), 10, 9, 9, 1, 10,9,12, ...(_vmesCostoOculto?[]:[10,9,11,1,15,1,7,15,13,1,13,1,14])];
+    : [10,16, ...months.map(()=>8), 10, 9, 9, 1, 10,9,12, ...(_vmesCostoOculto?[]:[10,9,11,1,15,1,7,15,11,13,1,12,14,1,13,14])];
 
   const wb=new ExcelJS.Workbook();
   const ws=wb.addWorksheet('Ventas mensuales');
@@ -281,8 +281,10 @@ async function vmesExportar(){
   const GRIS={type:'pattern',pattern:'solid',fgColor:{argb:'FFD9D9D9'}};
   const cBlack=4+nM+off, cDFec=5+nM+off, cDIng=6+nM+off, cPrecio=7+nM+off, cFob=8+nM+off, cGas=9+nM+off, cCosto=10+nM+off;
   const cBlack2=conPesos?11+nM+off:null, cPesos=conPesos?12+nM+off:null, cBlack3=conPesos?13+nM+off:null;
-  const cIva=conPesos?14+nM+off:null, cIibb=conPesos?15+nM+off:null, cRent=conPesos?16+nM+off:null, cBlack4=conPesos?17+nM+off:null, cDto=conPesos?18+nM+off:null,
-        cBlack5=conPesos?19+nM+off:null, cRem=conPesos?20+nM+off:null;
+  const k=c=>conPesos?c+nM+off:null;
+  const cIva=k(14), cIibb=k(15), cComi=k(16), cRent=k(17), cBlack4=k(18), cDto=k(19), cDtoImp=k(20),
+        cBlack5=k(21), cRem=k(22), cRemImp=k(23);
+  const NARANJA={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFC000'}};
   // Datos del artículo para la rentabilidad: IVA % y moneda del precio de lista
   const _artDe={}; (typeof ARTS!=='undefined'?ARTS:[]).forEach(x=>{ _artDe[(x.ART_COD||'').trim()]=x; });
   const _cotMon=cod=>{ if(!cod||cod==='P') return 1; const m=((typeof TABLAS!=='undefined'&&TABLAS['MONE'])||[]).find(x=>x.CODIGO===cod); return m?(parseFloat(m.STRING2)||1):1; };
@@ -292,13 +294,14 @@ async function vmesExportar(){
 
   // títulos: negrita + centrados + fondo naranja (col negra va negra)
   const hr=ws.addRow(headers);
-  if(cIibb){ const hc=hr.getCell(cIibb); hc.numFmt='"IIBB+COM "0"%"'; }
+  if(cIibb){ hr.getCell(cIibb).numFmt='"IIBB+OTROS "0"%"'; }
+  if(cComi){ hr.getCell(cComi).numFmt='"COMI "0"%"'; }
   if(cDto){ hr.getCell(cDto).numFmt='"Dto. "0"%"'; }
   if(cRem){ hr.getCell(cRem).numFmt='"Remito "0"%"'; }
   hr.eachCell({includeEmpty:true},(cell,col)=>{
     cell.font={bold:true};
     cell.alignment={horizontal:'center',vertical:'middle'};
-    cell.fill = col===cTotal?GRIS:(negras.includes(col)||col===cRepo)?blackFill:((col===cRent||col===cDto||col===cRem)?{type:'pattern',pattern:'solid',fgColor:{argb:'FFFFFF00'}}:orangeFill);
+    cell.fill = col===cTotal?GRIS:(negras.includes(col)||col===cRepo)?blackFill:((col===cRent||col===cDto||col===cDtoImp)?{type:'pattern',pattern:'solid',fgColor:{argb:'FFFFFF00'}}:(col===cRem||col===cRemImp)?{type:'pattern',pattern:'solid',fgColor:{argb:'FFFFC000'}}:orangeFill);
     if(col===cRepo) cell.font={bold:true,color:{argb:'FFFFFFFF'}};
     cell.border=allB;
   });
@@ -320,7 +323,7 @@ async function vmesExportar(){
           r.mes.reduce((s,q)=>s+q,0)||0, r.stock||0, r.repo||null, '', fdate(r.dfec), r.ding||null,
           r.precio||0, ...(_vmesCostoOculto?[]:[r.fob||0, r.gas2||0, r.costo||0,
             '', Math.round((r.costo||0)*(String(r.marca||'').toUpperCase().includes('CASIO')?(cotCasio||cotAdu):cotAdu)*100)/100, '',
-            (()=>{ const a=_artDe[(r.cod||'').trim()]; return (a&&a.ART_IVA!=null&&a.ART_IVA!=='')?Number(a.ART_IVA):21; })(), null, null, '', null, '', null]) ];
+            (()=>{ const a=_artDe[(r.cod||'').trim()]; return (a&&a.ART_IVA!=null&&a.ART_IVA!=='')?Number(a.ART_IVA):21; })(), null, null, null, '', null, null, '', null, null]) ];
     const row=ws.addRow(vals);
     for(let i=cM0;i<=cMn;i++){ row.getCell(i).numFmt='#,##0'; row.getCell(i).alignment={horizontal:'right'}; }
     row.getCell(cStock).numFmt='#,##0'; row.getCell(cStock).alignment={horizontal:'right'};
@@ -340,34 +343,36 @@ async function vmesExportar(){
     // columnas negras separadoras
     negras.forEach(ci=>{ row.getCell(ci).fill=blackFill; });
     if(cPesos){ const c=row.getCell(cPesos); c.numFmt='#,##0.00'; c.alignment={horizontal:'right'}; c.font={bold:true}; c.fill=YELLOW; }
-    // RENTABILIDAD (Ricardo, Dic 2026): precio de lista en pesos sin IVA = neto gravado,
-    // menos IIBB+COM (sobre el neto), contra el costo en pesos.
-    // Es una FÓRMULA: si se cambia el IVA % o el IIBB+COM % en el Excel, se recalcula.
+    // RENTABILIDAD (Ricardo, Dic 2026) — todo con FÓRMULAS: los % de los títulos
+    // (IIBB+OTROS 10, COMI 5, Dto 24, Remito 24) se cambian en el Excel y se recalcula.
+    //  · Sin descuento: neto (lista en $ sin IVA) − IIBB+OTROS − COMI, sobre el costo en $.
+    //  · Dto.: lo mismo con el precio con descuento. IMPORTE = lista en $ − descuento.
+    //  · Remito (se factura la mitad): gravado = precio con dto / (1 + IVA/2);
+    //    IIBB+OTROS a la mitad sobre ese gravado; COMI completa sobre el precio con dto SIN IVA.
+    //    IMPORTE = lo que paga el cliente (lista en $ − descuento).
     if(cRent){
       const a=_artDe[(r.cod||'').trim()], cm=_cotMon(a?a.ART_MONEDA:'P');
+      const abs=c=>ws.getRow(1).getCell(c).address.replace(/([A-Z]+)(\d+)/,'$$$1$$$2');
       const P=row.getCell(cPrecio).address, C=row.getCell(cPesos).address, I=row.getCell(cIva).address;
-      const B=row.getCell(cIibb).address, PCT=ws.getRow(1).getCell(cIibb).address.replace(/([A-Z]+)(\d+)/,'$$$1$$$2');
-      const NETO=`(${P}*${cm}/(1+${I}/100))`;                       // neto gravado en pesos
+      const IB=abs(cIibb), CO=abs(cComi), DP=abs(cDto), RP=abs(cRem);
+      const LISTA=`(${P}*${cm})`;                                   // precio de lista en pesos (con IVA)
+      const NETO=`(${LISTA}/(1+${I}/100))`;                          // neto gravado
       row.getCell(cIva).alignment={horizontal:'center'};
-      // IIBB+COM: el IMPORTE (neto × el % del título); cambiando el % del título se recalcula todo
-      const bc=row.getCell(cIibb); bc.value={ formula:`${NETO}*${PCT}/100` }; bc.numFmt='#,##0.00'; bc.alignment={horizontal:'right'};
+      const money=(c,f)=>{ const x=row.getCell(c); x.value={formula:f}; x.numFmt='#,##0.00'; x.alignment={horizontal:'right'}; return x; };
+      const pct=(c,f,fill)=>{ const x=row.getCell(c); x.value={formula:f}; x.numFmt='0.0%'; x.font={bold:true}; x.fill=fill; x.alignment={horizontal:'center'}; return x; };
+      money(cIibb, `${NETO}*${IB}/100`);
+      money(cComi, `${NETO}*${CO}/100`);
       const rc=row.getCell(cRent);
-      rc.value={ formula:`IF(${C}>0,(${NETO}-${B})/${C}-1,"")` };   // sin internos (Ricardo, Dic 2026)
-      // RENTABILIDAD CON DESCUENTO: el % del título (24, modificable) sobre el precio de lista;
-      // IIBB+COM se recalcula sobre el neto con descuento
-      const DPCT=ws.getRow(1).getCell(cDto).address.replace(/([A-Z]+)(\d+)/,'$$$1$$$2');
-      const ND=`(${NETO}*(1-${DPCT}/100))`;
-      const dc=row.getCell(cDto);
-      dc.value={ formula:`IF(${C}>0,(${ND}*(1-${PCT}/100))/${C}-1,"")` };
-      dc.numFmt='0.0%'; dc.font={bold:true}; dc.fill=YELLOW; dc.alignment={horizontal:'center'};
-      // REMITO: el % del título (24, modificable) y además 12% si el IVA es 21 o 6% si es 10,5,
-      // sobre el neto con descuento; después IIBB+COM (Ricardo, Dic 2026)
-      const RPCT=ws.getRow(1).getCell(cRem).address.replace(/([A-Z]+)(\d+)/,'$$$1$$$2');
-      const EXTRA=`IF(${I}=21,12,IF(${I}=10.5,6,0))`;
-      const NR=`(${NETO}*(1-${RPCT}/100)*(1-${EXTRA}/100))`;
-      const rr=row.getCell(cRem);
-      rr.value={ formula:`IF(${C}>0,(${NR}*(1-${PCT}/100))/${C}-1,"")` };
-      rr.numFmt='0.0%'; rr.font={bold:true}; rr.fill=YELLOW; rr.alignment={horizontal:'center'};
+      rc.value={ formula:`IF(${C}>0,(${NETO}*(1-${IB}/100-${CO}/100))/${C}-1,"")` };
+      // Con descuento
+      pct(cDto, `IF(${C}>0,(${NETO}*(1-${DP}/100)*(1-${IB}/100-${CO}/100))/${C}-1,"")`, YELLOW);
+      money(cDtoImp, `${LISTA}*(1-${DP}/100)`).fill=YELLOW;
+      // Remito: la mitad facturada
+      const PD=`(${LISTA}*(1-${RP}/100))`;                           // precio con descuento (con IVA)
+      const GR=`(${PD}/(1+${I}/200))`;                              // gravado con medio IVA
+      const COMI_R=`(${PD}/(1+${I}/100)*${CO}/100)`;                 // COMI completa sobre el precio sin IVA
+      pct(cRem, `IF(${C}>0,(${GR}*(1-${IB}/200)-${COMI_R})/${C}-1,"")`, NARANJA);
+      money(cRemImp, `${PD}`).fill=NARANJA;
       rc.numFmt='0.0%'; rc.font={bold:true}; rc.fill=YELLOW; rc.alignment={horizontal:'center'};
     }
     // borde simple en toda la fila
