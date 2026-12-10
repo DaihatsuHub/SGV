@@ -235,16 +235,14 @@ async function vmesExportar(){
   // Ordenado por MARCA y RUBRO, con un renglón finito negro entre grupos (Ricardo, Dic 2026)
   const _rubDe={}; (typeof ARTS!=='undefined'?ARTS:[]).forEach(x=>{ _rubDe[(x.ART_COD||'').trim()]=(x.ART_RUB||'').trim(); });
   const rubro=r=>_rubDe[(r.cod||'').trim()]||'';
-  // COSTO EN PESOS (Ricardo, Dic 2026): Casio con la cotización Casio, el resto con el dólar aduana,
-  // que se pide al exportar ofreciendo el de Monedas
+  // COSTO EN PESOS (Ricardo, Dic 2026): Casio con el dólar CASIO, el resto con el dólar ADUANA.
+  // Los dos van en la FILA 1 del Excel (salen de Monedas) y se pueden cambiar ahí: recalcula todo.
   let cotAdu=null, cotCasio=null;
   const conPesos=!_vmesCostoOculto && !_vmesFiltrado;
   if(conPesos){
     try{ if(typeof sgvTablaFresca==='function') await sgvTablaFresca('MONE'); }catch(e){}
     const mon=cod=>{ const m=((typeof TABLAS!=='undefined'&&TABLAS['MONE'])||[]).find(x=>x.CODIGO===cod); return m?(parseFloat(m.STRING2)||0):0; };
-    cotCasio=mon('C');
-    cotAdu=await _vmPedirNumero('Dólar aduana', `Para el costo en pesos. Los Casio van con la cotización Casio (${cotCasio?cotCasio.toLocaleString('es-AR',{minimumFractionDigits:2}):'—'}).`, mon('A')||'');
-    if(cotAdu===null){ if(status) status.textContent=''; return; }
+    cotCasio=mon('C'); cotAdu=mon('A');
   }
   const rows=_vmesRows.slice().sort((a,b)=> (a.marca||'').localeCompare(b.marca||'') || rubro(a).localeCompare(rubro(b)) || a.cod.localeCompare(b.cod));
   const months=_vmesMonths;
@@ -261,7 +259,7 @@ async function vmesExportar(){
   const filt=_vmesFiltrado;
   const headers = filt
     ? ['Marca','Código', ...months.map(m=>m.label), 'Total','', 'Precio']
-    : ['Marca','Código', ...months.map(m=>m.label), 'Total','Stock','REPO','', 'Últ. Ingreso','Cant. Ingreso','Precio', ...(_vmesCostoOculto?[]:['FOB','Gasto2','Costo2','','Costo $','','IVA %',10,5,'Rentabilidad','',24,'IMPORTE','',24,'IMPORTE'])];
+    : ['Marca','Código', ...months.map(m=>m.label), 'Total','Stock','REPO','', 'Fecha','Cant.','Precio', ...(_vmesCostoOculto?[]:['FOB','Gasto2','Costo2','','Costo $','','IVA %',10,5,'Rentabilidad','',24,'IMPORTE','',24,'IMPORTE'])];
   const widths = filt
     ? [10,16, ...months.map(()=>8), 10, 1, 12]
     : [10,16, ...months.map(()=>8), 10, 9, 9, 1, 10,9,12, ...(_vmesCostoOculto?[]:[10,9,11,1,15,1,7,15,11,13,1,12,14,1,13,14])];
@@ -292,10 +290,24 @@ async function vmesExportar(){
   const negras=[cBlack,cBlack2,cBlack3,cBlack4,cBlack5].filter(Boolean);
   const totalCols=headers.length;
 
+  // FILA 1 (sin filtro): dólares (azul) y títulos agrupados (naranja) — Ricardo, Dic 2026
+  const HR = filt ? 1 : 2;          // fila de los títulos de columna
+  if(!filt){
+    const b1=ws.addRow([]);
+    const AZUL={type:'pattern',pattern:'solid',fgColor:{argb:'FF0A3D6B'}}, BLANCA={bold:true,color:{argb:'FFFFFFFF'}};
+    const azul=(c,v,fmt)=>{ const x=b1.getCell(c); x.value=v; x.fill=AZUL; x.font=BLANCA; x.alignment={horizontal:'center',vertical:'middle'}; x.border=allB; if(fmt) x.numFmt=fmt; };
+    const nar=(c,v)=>{ const x=b1.getCell(c); x.value=v; x.fill=orangeFill; x.font={bold:true,color:{argb:'FF000000'}}; x.alignment={horizontal:'center',vertical:'middle'}; x.border=allB; };
+    if(conPesos){
+      azul(1,'Dólar CASIO'); azul(2,cotCasio||0,'#,##0.00');
+      azul(cCosto,'Dólar ADUANA'); azul(cPesos,cotAdu||0,'#,##0.00');
+      nar(cIibb,'OTROS'); nar(cComi,'COMI');
+    }
+    ws.mergeCells(1,cDFec,1,cDIng); nar(cDFec,'ULTIMO INGRESO');
+  }
   // títulos: negrita + centrados + fondo naranja (col negra va negra)
   const hr=ws.addRow(headers);
-  if(cIibb){ hr.getCell(cIibb).numFmt='"OTROS "0"%"'; }
-  if(cComi){ hr.getCell(cComi).numFmt='"COMI "0"%"'; }
+  if(cIibb){ hr.getCell(cIibb).numFmt='0"%"'; }
+  if(cComi){ hr.getCell(cComi).numFmt='0"%"'; }
   if(cDto){ hr.getCell(cDto).numFmt='"Dto. "0"%"'; }
   if(cRem){ hr.getCell(cRem).numFmt='"Remito "0"%"'; }
   hr.eachCell({includeEmpty:true},(cell,col)=>{
@@ -306,7 +318,7 @@ async function vmesExportar(){
     cell.border=allB;
   });
 
-  let prevGrupo=null;
+  let prevGrupo=null, _maxMonto=0;
   rows.forEach(r=>{
     // separador entre marca/rubro: fila negra finita a todo el ancho
     const grupo=(r.marca||'')+'|'+rubro(r);
@@ -322,7 +334,7 @@ async function vmesExportar(){
       : [ r.marca, _vmCod(r), ...r.mes.map(q=>q||null),
           r.mes.reduce((s,q)=>s+q,0)||0, r.stock||0, r.repo||null, '', fdate(r.dfec), r.ding||null,
           r.precio||0, ...(_vmesCostoOculto?[]:[r.fob||0, r.gas2||0, r.costo||0,
-            '', Math.round((r.costo||0)*(String(r.marca||'').toUpperCase().includes('CASIO')?(cotCasio||cotAdu):cotAdu)*100)/100, '',
+            '', null, '',
             (()=>{ const a=_artDe[(r.cod||'').trim()]; return (a&&a.ART_IVA!=null&&a.ART_IVA!=='')?Number(a.ART_IVA):21; })(), null, null, null, '', null, null, '', null, null]) ];
     const row=ws.addRow(vals);
     for(let i=cM0;i<=cMn;i++){ row.getCell(i).numFmt='#,##0'; row.getCell(i).alignment={horizontal:'right'}; }
@@ -342,7 +354,13 @@ async function vmesExportar(){
     if(!filt){ row.getCell(cPrecio).fill=orangeFill; row.getCell(cPrecio).font={bold:true}; }
     // columnas negras separadoras
     negras.forEach(ci=>{ row.getCell(ci).fill=blackFill; });
-    if(cPesos){ const c=row.getCell(cPesos); c.numFmt='#,##0.00'; c.alignment={horizontal:'right'}; c.font={bold:true}; c.fill=YELLOW; }
+    if(cPesos){
+      const c=row.getCell(cPesos), K=row.getCell(cCosto).address;
+      const DOL = String(r.marca||'').toUpperCase().includes('CASIO') ? '$B$1' : ws.getRow(1).getCell(cPesos).address.replace(/([A-Z]+)(\d+)/,'$$$1$$$2');
+      c.value={ formula:`${K}*${DOL}` };
+      c.numFmt='#,##0.00'; c.alignment={horizontal:'right'}; c.font={bold:true}; c.fill=YELLOW;
+      _maxMonto=Math.max(_maxMonto,(r.costo||0)*Math.max(cotCasio||0,cotAdu||0));
+    }
     // RENTABILIDAD (Ricardo, Dic 2026) — todo con FÓRMULAS: los % de los títulos
     // (IIBB+OTROS 10, COMI 5, Dto 24, Remito 24) se cambian en el Excel y se recalcula.
     //  · Sin descuento: neto (lista en $ sin IVA) − IIBB+OTROS − COMI, sobre el costo en $.
@@ -350,10 +368,11 @@ async function vmesExportar(){
     //  · Remito: ver abajo (se factura la mitad).
     if(cRent){
       const a=_artDe[(r.cod||'').trim()], cm=_cotMon(a?a.ART_MONEDA:'P');
-      const abs=c=>ws.getRow(1).getCell(c).address.replace(/([A-Z]+)(\d+)/,'$$$1$$$2');
+      const abs=c=>ws.getRow(HR).getCell(c).address.replace(/([A-Z]+)(\d+)/,'$$$1$$$2');
       const P=row.getCell(cPrecio).address, C=row.getCell(cPesos).address, I=row.getCell(cIva).address;
       const IB=abs(cIibb), CO=abs(cComi), DP=abs(cDto), RP=abs(cRem);
       const LISTA=`(${P}*${cm})`;                                   // precio de lista en pesos (con IVA)
+      _maxMonto=Math.max(_maxMonto,(r.precio||0)*cm);
       const NETO=`(${LISTA}/(1+${I}/100))`;                          // neto gravado
       row.getCell(cIva).alignment={horizontal:'center'};
       const money=(c,f)=>{ const x=row.getCell(c); x.value={formula:f}; x.numFmt='#,##0.00'; x.alignment={horizontal:'right'}; return x; };
@@ -390,18 +409,22 @@ async function vmesExportar(){
     let max=0;
     col.eachCell({includeEmpty:false},(cell,rn)=>{
       let v=cell.value, t='';
-      if(v && typeof v==='object' && v.formula!==undefined){ t = (cell.numFmt||'').includes('%') ? '100,0%' : '000.000,00'; }
+      if(v && typeof v==='object' && v.formula!==undefined){
+        // fórmulas: el ancho sale del monto más grande que puede dar (así no aparece "####")
+        t = (cell.numFmt||'').includes('%') ? '-1000,0%' : _maxMonto.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
+      }
       else if(typeof v==='number'){
         const nf=cell.numFmt||'';
         t = nf.includes('"') ? nf.replace(/"([^"]*)"/g,'$1').replace(/0/g,'').trim()+String(v)
           : v.toLocaleString('es-AR',{minimumFractionDigits:nf.includes('.00')?2:0,maximumFractionDigits:nf.includes('.00')?2:0});
       }
       else t=String(v??'');
-      max=Math.max(max,t.length*(rn===1?1.1:1));
+      if(col.number===cDFec && rn===1) t='';           // el título unido de 2 columnas no cuenta
+      max=Math.max(max,t.length*(rn<=HR?1.1:1));
     });
     col.width=Math.max(3, Math.min(45, Math.ceil(max)+1.5));
   });
-  ws.views=[{state:'frozen', ySplit:1}];
+  ws.views=[{state:'frozen', ySplit:HR}];
 
   try{
     const buf=await wb.xlsx.writeBuffer();
