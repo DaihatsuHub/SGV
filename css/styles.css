@@ -294,7 +294,7 @@ body{font-family:var(--sans);background:var(--bg);color:var(--txt);min-height:10
   .tbl-wrap{border-radius:6px;overflow-x:auto}
   /* Cuenta corriente: columnas proporcionales al ancho, sin anchos fijos */
   #ctacte-body .cc-head,#ctacte-body .cc-row{
-    grid-template-columns:54px minmax(0,1.3fr) 52px 30px minmax(0,1fr) minmax(0,1fr) minmax(0,1.1fr);
+    grid-template-columns:54px minmax(0,1.3fr) minmax(0,.8fr) 52px 30px minmax(0,1fr) minmax(0,1fr) minmax(0,1.1fr);
     gap:3px;padding-left:4px;padding-right:4px;font-size:11px}
   #ctacte-body .cc-comp{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
