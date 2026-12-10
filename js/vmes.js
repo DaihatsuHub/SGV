@@ -367,13 +367,13 @@ async function vmesExportar(){
       money(cDtoImp, `${LISTA}*(1-${DP}/100)`).fill=YELLOW;
       // REMITO (Ricardo, Dic 2026):
       //  IMPORTE = lista − descuento − 12% (IVA 21) ó 6% (IVA 10,5)
-      //  Se factura la MITAD: neto facturado = (IMPORTE/2)/(1+IVA); IVA facturado = neto × IVA
-      //  % = (IMPORTE − IVA facturado − OTROS% del neto facturado − COMI% de (IMPORTE − IVA facturado)) / costo − 1
+      //  Se factura la MITAD: GRAVADO = IMPORTE/2; IVA = GRAVADO × IVA%; OTROS = GRAVADO × OTROS%
+      //  COMI = IMPORTE × COMI%;  % = (IMPORTE − IVA − OTROS − COMI) / costo − 1
       const EXTRA=`IF(${I}=21,12,IF(${I}=10.5,6,0))`;
       const IMPR=`(${LISTA}*(1-${RP}/100)*(1-${EXTRA}/100))`;
-      const NF=`((${IMPR}/2)/(1+${I}/100))`;                          // neto gravado facturado
+      const NF=`(${IMPR}/2)`;                                         // gravado facturado (la mitad)
       const IVF=`(${NF}*${I}/100)`;                                   // IVA facturado
-      pct(cRem, `IF(${C}>0,(${IMPR}-${IVF}-${NF}*${IB}/100-(${IMPR}-${IVF})*${CO}/100)/${C}-1,"")`, NARANJA);
+      pct(cRem, `IF(${C}>0,(${IMPR}-${IVF}-${NF}*${IB}/100-${IMPR}*${CO}/100)/${C}-1,"")`, NARANJA);
       money(cRemImp, IMPR).fill=NARANJA;
       rc.numFmt='0.0%'; rc.font={bold:true}; rc.fill=YELLOW; rc.alignment={horizontal:'center'};
     }
