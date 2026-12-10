@@ -294,7 +294,7 @@ async function vmesExportar(){
 
   // títulos: negrita + centrados + fondo naranja (col negra va negra)
   const hr=ws.addRow(headers);
-  if(cIibb){ hr.getCell(cIibb).numFmt='"IIBB+OTROS "0"%"'; }
+  if(cIibb){ hr.getCell(cIibb).numFmt='"OTROS "0"%"'; }
   if(cComi){ hr.getCell(cComi).numFmt='"COMI "0"%"'; }
   if(cDto){ hr.getCell(cDto).numFmt='"Dto. "0"%"'; }
   if(cRem){ hr.getCell(cRem).numFmt='"Remito "0"%"'; }
@@ -347,9 +347,7 @@ async function vmesExportar(){
     // (IIBB+OTROS 10, COMI 5, Dto 24, Remito 24) se cambian en el Excel y se recalcula.
     //  · Sin descuento: neto (lista en $ sin IVA) − IIBB+OTROS − COMI, sobre el costo en $.
     //  · Dto.: lo mismo con el precio con descuento. IMPORTE = lista en $ − descuento.
-    //  · Remito (se factura la mitad): gravado = precio con dto / (1 + IVA/2);
-    //    IIBB+OTROS a la mitad sobre ese gravado; COMI completa sobre el precio con dto SIN IVA.
-    //    IMPORTE = lo que paga el cliente (lista en $ − descuento).
+    //  · Remito: ver abajo (se factura la mitad).
     if(cRent){
       const a=_artDe[(r.cod||'').trim()], cm=_cotMon(a?a.ART_MONEDA:'P');
       const abs=c=>ws.getRow(1).getCell(c).address.replace(/([A-Z]+)(\d+)/,'$$$1$$$2');
@@ -367,12 +365,16 @@ async function vmesExportar(){
       // Con descuento
       pct(cDto, `IF(${C}>0,(${NETO}*(1-${DP}/100)*(1-${IB}/100-${CO}/100))/${C}-1,"")`, YELLOW);
       money(cDtoImp, `${LISTA}*(1-${DP}/100)`).fill=YELLOW;
-      // Remito: la mitad facturada
-      const PD=`(${LISTA}*(1-${RP}/100))`;                           // precio con descuento (con IVA)
-      const GR=`(${PD}/(1+${I}/200))`;                              // gravado con medio IVA
-      const COMI_R=`(${PD}/(1+${I}/100)*${CO}/100)`;                 // COMI completa sobre el precio sin IVA
-      pct(cRem, `IF(${C}>0,(${GR}*(1-${IB}/200)-${COMI_R})/${C}-1,"")`, NARANJA);
-      money(cRemImp, `${PD}`).fill=NARANJA;
+      // REMITO (Ricardo, Dic 2026):
+      //  IMPORTE = lista − descuento − 12% (IVA 21) ó 6% (IVA 10,5)
+      //  Se factura la MITAD: neto facturado = (IMPORTE/2)/(1+IVA); IVA facturado = neto × IVA
+      //  % = (IMPORTE − IVA facturado − OTROS% del neto facturado − COMI% de (IMPORTE − IVA facturado)) / costo − 1
+      const EXTRA=`IF(${I}=21,12,IF(${I}=10.5,6,0))`;
+      const IMPR=`(${LISTA}*(1-${RP}/100)*(1-${EXTRA}/100))`;
+      const NF=`((${IMPR}/2)/(1+${I}/100))`;                          // neto gravado facturado
+      const IVF=`(${NF}*${I}/100)`;                                   // IVA facturado
+      pct(cRem, `IF(${C}>0,(${IMPR}-${IVF}-${NF}*${IB}/100-(${IMPR}-${IVF})*${CO}/100)/${C}-1,"")`, NARANJA);
+      money(cRemImp, IMPR).fill=NARANJA;
       rc.numFmt='0.0%'; rc.font={bold:true}; rc.fill=YELLOW; rc.alignment={horizontal:'center'};
     }
     // borde simple en toda la fila
