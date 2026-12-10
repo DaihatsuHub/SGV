@@ -271,6 +271,9 @@ function inactHideWarn(){
 }
 function inactReset(e){
   if(!usuarioActual) return;
+  // Si ya pasó la hora (compu suspendida), el primer movimiento NO la renueva: se cierra
+  if(e && _inactLast && Date.now()-_inactLast >= INACT_AVISO_MS + INACT_CUENTA*1000
+     && !(e.target && e.target.closest && e.target.closest('[data-inact="seguir"]'))){ _inactControlReal(); return; }
   const ov=document.getElementById('inact-warn'), visible=ov&&ov.style.display==='flex';
   // Con la pregunta de "sin grabar" en pantalla, sólo la cierran sus botones
   if(visible && ov.querySelector('[data-inact]') && !(e && e.target && e.target.closest && e.target.closest('[data-inact="seguir"]')) && e && e.type!=='click') return;
@@ -281,6 +284,26 @@ function inactReset(e){
   inactStop();
   _inactAviso=setTimeout(inactShowWarn, INACT_AVISO_MS);
 }
+// Con la compu suspendida o la pestaña en segundo plano los temporizadores se frenan
+// y la sesión quedaba abierta toda la noche. Se controla con la HORA REAL: al volver
+// a la pestaña (o cada 30 s) si pasó la hora sin actividad, se cierra (Dic 2026).
+function _inactControlReal(){
+  if(!usuarioActual || !_inactLast) return;
+  const quieto = Date.now() - _inactLast;
+  if(quieto < INACT_AVISO_MS + INACT_CUENTA*1000) return;
+  const ov=document.getElementById('inact-warn');
+  if(ov && ov.style.display==='flex' && ov.querySelector('[data-inact]')) return;   // ya está preguntando
+  clearTimeout(_inactAviso); clearInterval(_inactCuenta);
+  const p=_inactPendiente();
+  if(!p){ inactStop(); if(typeof cerrarSistema==='function') cerrarSistema(); return; }
+  _inactCartel(`<div style="font-size:17px;font-weight:700;margin-bottom:8px">No se cerró la sesión</div>
+    <div style="font-size:14px;margin-bottom:16px">Tenés ${p} sin grabar. ¿Qué hacemos?</div>
+    <div style="display:flex;gap:10px;justify-content:center"><button class="btn pri" data-inact="seguir" onclick="inactReset()">Sigo trabajando</button>
+    <button class="btn" data-inact="cerrar" onclick="cerrarSistema()">Cerrar sin grabar</button></div>`);
+}
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) _inactControlReal(); });
+window.addEventListener('focus', _inactControlReal);
+setInterval(_inactControlReal, 30000);
 
 // ── ABM USUARIOS ──────────────────────────────────────────
 function getUsuaRows() {
