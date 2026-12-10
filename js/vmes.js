@@ -381,6 +381,26 @@ async function vmesExportar(){
     for(let i=1;i<=totalCols;i++) row.getCell(i).border=allB;
   });
 
+  // ANCHO MÍNIMO (Ricardo, Dic 2026): cada columna con el ancho justo de su contenido;
+  // las negras quedan finitas
+  const _negras=new Set(typeof negras!=='undefined'?negras:[]);
+  ws.columns.forEach((col,i)=>{
+    const ci=i+1;
+    if(_negras.has(ci)){ col.width=1.5; return; }
+    let max=0;
+    col.eachCell({includeEmpty:false},(cell,rn)=>{
+      let v=cell.value, t='';
+      if(v && typeof v==='object' && v.formula!==undefined){ t = (cell.numFmt||'').includes('%') ? '100,0%' : '000.000,00'; }
+      else if(typeof v==='number'){
+        const nf=cell.numFmt||'';
+        t = nf.includes('"') ? nf.replace(/"([^"]*)"/g,'$1').replace(/0/g,'').trim()+String(v)
+          : v.toLocaleString('es-AR',{minimumFractionDigits:nf.includes('.00')?2:0,maximumFractionDigits:nf.includes('.00')?2:0});
+      }
+      else t=String(v??'');
+      max=Math.max(max,t.length*(rn===1?1.1:1));
+    });
+    col.width=Math.max(3, Math.min(45, Math.ceil(max)+1.5));
+  });
   ws.views=[{state:'frozen', ySplit:1}];
 
   try{
