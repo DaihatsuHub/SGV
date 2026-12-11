@@ -44,6 +44,7 @@ function _tCtaOpts(val){
 
 function renderTransferencias(){
   _tStyle();
+  { const bm=document.getElementById('btn-trf-mail'); if(bm) bm.style.display=_tPuede('alta')?'':'none'; }
   const dl=document.getElementById('trf-cli-list');
   if(dl && !dl.childElementCount) dl.innerHTML=(CLIS||[]).map(c=>`<option value="${_tEsc(String(c.CLI_CODIGO||'').trim())} — ${_tEsc(c.CLI_RAZON||'')}">`).join('');
   const df=document.getElementById('trf-f-cli-list');
