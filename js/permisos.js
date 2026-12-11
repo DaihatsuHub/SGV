@@ -196,7 +196,7 @@ const MENU_DEF = [
     { id:'ddi-cart',    mod:'cart',    label:'💼 Cartera de Valores' },
     { id:'ddi-trf',     mod:'trf',     label:'🏦 Transferencias de Clientes' },
     { id:'ddi-sdcob',   mod:'sdcob',   label:'📗 Subdiario de Cobranzas' },
-    { id:'ddi-borrcob', mod:'borrcob', label:'📄 Borradores Cobrados' },
+    { id:'ddi-borrcob', mod:'borrcob', label:'📄 Facturas de Terceros p/Recibos' },
     { id:'ddi-listcob', mod:'listcob', label:'📋 Listado de Cobranzas' },
     { id:'ddi-cobcc',   mod:'cobcc',   label:'🏢 Cobranzas por Centro de Costos' },
     { id:'ddi-antig',   mod:'antig',   label:'⏳ Antigüedad de Saldos' },

@@ -80,7 +80,7 @@ function bcPrint(){
   const filas=F.map(f=>{ tot+=Number(f.facPend)||0; return `<tr><td>${_bcFecha(f.fecha)}</td><td>${_bcEsc(f.recibo)}</td><td>${_bcEsc(f.cliente+' '+f.razon)}</td><td>${_bcEsc(f.borrador)}</td>
     <td class="r">${_bcMon(f.moneda)} ${_bcFmt(f.cobrado)}</td><td class="r">${f.borrSaldo?_bcFmt(f.borrSaldo):'pagado'}</td><td>${_bcEsc(f.factura)}</td><td>${_bcEsc(f.tercero+' '+f.terceroRazon)}</td>
     <td class="r">${_bcFmt(f.facTotal)}</td><td class="r"><b>${Number(f.facPend)>0.005?_bcFmt(f.facPend):'hecho'}</b></td></tr>`; }).join('');
-  sgvPrint({ titulo:'Borradores Cobrados — recibos oficiales a terceros', subtitulo:_bcSub(),
+  sgvPrint({ titulo:'Facturas de Terceros p/Recibos', subtitulo:_bcSub(),
     cuerpo:`<table><thead><tr><th>Fecha</th><th>Recibo</th><th>Cliente real</th><th>Borrador</th><th class="r">Cobrado</th><th class="r">Saldo borrador</th><th>Factura</th><th>Tercero</th><th class="r">Total contable</th><th class="r">Falta recibo oficial</th></tr></thead>
       <tbody>${filas}<tr class="fin"><td colspan="9"><b>Total falta recibo oficial</b></td><td class="r"><b>${_bcFmt(tot)}</b></td></tr></tbody></table>` });
 }
@@ -90,9 +90,9 @@ async function bcExcel(){
   const F=_bcData.filas||[]; if(!F.length){ toast('No hay nada para exportar','err'); return; }
   if(!window.ExcelJS){ await new Promise((res,rej)=>{ const s=document.createElement('script');
     s.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'; s.onload=res; s.onerror=()=>rej(new Error('No se pudo cargar ExcelJS')); document.head.appendChild(s); }); }
-  const wb=new ExcelJS.Workbook(), ws=wb.addWorksheet('Borradores cobrados');
+  const wb=new ExcelJS.Workbook(), ws=wb.addWorksheet('Facturas de Terceros');
   ws.columns=[12,14,36,14,10,14,14,14,36,16,18].map(w=>({width:w}));
-  const t=ws.addRow(['Borradores Cobrados — recibos oficiales a terceros']); t.font={bold:true,size:13};
+  const t=ws.addRow(['Facturas de Terceros p/Recibos']); t.font={bold:true,size:13};
   ws.addRow([_bcSub()]).font={italic:true,color:{argb:'FF666666'}}; ws.addRow([]);
   const hr=ws.addRow(['Fecha','Recibo','Cliente real','Borrador','Moneda','Cobrado','Saldo borrador','Factura','Tercero','Total contable','Falta recibo oficial']);
   hr.eachCell(c=>{ c.font={bold:true}; c.border={bottom:{style:'thin'}}; });
@@ -106,7 +106,7 @@ async function bcExcel(){
   const rt=ws.addRow(['','','Total falta recibo oficial','','','','','','','',tot]); rt.font={bold:true}; rt.getCell(11).numFmt='#,##0.00';
   const buf=await wb.xlsx.writeBuffer(), a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
-  a.download='Borradores_cobrados_'+new Date().toISOString().substring(0,10)+'.xlsx'; a.click(); URL.revokeObjectURL(a.href);
+  a.download='Facturas_Terceros_Recibos_'+new Date().toISOString().substring(0,10)+'.xlsx'; a.click(); URL.revokeObjectURL(a.href);
 }
 
 // Auto-refresco: si entra un recibo o una factura, se vuelve a consultar
