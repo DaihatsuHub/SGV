@@ -6,6 +6,15 @@
       repetidas.
    3. Se revisa / corrige y se confirma: cada una se graba con /transferencias/guardar.
    =========================================================================== */
+let _tmAdj=[];
+// Qué adjuntos se leyeron y cuáles no (para saber por qué falta alguno)
+function _tmAdjHtml(){
+  if(!_tmAdj.length) return '<div style="font-size:11.5px;color:var(--t3);margin-bottom:8px">📎 Los mails elegidos no tenían adjuntos.</div>';
+  const ok=_tmAdj.filter(a=>a.usado), no=_tmAdj.filter(a=>!a.usado);
+  return `<div style="font-size:11.5px;color:var(--t2);margin-bottom:8px">📎 Se leyeron ${ok.length} adjunto(s)`
+    +(ok.length?': '+ok.map(a=>_tmEsc(a.nombre)).join(', '):'')
+    +(no.length?`<br><span style="color:#b45309">No se leyeron: ${no.map(a=>_tmEsc(a.nombre)+' ('+_tmEsc(a.motivo||'')+')').join(', ')}</span>`:'')+'</div>';
+}
 let _tmMails=[], _tmFilas=[], _tmDestino='trf';   // 'recibo' = van a las transferencias del recibo en curso
 function _tmEsc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function _tmFecha(f){ const d=f?new Date(f):null; return d&&!isNaN(d)?d.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'2-digit'})+' '+d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'}):''; }
@@ -83,6 +92,7 @@ async function _tmLeer(){
     const r=await apiPost('/mail/transferencias',{ empresa:emp, uids });
     if(!r.ok) throw new Error(r.error||'Error');
     _tmFilas=(r.filas||[]).map(f=>({...f,_on:!f.repetida}));
+    _tmAdj=r.adjuntos||[];
     _tmPaso2();
   }catch(e){
     c.innerHTML='<div class="empty" style="margin-top:40px;color:var(--red)">⚠️ '+_tmEsc(e.message)+'</div>';
@@ -95,11 +105,11 @@ async function _tmLeer(){
 function _tmPaso2(){
   const c=document.getElementById('tm-cuerpo'), p=document.getElementById('tm-pie');
   if(!_tmFilas.length){
-    c.innerHTML='<div class="empty" style="margin-top:40px">No se encontraron transferencias en esos mails</div>';
+    c.innerHTML=_tmAdjHtml()+'<div class="empty" style="margin-top:40px">No se encontraron transferencias en esos mails</div>';
     p.innerHTML='<div style="flex:1"></div><button class="btn" onclick="_tmPaso1()">← Volver</button>'; return;
   }
   const G='display:grid;grid-template-columns:50px 140px 150px minmax(200px,1fr);gap:8px;align-items:center;padding:5px 8px';
-  c.innerHTML=`<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;font-size:12.5px">
+  c.innerHTML=_tmAdjHtml()+`<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;font-size:12.5px">
       ${_tmDestino==='trf'?`<span>Cuenta bancaria:</span>
       <select class="fsel" id="tm-cta" style="min-width:280px">${typeof _tCtaOpts==='function'?_tCtaOpts(''):''}</select>`:''}
       <span style="color:var(--t3)">La llave elige cuáles se ${_tmDestino==='recibo'?'agregan al recibo':'cargan'}. Las que parecen repetidas vienen apagadas.</span>
