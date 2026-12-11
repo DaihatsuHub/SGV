@@ -80,7 +80,8 @@ function _tmPintarMails(){
 }
 function _tmSelN(){ const n=_tmMails.filter(m=>m._sel).length; const e=document.getElementById('tm-sel-n'); if(e) e.textContent=n?n+' mail(s) elegido(s) (máx. 20)':''; }
 
-// Se lee DE A UN MAIL por vez, así se ve el avance: "Mail 2 de 5 · 3 transferencias"
+// Se lee DE A UN ADJUNTO por vez (el texto del mail cuenta como una parte), así
+// se ve el avance: "Adjunto 3 de 12 · 2 transferencias" (Ricardo, Dic 2026)
 async function _tmLeer(){
   const uids=_tmMails.filter(m=>m._sel).map(m=>m.uid);
   if(!uids.length){ toast('Elegí al menos un mail','err'); return; }
@@ -89,29 +90,47 @@ async function _tmLeer(){
   const c=document.getElementById('tm-cuerpo');
   document.getElementById('tm-pie').innerHTML='';
   _tmFilas=[]; _tmAdj=[]; const notas=[], errores=[];
-  const pinta=(k)=>{
-    const pct=Math.round(k/uids.length*100);
-    c.innerHTML=`<div style="max-width:520px;margin:50px auto;text-align:center">
-      <div style="font-size:15px;font-weight:700;margin-bottom:6px">🤖 Leyendo los mails y sus comprobantes</div>
-      <div style="font-size:13px;color:var(--t2);margin-bottom:12px">Mail <b>${Math.min(k+1,uids.length)}</b> de <b>${uids.length}</b> · <b>${_tmFilas.length}</b> transferencia(s) encontrada(s)</div>
+  c.innerHTML='<div class="empty" style="margin-top:50px">📎 Abriendo los mails…</div>';
+  // 1. Qué partes tiene cada mail
+  let tareas=[];
+  try{
+    const r=await apiPost('/mail/piezas',{ empresa:emp, uids });
+    if(!r.ok) throw new Error(r.error||'Error');
+    for(const m of (r.mails||[])){
+      if(m.error){ errores.push((m.asunto||'mail '+m.uid)+': '+m.error); continue; }
+      (m.adjuntos||[]).forEach(a=>_tmAdj.push(a));
+      m.piezas.forEach((nom,k)=>tareas.push({ uid:m.uid, pieza:k, nombre:nom }));
+    }
+  }catch(e){
+    c.innerHTML='<div class="empty" style="margin-top:40px;color:var(--red)">⚠️ '+_tmEsc(e.message)+'</div>';
+    document.getElementById('tm-pie').innerHTML='<div style="flex:1"></div><button class="btn" onclick="_tmPaso1()">← Volver</button>'; return;
+  }
+  const N=tareas.length;
+  const pinta=(k,nom)=>{
+    const pct=N?Math.round(k/N*100):100;
+    c.innerHTML=`<div style="max-width:560px;margin:50px auto;text-align:center">
+      <div style="font-size:15px;font-weight:700;margin-bottom:6px">🤖 Leyendo los comprobantes</div>
+      <div style="font-size:13px;color:var(--t2);margin-bottom:4px">Adjunto <b>${Math.min(k+1,N)}</b> de <b>${N}</b> · <b>${_tmFilas.length}</b> transferencia(s) encontrada(s)</div>
+      <div style="font-size:11.5px;color:var(--t3);margin-bottom:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${_tmEsc(nom||'')}</div>
       <div style="height:12px;background:var(--s2);border-radius:6px;overflow:hidden;border:1px solid var(--b1)">
         <div style="height:100%;width:${pct}%;background:var(--acc,#1a56db);transition:width .3s"></div></div>
       <div style="font-size:11.5px;color:var(--t3);margin-top:6px">${pct}%</div></div>`;
   };
-  for(let k=0;k<uids.length;k++){
-    pinta(k);
+  // 2. Cada parte por separado
+  for(let k=0;k<N;k++){
+    const t=tareas[k]; pinta(k,t.nombre);
     try{
-      const r=await apiPost('/mail/transferencias',{ empresa:emp, uids:[uids[k]] });
+      const r=await apiPost('/mail/transferencias',{ empresa:emp, uid:t.uid, pieza:t.pieza });
       if(!r.ok) throw new Error(r.error||'Error');
-      _tmFilas.push(...(r.filas||[]).map(f=>({...f,_on:!f.repetida})));
-      _tmAdj.push(...(r.adjuntos||[]));
-      if(r.notas && !(r.filas||[]).length) notas.push(r.notas);
-    }catch(e){
-      const m=_tmMails.find(x=>x.uid===uids[k]);
-      errores.push((m?m.asunto||m.de:'mail '+uids[k])+': '+e.message);
-    }
+      for(const f of (r.filas||[])){
+        // La misma transferencia en el texto y en el adjunto del mismo mail: una sola
+        if(_tmFilas.some(x=>x.uid===f.uid && x.fecha===f.fecha && Math.abs((x.importe||0)-(f.importe||0))<0.01)) continue;
+        _tmFilas.push({...f,_on:!f.repetida});
+      }
+    }catch(e){ errores.push(t.nombre+': '+e.message); }
   }
-  pinta(uids.length);
+  pinta(N,'');
+  if(!_tmFilas.length && !errores.length && N) notas.push('Ningún comprobante mostraba una transferencia legible.');
   _tmNotas=[...notas, ...errores.map(e=>'⚠ '+e)].join(' · ');
   _tmPaso2();
 }
