@@ -80,24 +80,40 @@ function _tmPintarMails(){
 }
 function _tmSelN(){ const n=_tmMails.filter(m=>m._sel).length; const e=document.getElementById('tm-sel-n'); if(e) e.textContent=n?n+' mail(s) elegido(s) (máx. 20)':''; }
 
+// Se lee DE A UN MAIL por vez, así se ve el avance: "Mail 2 de 5 · 3 transferencias"
 async function _tmLeer(){
   const uids=_tmMails.filter(m=>m._sel).map(m=>m.uid);
   if(!uids.length){ toast('Elegí al menos un mail','err'); return; }
   if(uids.length>20){ toast('Máximo 20 mails por vez','err'); return; }
   const emp=document.getElementById('tm-emp').value;
   const c=document.getElementById('tm-cuerpo');
-  c.innerHTML='<div class="empty" style="margin-top:40px">🤖 Leyendo los mails y sus comprobantes… (puede tardar un poco)</div>';
   document.getElementById('tm-pie').innerHTML='';
-  try{
-    const r=await apiPost('/mail/transferencias',{ empresa:emp, uids });
-    if(!r.ok) throw new Error(r.error||'Error');
-    _tmFilas=(r.filas||[]).map(f=>({...f,_on:!f.repetida}));
-    _tmAdj=r.adjuntos||[]; _tmNotas=r.notas||'';
-    _tmPaso2();
-  }catch(e){
-    c.innerHTML='<div class="empty" style="margin-top:40px;color:var(--red)">⚠️ '+_tmEsc(e.message)+'</div>';
-    document.getElementById('tm-pie').innerHTML='<div style="flex:1"></div><button class="btn" onclick="_tmPaso1()">← Volver</button>';
+  _tmFilas=[]; _tmAdj=[]; const notas=[], errores=[];
+  const pinta=(k)=>{
+    const pct=Math.round(k/uids.length*100);
+    c.innerHTML=`<div style="max-width:520px;margin:50px auto;text-align:center">
+      <div style="font-size:15px;font-weight:700;margin-bottom:6px">🤖 Leyendo los mails y sus comprobantes</div>
+      <div style="font-size:13px;color:var(--t2);margin-bottom:12px">Mail <b>${Math.min(k+1,uids.length)}</b> de <b>${uids.length}</b> · <b>${_tmFilas.length}</b> transferencia(s) encontrada(s)</div>
+      <div style="height:12px;background:var(--s2);border-radius:6px;overflow:hidden;border:1px solid var(--b1)">
+        <div style="height:100%;width:${pct}%;background:var(--acc,#1a56db);transition:width .3s"></div></div>
+      <div style="font-size:11.5px;color:var(--t3);margin-top:6px">${pct}%</div></div>`;
+  };
+  for(let k=0;k<uids.length;k++){
+    pinta(k);
+    try{
+      const r=await apiPost('/mail/transferencias',{ empresa:emp, uids:[uids[k]] });
+      if(!r.ok) throw new Error(r.error||'Error');
+      _tmFilas.push(...(r.filas||[]).map(f=>({...f,_on:!f.repetida})));
+      _tmAdj.push(...(r.adjuntos||[]));
+      if(r.notas && !(r.filas||[]).length) notas.push(r.notas);
+    }catch(e){
+      const m=_tmMails.find(x=>x.uid===uids[k]);
+      errores.push((m?m.asunto||m.de:'mail '+uids[k])+': '+e.message);
+    }
   }
+  pinta(uids.length);
+  _tmNotas=[...notas, ...errores.map(e=>'⚠ '+e)].join(' · ');
+  _tmPaso2();
 }
 
 // ── Paso 2: revisar y confirmar ──
@@ -110,7 +126,7 @@ function _tmPaso2(){
     p.innerHTML='<div style="flex:1"></div><button class="btn" onclick="_tmPaso1()">← Volver</button>'; return;
   }
   const G='display:grid;grid-template-columns:50px 140px 150px minmax(200px,1fr);gap:8px;align-items:center;padding:5px 8px';
-  c.innerHTML=_tmAdjHtml()+`<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;font-size:12.5px">
+  c.innerHTML=_tmAdjHtml()+(_tmNotas?`<div style="font-size:11.5px;color:#b45309;margin-bottom:8px">${_tmEsc(_tmNotas)}</div>`:'')+`<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;font-size:12.5px">
       ${_tmDestino==='trf'?`<span>Cuenta bancaria:</span>
       <select class="fsel" id="tm-cta" style="min-width:280px">${typeof _tCtaOpts==='function'?_tCtaOpts(''):''}</select>`:''}
       <span style="color:var(--t3)">La llave elige cuáles se ${_tmDestino==='recibo'?'agregan al recibo':'cargan'}. Las que parecen repetidas vienen apagadas.</span>
