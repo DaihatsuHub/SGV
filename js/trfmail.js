@@ -136,7 +136,7 @@ function _tmPaso2(){
       <span>Cargar</span><span>Fecha</span><span style="text-align:right">Importe</span><span>Mail</span></div>
     ${_tmFilas.map((f,i)=>`<div style="${G};font-size:12.5px;border-bottom:1px solid var(--b1);${f.repetida?'background:rgba(245,158,11,.10)':''}">
       <label class="tm-sw"><input type="checkbox" ${f._on?'checked':''} onchange="_tmFilas[${i}]._on=this.checked;_tmCuenta()"><span></span></label>
-      <input class="finp" type="date" value="${_tmEsc(f.fecha)}" onchange="_tmFilas[${i}].fecha=this.value" style="padding:3px 5px">
+      <input class="finp" type="date" value="${_tmEsc(f.fecha)}" onchange="_tmFilas[${i}].fecha=this.value;this.style.outline=this.value?'':'2px solid #c0392b'" style="padding:3px 5px;${f.fecha?'':'outline:2px solid #c0392b'}" title="${f.fecha?'Fecha del comprobante':'El comprobante no muestra la fecha: completala'}">
       <input class="finp" value="${_tmEsc(String(f.importe).replace('.',','))}" onchange="_tmFilas[${i}].importe=_tmNum(this.value);_tmCuenta()" style="text-align:right;padding:3px 5px;font-weight:700">
       <span style="color:var(--t2);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${_tmEsc(f.de+' · '+f.mail)}">${_tmEsc(f.de)}${f.repetida?' · <b style="color:#b45309">⚠ ya estaría cargada</b>':''}</span>
     </div>`).join('')}
