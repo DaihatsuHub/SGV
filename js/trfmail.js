@@ -6,8 +6,14 @@
       repetidas.
    3. Se revisa / corrige y se confirma: cada una se graba con /transferencias/guardar.
    =========================================================================== */
-let _tmAdj=[], _tmNotas='';
+let _tmAdj=[], _tmNotas='', _tmSinTrf=[];
 // Qué adjuntos se leyeron y cuáles no (para saber por qué falta alguno)
+// Adjuntos de los que la IA no sacó ninguna transferencia, con su explicación
+function _tmSinHtml(){
+  if(!_tmSinTrf.length) return '';
+  return `<details style="font-size:11.5px;color:var(--t2);margin-bottom:8px"><summary style="cursor:pointer;color:#b45309">${_tmSinTrf.length} adjunto(s) sin transferencia — ver por qué</summary>
+    <div style="padding:4px 0 0 14px">${_tmSinTrf.map(x=>`• <b>${_tmEsc(x.nombre)}</b>${x.nota?': '+_tmEsc(x.nota):''}`).join('<br>')}</div></details>`;
+}
 function _tmAdjHtml(){
   // Sólo se avisa si algún adjunto NO se pudo leer (Ricardo, Dic 2026)
   const no=_tmAdj.filter(a=>!a.usado && !a.ignorar);   // planillas / no comprobantes: se ignoran sin avisar
@@ -87,7 +93,7 @@ async function _tmLeer(){
   const emp=document.getElementById('tm-emp').value;
   const c=document.getElementById('tm-cuerpo');
   document.getElementById('tm-pie').innerHTML='';
-  _tmFilas=[]; _tmAdj=[]; const notas=[], errores=[];
+  _tmFilas=[]; _tmAdj=[]; _tmSinTrf=[]; const notas=[], errores=[];
   c.innerHTML='<div class="empty" style="margin-top:50px">📎 Abriendo los mails…</div>';
   // 1. Qué partes tiene cada mail
   let tareas=[];
@@ -122,6 +128,7 @@ async function _tmLeer(){
       try{
         const r=await apiPost('/mail/transferencias',{ empresa:emp, uid:t.uid, pieza:t.pieza });
         if(!r.ok) throw new Error(r.error||'Error');
+        if(!(r.filas||[]).length) _tmSinTrf.push({ nombre:t.nombre, nota:r.notas||'' });
         for(const f of (r.filas||[])){
           // La misma transferencia en el texto y en el adjunto del mismo mail: una sola
           if(_tmFilas.some(x=>x.uid===f.uid && x.fecha===f.fecha && Math.abs((x.importe||0)-(f.importe||0))<0.01)) continue;
@@ -145,12 +152,12 @@ async function _tmLeer(){
 function _tmPaso2(){
   const c=document.getElementById('tm-cuerpo'), p=document.getElementById('tm-pie');
   if(!_tmFilas.length){
-    c.innerHTML=_tmAdjHtml()+'<div class="empty" style="margin-top:40px">No se encontraron transferencias en esos mails'
+    c.innerHTML=_tmAdjHtml()+_tmSinHtml()+'<div class="empty" style="margin-top:40px">No se encontraron transferencias en esos mails'
       +(_tmNotas?'<div style="margin-top:10px;font-size:12px;color:var(--t2)">La IA dice: '+_tmEsc(_tmNotas)+'</div>':'')+'</div>';
     p.innerHTML='<div style="flex:1"></div><button class="btn" onclick="_tmPaso1()">← Volver</button>'; return;
   }
   const G='display:grid;grid-template-columns:50px 140px 150px minmax(200px,1fr);gap:8px;align-items:center;padding:5px 8px';
-  c.innerHTML=_tmAdjHtml()+(_tmNotas?`<div style="font-size:11.5px;color:#b45309;margin-bottom:8px">${_tmEsc(_tmNotas)}</div>`:'')+`<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;font-size:12.5px">
+  c.innerHTML=_tmAdjHtml()+_tmSinHtml()+(_tmNotas?`<div style="font-size:11.5px;color:#b45309;margin-bottom:8px">${_tmEsc(_tmNotas)}</div>`:'')+`<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;font-size:12.5px">
       ${_tmDestino==='trf'?`<span>Cuenta bancaria:</span>
       <select class="fsel" id="tm-cta" style="min-width:280px">${typeof _tCtaOpts==='function'?_tCtaOpts(''):''}</select>`:''}
       <span style="color:var(--t3)">La llave elige cuáles se ${_tmDestino==='recibo'?'agregan al recibo':'cargan'}. Las que parecen repetidas vienen apagadas.</span>
