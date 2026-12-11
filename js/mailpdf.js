@@ -91,13 +91,18 @@ async function _mpPdf(win, el){
   }
   const d=win.document, ocultos=[...d.querySelectorAll('.no-print,.noprint')];
   ocultos.forEach(e=>{ e.dataset.mpDisp=e.style.display; e.style.display='none'; });
+  // La factura tiene ancho fijo de hoja + márgenes: como al imprimir, se deja
+  // que ocupe el ancho útil, si no el PDF sale cortado (Ricardo, Dic 2026)
+  const st=d.createElement('style'); st.id='mp-pdf-css';
+  st.textContent='body{margin:0!important}.page{width:auto!important;min-height:0!important;padding:0!important;margin:0!important}';
+  d.head.appendChild(st);
   try{
-    const opt=win.JSON.parse(JSON.stringify({ margin:[6,6,6,6], image:{type:'jpeg',quality:0.95},
+    const opt=win.JSON.parse(JSON.stringify({ margin:[10,10,10,10], image:{type:'jpeg',quality:0.95},
       html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff'},
       jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}, pagebreak:{mode:['css','legacy']} }));
     const uri=await win.html2pdf().set(opt).from(el||d.body).outputPdf('datauristring');
     return String(uri).split(',')[1];
-  } finally { ocultos.forEach(e=>{ e.style.display=e.dataset.mpDisp||''; }); }
+  } finally { st.remove(); ocultos.forEach(e=>{ e.style.display=e.dataset.mpDisp||''; }); }
 }
 
 // PDF de un HTML completo (listados): se arma en un iframe invisible
