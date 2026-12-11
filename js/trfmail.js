@@ -10,7 +10,7 @@ let _tmAdj=[], _tmNotas='';
 // Qué adjuntos se leyeron y cuáles no (para saber por qué falta alguno)
 function _tmAdjHtml(){
   // Sólo se avisa si algún adjunto NO se pudo leer (Ricardo, Dic 2026)
-  const no=_tmAdj.filter(a=>!a.usado);
+  const no=_tmAdj.filter(a=>!a.usado && !a.ignorar);   // planillas / no comprobantes: se ignoran sin avisar
   return no.length?`<div style="font-size:11.5px;color:#b45309;margin-bottom:8px">📎 No se leyeron: ${no.map(a=>_tmEsc(a.nombre)+' ('+_tmEsc(a.motivo||'')+')').join(', ')}</div>`:'';
 }
 let _tmMails=[], _tmFilas=[], _tmDestino='trf';   // 'recibo' = van a las transferencias del recibo en curso
