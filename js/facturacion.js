@@ -1205,12 +1205,11 @@ async function facImprimir(modo) {
   if(!f){toast('Factura no encontrada','err');return;}
   // Un comprobante NO CONTABLE no es fiscal: nunca se imprime como factura,
   // sale siempre como borrador (aunque se llame a esta función con 'afip').
-  if(modo==='afip'){
-    const _ct=CTIPS.find(c=>c.prefijo===facGetPrefijo(f.fac_nro));
-    if(_ct && !_ct.contable){
-      toast('Este comprobante no es contable: se imprime como borrador','err');
-      modo='real';
-    }
+  // NO CONTABLE → se imprime directamente como BORRADOR (Ricardo, Dic 2026)
+  {
+    const _pf=facGetPrefijo(f.fac_nro), _tc=facGetTipo(f.fac_nro);
+    const _ct=CTIPS.find(c=>c.prefijo===_pf&&c.tipo===_tc)||CTIPS.find(c=>c.prefijo===_pf);
+    if(_ct && !_ct.contable){ return facImprimirBorrador(); }
   }
   const cli = facFindCli(f.fac_cli);
   const emp = f.fac_empresa || (f.fac_nro||'').substring(0,1);
