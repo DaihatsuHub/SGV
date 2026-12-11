@@ -87,33 +87,29 @@ async function _tmLeer(){
 }
 
 // ── Paso 2: revisar y confirmar ──
+// Por ahora sólo FECHA e IMPORTE (Ricardo, Dic 2026); la cuenta, una para todas.
 function _tmPaso2(){
   const c=document.getElementById('tm-cuerpo'), p=document.getElementById('tm-pie');
   if(!_tmFilas.length){
     c.innerHTML='<div class="empty" style="margin-top:40px">No se encontraron transferencias en esos mails</div>';
     p.innerHTML='<div style="flex:1"></div><button class="btn" onclick="_tmPaso1()">← Volver</button>'; return;
   }
-  const dl=(CLIS||[]).map(x=>`<option value="${_tmEsc(String(x.CLI_CODIGO||'').trim())} — ${_tmEsc(x.CLI_RAZON||'')}">`).join('');
-  const G='display:grid;grid-template-columns:44px 128px 120px minmax(150px,1fr) minmax(200px,1.3fr) minmax(170px,1fr) 110px 110px;gap:6px;align-items:center;padding:5px 8px';
-  c.innerHTML=`<datalist id="tm-cli-dl">${dl}</datalist>
-    <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;font-size:12px">
-      <span style="color:var(--t2)">Cuenta para las que no la tienen:</span>
-      <select class="fsel" id="tm-cta-def" onchange="_tmCtaDef(this.value)">${typeof _tCtaOpts==='function'?_tCtaOpts(''):''}</select>
-      <span style="color:var(--t3)">· La llave elige cuáles se cargan. Las repetidas vienen apagadas.</span>
+  const G='display:grid;grid-template-columns:50px 140px 150px minmax(200px,1fr);gap:8px;align-items:center;padding:5px 8px';
+  c.innerHTML=`<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;font-size:12.5px">
+      <span>Cuenta bancaria:</span>
+      <select class="fsel" id="tm-cta" style="min-width:280px">${typeof _tCtaOpts==='function'?_tCtaOpts(''):''}</select>
+      <span style="color:var(--t3)">· La llave elige cuáles se cargan. Las que parecen repetidas vienen apagadas.</span>
     </div>
+    <div style="max-width:720px">
     <div style="${G};font-size:11px;color:var(--t2);background:var(--s2);border-bottom:1px solid var(--b1)">
-      <span>Cargar</span><span>Fecha</span><span style="text-align:right">Importe</span><span>Depositante</span><span>Cliente</span><span>Cuenta</span><span>Banco origen</span><span>Operación</span></div>
-    ${_tmFilas.map((f,i)=>`<div style="${G};font-size:12px;border-bottom:1px solid var(--b1);${f.repetida?'background:rgba(245,158,11,.10)':''}" title="${_tmEsc('Mail: '+f.de+' · '+f.mail)}">
+      <span>Cargar</span><span>Fecha</span><span style="text-align:right">Importe</span><span>Mail</span></div>
+    ${_tmFilas.map((f,i)=>`<div style="${G};font-size:12.5px;border-bottom:1px solid var(--b1);${f.repetida?'background:rgba(245,158,11,.10)':''}">
       <label class="tm-sw"><input type="checkbox" ${f._on?'checked':''} onchange="_tmFilas[${i}]._on=this.checked;_tmCuenta()"><span></span></label>
       <input class="finp" type="date" value="${_tmEsc(f.fecha)}" onchange="_tmFilas[${i}].fecha=this.value" style="padding:3px 5px">
-      <input class="finp" value="${_tmEsc(String(f.importe).replace('.',','))}" onchange="_tmFilas[${i}].importe=_tmNum(this.value);_tmCuenta()" style="text-align:right;padding:3px 5px">
-      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${_tmEsc(f.depositante+(f.cuit?' · CUIT '+f.cuit:''))}">${_tmEsc(f.depositante)}${f.cuit?`<br><span style="color:var(--t3);font-size:10.5px">CUIT ${_tmEsc(f.cuit)}</span>`:''}${f.repetida?'<br><b style="color:#b45309;font-size:10.5px">⚠ ya estaría cargada</b>':''}</span>
-      <div><input class="finp" list="tm-cli-dl" value="${f.cliente?_tmEsc(f.cliente+' — '+f.cliRazon):''}" placeholder="(sin definir)" onchange="_tmCli(${i},this)" style="width:100%;padding:3px 5px">
-        ${f.clienteComo?`<span style="color:var(--t3);font-size:10.5px">por ${_tmEsc(f.clienteComo)}</span>`:''}</div>
-      <select class="fsel tm-cta" data-i="${i}" onchange="_tmFilas[${i}].cuenta=this.value" style="padding:3px 5px;width:100%">${typeof _tCtaOpts==='function'?_tCtaOpts(f.cuenta):''}</select>
-      <input class="finp" value="${_tmEsc(f.bancoOrigen)}" onchange="_tmFilas[${i}].bancoOrigen=this.value" style="padding:3px 5px">
-      <input class="finp" value="${_tmEsc(f.operacion)}" onchange="_tmFilas[${i}].operacion=this.value" style="padding:3px 5px">
+      <input class="finp" value="${_tmEsc(String(f.importe).replace('.',','))}" onchange="_tmFilas[${i}].importe=_tmNum(this.value);_tmCuenta()" style="text-align:right;padding:3px 5px;font-weight:700">
+      <span style="color:var(--t2);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${_tmEsc(f.de+' · '+f.mail)}">${_tmEsc(f.de)}${f.repetida?' · <b style="color:#b45309">⚠ ya estaría cargada</b>':''}</span>
     </div>`).join('')}
+    </div>
     <style>.tm-sw{position:relative;display:inline-block;width:36px;height:20px;cursor:pointer}.tm-sw input{opacity:0;width:0;height:0}
       .tm-sw span{position:absolute;inset:0;background:#bbb;border-radius:20px;transition:.15s}
       .tm-sw span:before{content:"";position:absolute;width:16px;height:16px;left:2px;top:2px;background:#fff;border-radius:50%;transition:.15s}
@@ -139,20 +135,21 @@ function _tmCuenta(){
 async function _tmConfirmar(){
   const on=_tmFilas.filter(f=>f._on);
   if(!on.length){ toast('No hay ninguna elegida','err'); return; }
-  const falta=on.filter(f=>!f.cuenta||!/^\d{4}-\d{2}-\d{2}$/.test(f.fecha||'')||!(Number(f.importe)>0));
-  if(falta.length){ toast(`Revisá ${falta.length} renglón(es): falta la cuenta, la fecha o el importe`,'err'); return; }
+  const cuenta=document.getElementById('tm-cta')?.value||'';
+  if(!cuenta){ toast('Elegí la cuenta bancaria','err'); document.getElementById('tm-cta')?.focus(); return; }
+  const falta=on.filter(f=>!/^\d{4}-\d{2}-\d{2}$/.test(f.fecha||'')||!(Number(f.importe)>0));
+  if(falta.length){ toast(`Revisá ${falta.length} renglón(es): falta la fecha o el importe`,'err'); return; }
   const btn=document.getElementById('tm-ok'); if(btn){ btn.disabled=true; btn.textContent='⏳ Cargando…'; }
   let ok=0; const errs=[];
   for(const f of on){
     try{
-      const r=await apiPost('/transferencias/guardar',{ fecha:f.fecha, importe:Number(f.importe), cuenta:f.cuenta, cliente:f.cliente||'',
-        depositante:f.depositante||'', origen:f.bancoOrigen||'', descripcion:(f.operacion?'Op. '+f.operacion:'')+(f.cuit?(f.operacion?' · ':'')+'CUIT '+f.cuit:'') });
-      if(r&&r.ok) ok++; else errs.push((f.depositante||f.importe)+': '+((r&&r.error)||'error'));
-    }catch(e){ errs.push((f.depositante||f.importe)+': '+e.message); }
+      const r=await apiPost('/transferencias/guardar',{ fecha:f.fecha, importe:Number(f.importe), cuenta });
+      if(r&&r.ok) ok++; else errs.push(f.fecha+' $'+f.importe+': '+((r&&r.error)||'error'));
+    }catch(e){ errs.push(f.fecha+' $'+f.importe+': '+e.message); }
   }
   document.getElementById('tm-ov')?.remove();
   if(typeof trfConsultar==='function') await trfConsultar();
   if(typeof sgvAviso==='function') sgvAviso({ titulo:'Importar transferencias', tipo:errs.length?'adv':'ok',
     texto:`Se cargaron ${ok} transferencia(s).`+(errs.length?`\n\nNo se pudieron cargar:\n${errs.join('\n')}`:'') });
-  else toast(`Se cargaron ${ok} transferencia(s)`+(errs.length?` · ${errs.length} con error`:''),errs.length?'err':'scs');
+  else toast(`Se cargaron ${ok} transferencia(s)`,errs.length?'err':'scs');
 }
