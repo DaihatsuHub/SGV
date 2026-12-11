@@ -6,13 +6,14 @@
       repetidas.
    3. Se revisa / corrige y se confirma: cada una se graba con /transferencias/guardar.
    =========================================================================== */
-let _tmMails=[], _tmFilas=[];
+let _tmMails=[], _tmFilas=[], _tmDestino='trf';   // 'recibo' = van a las transferencias del recibo en curso
 function _tmEsc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function _tmFecha(f){ const d=f?new Date(f):null; return d&&!isNaN(d)?d.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'2-digit'})+' '+d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'}):''; }
 function _tmNum(v){ return Number(String(v||'').replace(/\s/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'))||0; }
 
-function trfImportarMail(){
-  if(typeof _tPuede==='function' && !_tPuede('alta')){ toast('Sin permiso para cargar transferencias','err'); return; }
+function trfImportarMail(destino){
+  _tmDestino = destino==='recibo' ? 'recibo' : 'trf';
+  if(_tmDestino==='trf' && typeof _tPuede==='function' && !_tPuede('alta')){ toast('Sin permiso para cargar transferencias','err'); return; }
   document.getElementById('tm-ov')?.remove();
   const ov=document.createElement('div'); ov.id='tm-ov'; ov.className='ov open';
   ov.innerHTML=`<div class="modal" style="width:min(1250px,96vw);max-height:92vh;display:flex;flex-direction:column">
@@ -20,8 +21,11 @@ function trfImportarMail(){
     <div id="tm-cuerpo" style="flex:1;overflow:auto;padding:12px 16px"></div>
     <div id="tm-pie" class="mft" style="display:flex;gap:8px;align-items:center"></div>
   </div>`;
+  ov.style.zIndex='3000';
   document.body.appendChild(ov);
   _tmPaso1();
+  // En un recibo se abre la casilla de la empresa del recibo
+  if(_tmDestino==='recibo' && typeof _reciHdr!=='undefined' && _reciHdr?.empresa==='T'){ const e=document.getElementById('tm-emp'); if(e){ e.value='T'; _tmCargar(); } }
 }
 
 // ── Paso 1: elegir mails ──
@@ -96,9 +100,9 @@ function _tmPaso2(){
   }
   const G='display:grid;grid-template-columns:50px 140px 150px minmax(200px,1fr);gap:8px;align-items:center;padding:5px 8px';
   c.innerHTML=`<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;font-size:12.5px">
-      <span>Cuenta bancaria:</span>
-      <select class="fsel" id="tm-cta" style="min-width:280px">${typeof _tCtaOpts==='function'?_tCtaOpts(''):''}</select>
-      <span style="color:var(--t3)">· La llave elige cuáles se cargan. Las que parecen repetidas vienen apagadas.</span>
+      ${_tmDestino==='trf'?`<span>Cuenta bancaria:</span>
+      <select class="fsel" id="tm-cta" style="min-width:280px">${typeof _tCtaOpts==='function'?_tCtaOpts(''):''}</select>`:''}
+      <span style="color:var(--t3)">La llave elige cuáles se ${_tmDestino==='recibo'?'agregan al recibo':'cargan'}. Las que parecen repetidas vienen apagadas.</span>
     </div>
     <div style="max-width:720px">
     <div style="${G};font-size:11px;color:var(--t2);background:var(--s2);border-bottom:1px solid var(--b1)">
@@ -116,7 +120,7 @@ function _tmPaso2(){
       .tm-sw input:checked+span{background:#0e7c4a}.tm-sw input:checked+span:before{transform:translateX(16px)}</style>`;
   p.innerHTML=`<span id="tm-tot" style="font-size:12.5px"></span><div style="flex:1"></div>
     <button class="btn" onclick="_tmPaso1()">← Volver a los mails</button>
-    <button class="btn pri" id="tm-ok" onclick="_tmConfirmar()">✔ Cargar las elegidas</button>`;
+    <button class="btn pri" id="tm-ok" onclick="_tmConfirmar()">✔ ${_tmDestino==='recibo'?'Agregar al recibo':'Cargar las elegidas'}</button>`;
   _tmCuenta();
 }
 function _tmCli(i, inp){
@@ -135,6 +139,18 @@ function _tmCuenta(){
 async function _tmConfirmar(){
   const on=_tmFilas.filter(f=>f._on);
   if(!on.length){ toast('No hay ninguna elegida','err'); return; }
+  // RECIBO: se agregan a sus transferencias (fecha + importe) y se sigue con el recibo
+  if(_tmDestino==='recibo'){
+    const falta=on.filter(f=>!/^\d{4}-\d{2}-\d{2}$/.test(f.fecha||'')||!(Number(f.importe)>0));
+    if(falta.length){ toast(`Revisá ${falta.length} renglón(es): falta la fecha o el importe`,'err'); return; }
+    if(typeof reciInstCommit==='function') reciInstCommit();
+    for(let k=_reciTransf.length-1;k>=0;k--) if(!(Number(_reciTransf[k].importe)>0)) _reciTransf.splice(k,1);   // renglones vacíos
+    on.forEach(f=>_reciTransf.push({ fecha:f.fecha, importe:Math.round(Number(f.importe)*100)/100 }));
+    document.getElementById('tm-ov')?.remove();
+    renderReciTransf(); reciReconcile();
+    toast(`Se agregaron ${on.length} transferencia(s) al recibo`,'scs');
+    return;
+  }
   const cuenta=document.getElementById('tm-cta')?.value||'';
   if(!cuenta){ toast('Elegí la cuenta bancaria','err'); document.getElementById('tm-cta')?.focus(); return; }
   const falta=on.filter(f=>!/^\d{4}-\d{2}-\d{2}$/.test(f.fecha||'')||!(Number(f.importe)>0));
