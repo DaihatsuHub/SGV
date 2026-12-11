@@ -1,0 +1,87 @@
+/* ─────────── Enviar por mail un comprobante en PDF (Ricardo, Dic 2026) ───────────
+   Agrega "✉ Enviar por mail" a la ventana de impresión (factura / borrador).
+   Ofrece el mail del cliente y deja reemplazarlo. El PDF se arma en el navegador
+   (html2pdf) con lo mismo que se ve en la ventana y lo manda el server con la
+   casilla de la empresa (Utilidades → Empresas).
+   Uso: sgvMailBoton(win, { empresa, para, nro, titulo, razon })                 */
+
+function _mpEsc(s){ return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function _mpMailsOk(s){ const L=String(s||'').split(/[;,\s]+/).filter(Boolean); return L.length && L.every(m=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)) ? L : null; }
+
+function sgvMailBoton(win, o){
+  try{
+    const d=win.document, bar=d.querySelector('.no-print,.noprint');
+    if(!bar || d.getElementById('mp-btn')) return;
+    const b=d.createElement('button');
+    b.id='mp-btn'; b.textContent='✉ Enviar por mail';
+    b.style.cssText='padding:5px 14px;background:#0e7c4a;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;margin-right:6px';
+    b.onclick=()=>_mpForm(win,o||{});
+    bar.insertBefore(b, bar.firstChild);
+  }catch(e){ console.warn('sgvMailBoton', e); }
+}
+
+function _mpForm(win, o){
+  const d=win.document;
+  if(d.getElementById('mp-ov')) return;
+  const nro=String(o.nro||'').trim(), tit=o.titulo||'Comprobante';
+  const ov=d.createElement('div');
+  ov.id='mp-ov'; ov.className='no-print noprint';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:9999;font-family:Arial,sans-serif';
+  const inp='width:100%;box-sizing:border-box;padding:6px 8px;border:1px solid #bbb;border-radius:4px;font-size:13px;margin:3px 0 10px';
+  ov.innerHTML=`<div style="background:#fff;border-radius:8px;padding:18px 20px;width:460px;max-width:92vw;box-shadow:0 8px 30px rgba(0,0,0,.3)">
+    <div style="font-size:16px;font-weight:700;margin-bottom:12px">✉ Enviar ${_mpEsc(tit)} ${_mpEsc(nro)}</div>
+    <label style="font-size:12px;color:#555">Para <span style="color:#999">(varios: separados por coma)</span></label>
+    <input id="mp-para" style="${inp}" value="${_mpEsc(o.para||'')}" placeholder="mail@cliente.com">
+    <label style="font-size:12px;color:#555">Asunto</label>
+    <input id="mp-asunto" style="${inp}" value="${_mpEsc(tit+' '+nro)}">
+    <label style="font-size:12px;color:#555">Mensaje</label>
+    <textarea id="mp-texto" rows="4" style="${inp};resize:vertical">Estimado cliente${o.razon?' ('+_mpEsc(String(o.razon).trim())+')':''}:
+Le enviamos adjunto ${_mpEsc(tit.toLowerCase())} ${_mpEsc(nro)}.
+Saludos cordiales.</textarea>
+    <div id="mp-est" style="font-size:12px;min-height:16px;margin-bottom:8px"></div>
+    <div style="text-align:right">
+      <button id="mp-cancel" style="padding:6px 14px;background:#666;color:#fff;border:none;border-radius:4px;cursor:pointer;margin-right:6px">Cancelar</button>
+      <button id="mp-ok" style="padding:6px 14px;background:#0e7c4a;color:#fff;border:none;border-radius:4px;cursor:pointer;font-weight:700">Enviar</button>
+    </div></div>`;
+  d.body.appendChild(ov);
+  const $=id=>d.getElementById(id), est=(t,c)=>{ $('mp-est').textContent=t; $('mp-est').style.color=c||'#333'; };
+  $('mp-cancel').onclick=()=>ov.remove();
+  if(!o.para) $('mp-para').focus();
+  $('mp-ok').onclick=async()=>{
+    const para=_mpMailsOk($('mp-para').value);
+    if(!para){ est('Revisá el mail: no es válido','#b91c1c'); $('mp-para').focus(); return; }
+    $('mp-ok').disabled=$('mp-cancel').disabled=true;
+    try{
+      est('Armando el PDF…');
+      const pdf=await _mpPdf(win, nro);
+      est('Enviando…');
+      const r=await apiPost('/mail/comprobante',{ empresa:o.empresa, para:para.join(', '),
+        asunto:$('mp-asunto').value.trim()||(tit+' '+nro), texto:$('mp-texto').value,
+        archivo:(tit+' '+nro).replace(/[^\w\- ]+/g,'').replace(/\s+/g,'_')+'.pdf', referencia:nro, pdf });
+      if(r && r.ok===false) throw new Error(r.error||'No se pudo enviar');
+      est('✔ Enviado a '+para.join(', '),'#0e7c4a');
+      $('mp-ok').style.display='none'; $('mp-cancel').disabled=false; $('mp-cancel').textContent='Cerrar';
+    }catch(e){
+      est('✖ '+(e.message||e),'#b91c1c');
+      $('mp-ok').disabled=$('mp-cancel').disabled=false;
+    }
+  };
+}
+
+// PDF (base64) con lo que se ve en la ventana, sin botones ni el formulario
+async function _mpPdf(win){
+  if(!win.html2pdf){
+    await new Promise((res,rej)=>{ const s=win.document.createElement('script');
+      s.src='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+      s.onload=res; s.onerror=()=>rej(new Error('No se pudo cargar el generador de PDF')); win.document.head.appendChild(s); });
+  }
+  const d=win.document, ocultos=[...d.querySelectorAll('.no-print,.noprint')];
+  ocultos.forEach(e=>{ e.dataset.mpDisp=e.style.display; e.style.display='none'; });
+  try{
+    const uri=await win.html2pdf().set({ margin:[6,6,6,6], image:{type:'jpeg',quality:0.95},
+      html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff'},
+      jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}, pagebreak:{mode:['css','legacy']} })
+      .from(d.body).outputPdf('datauristring');
+    return String(uri).split(',')[1];
+  } finally { ocultos.forEach(e=>{ e.style.display=e.dataset.mpDisp||''; }); }
+}

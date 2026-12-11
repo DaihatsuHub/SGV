@@ -1490,7 +1490,8 @@ async function facImprimir(modo) {
 </html>`;
 
   const win = window.open('','_blank','width=900,height=700');
-  if(win){ win.document.write(html); win.document.close(); }
+  if(win){ win.document.write(html); win.document.close();
+    if(typeof sgvMailBoton==='function') sgvMailBoton(win,{ empresa:emp, para:cli?.CLI_EMAIL||'', nro:f.fac_nro, titulo:tipoLabel, razon:cli?.CLI_RAZON||'' }); }
   else { toast('Activá ventanas emergentes en el navegador','err'); }
 }
 
@@ -1633,7 +1634,8 @@ async function facImprimirBorrador() {
   </div>
 </body></html>`;
   const win = window.open('','_blank','width=900,height=700');
-  if(win){ win.document.write(html); win.document.close(); }
+  if(win){ win.document.write(html); win.document.close();
+    if(typeof sgvMailBoton==='function') sgvMailBoton(win,{ empresa:(f.fac_empresa||(f.fac_nro||'').substring(0,1)), para:cli?.CLI_EMAIL||'', nro:f.fac_nro, titulo:'Comprobante', razon:cli?.CLI_RAZON||'' }); }
   else { toast('Activá ventanas emergentes en el navegador','err'); }
 }
 
