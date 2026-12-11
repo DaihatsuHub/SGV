@@ -23,9 +23,16 @@ function _lcobTpl(){
   // Columnas de ANCHO FIJO (Ricardo, Nov 2026): con una columna "1fr" cada
   // renglón calculaba su propio ancho y se desarmaba el encolumnado.
   const rets=_lcobRetCols().map(()=>'92px').join(' ');
-  return `display:grid;grid-template-columns:72px 100px 48px 200px 40px 108px 104px 108px 108px ${rets} 84px 120px;gap:6px;align-items:center;width:max-content`;
+  return `display:grid;grid-template-columns:72px 100px 120px 48px 200px 40px 108px 104px 108px 108px ${rets} 84px 120px;gap:6px;align-items:center;width:max-content`;
 }
 
+// Cotización del recibo: la de cada moneda que cobró (Ricardo, Dic 2026)
+function _lcobCotTxt(L){
+  L=L||[]; const f=v=>Number(v).toLocaleString('es-AR',{minimumFractionDigits:Number.isInteger(Number(v))?0:2,maximumFractionDigits:2});
+  if(!L.length) return ''; if(L.length===1) return f(L[0].v);
+  return L.map(x=>x.m+' '+f(x.v)).join(' · ');
+}
+function _lcobCotCel(L){ const t=_lcobCotTxt(L); return `<span style="text-align:right">${t?`<b style="background:#d9d9d9;color:#000;padding:1px 5px;border-radius:3px">${esc(t)}</b>`:''}</span>`; }
 function _lcobFecha(f){
   if(!f) return '';
   const p=String(f).substring(0,10).split('-');           // [yyyy, mm, dd]
@@ -69,7 +76,7 @@ async function renderListCob(){
 
     // El server ya devuelve cada fila con sus instrumentos separados
     _lcobRows=(r.filas||[]).map(f=>({
-      rec:{ fecha:f.fecha, _num:f.recibo, cliente:f.codigo, _razon:f.razon, _vend:f.vend },
+      rec:{ fecha:f.fecha, _num:f.recibo, cliente:f.codigo, _razon:f.razon, _vend:f.vend, _cot:f.cotiz||[] },
       ins:{ efectivo:f.efectivo, transf:f.transf, cheqF:f.cheqF, cheqE:f.cheqE,
             retenc:f.retenc, ajuste:f.ajuste, rets:f.rets||{} },
       total:f.total
@@ -104,6 +111,7 @@ function _lcobPintar(){
     <div class="lcob-r" style="${TPL};padding:5px 12px;border-bottom:1px solid var(--b1);font-size:12px">
       <span style="color:var(--t2);font-family:var(--mono)">${_lcobFecha(x.rec.fecha)}</span>
       <span style="font-family:var(--mono);color:var(--acc)">${esc(_lcobRecNum(x.rec))}</span>
+      ${_lcobCotCel(x.rec._cot)}
       <span style="font-family:var(--mono);color:var(--t2)">${esc((x.rec.cliente||'').trim())}</span>
       <span title="${esc(_lcobCliRazon(x.rec.cliente,x.rec))}" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">${esc(_lcobCliRazon(x.rec.cliente,x.rec))}</span>
       <span style="font-family:var(--mono);color:var(--t2)">${esc(_lcobVend(x.rec.cliente,x.rec))}</span>
@@ -113,7 +121,7 @@ function _lcobPintar(){
       <span style="text-align:right;font-family:var(--mono);font-weight:700">${_lcobFmt0(x.total)}</span>
     </div>`).join('')
     + `<div class="lcob-r lcob-tot" style="${TPL};padding:8px 12px;border-top:2px solid var(--acc);font-weight:700;font-family:var(--mono);font-size:11.5px;background:var(--s2);position:sticky;bottom:0">
-        <span></span><span></span><span></span><span style="text-align:right">TOTALES (${_lcobRows.length})</span><span></span>
+        <span></span><span></span><span></span><span></span><span style="text-align:right">TOTALES (${_lcobRows.length})</span><span></span>
         <span style="text-align:right">${_lcobFmt0(T.efectivo)}</span>
         <span style="text-align:right">${_lcobFmt0(T.transf)}</span>
         <span style="text-align:right">${_lcobFmt0(T.cheqF)}</span>
@@ -145,7 +153,7 @@ function _lcobHead(){
   th.setAttribute('style', _lcobTpl()+';padding:8px 12px;background:var(--s2);border-bottom:1px solid var(--b1);font-size:11px;color:var(--t2);will-change:transform');
   if(!document.getElementById('lcob-st')){ const st=document.createElement('style'); st.id='lcob-st';
     st.textContent='.lcob-r>span{overflow:hidden;white-space:nowrap;min-width:0}'; document.head.appendChild(st); }
-  th.innerHTML=`<span>Fecha</span><span>Recibo</span><span>Cód</span><span>Cliente</span><span>Vend</span>`+
+  th.innerHTML=`<span>Fecha</span><span>Recibo</span><span style="text-align:right">Cotización</span><span>Cód</span><span>Cliente</span><span>Vend</span>`+
     `<span style="text-align:right">Efectivo</span><span style="text-align:right">Transfer.</span><span style="text-align:right">Cheque</span><span style="text-align:right">Echeq</span>`+
     _lcobRetCols().map(c=>`<span style="text-align:right" title="Retención ${esc(c.label)}">${esc(c.label)}</span>`).join('')+
     `<span style="text-align:right">Ajuste</span><span style="text-align:right">Total</span>`;
@@ -154,7 +162,7 @@ function _lcobHead(){
 // ── Exportar / Imprimir ──
 function _lcobExportRows(){
   return (_lcobRows||[]).map(x=>({
-    fecha:_lcobFecha(x.rec.fecha), recibo:_lcobRecNum(x.rec),
+    fecha:_lcobFecha(x.rec.fecha), recibo:_lcobRecNum(x.rec), cot:_lcobCotTxt(x.rec._cot),
     codigo:x.rec.cliente||'', razon:_lcobCliRazon(x.rec.cliente,x.rec),
     vend:_lcobVend(x.rec.cliente,x.rec),
     efectivo:x.ins.efectivo, transf:x.ins.transf, cheqF:x.ins.cheqF, cheqE:x.ins.cheqE,
@@ -176,27 +184,28 @@ async function lcobExcel(){
   let ExcelJS; try{ ExcelJS=await _lcobLoadExcelJS(); }catch(e){ toast('No se pudo cargar Excel','err'); return; }
   const wb=new ExcelJS.Workbook(); const ws=wb.addWorksheet('Cobranzas');
   const desde=document.getElementById('lcob-desde')?.value||'', hasta=document.getElementById('lcob-hasta')?.value||'';
-  ws.mergeCells(1,1,1,11+_lcobRetCols().length);
+  ws.mergeCells(1,1,1,12+_lcobRetCols().length);
   const t=ws.getCell(1,1);
   t.value='Listado de Cobranzas'+((desde||hasta)?('  ('+(desde?_lcobFecha(desde):'…')+' a '+(hasta?_lcobFecha(hasta):'…')+')'):'');
   t.font={bold:true,size:14}; t.alignment={horizontal:'center'};
   const RC=_lcobRetCols(), RT=RC.map(c=>c.key);
-  const hr=ws.addRow(['Fecha','Recibo','Código','Cliente','Vend','Efectivo','Transfer.','Cheque','Echeq',...RC.map(c=>c.label),'Ajuste','Total']);
+  const hr=ws.addRow(['Fecha','Recibo','Cotización','Código','Cliente','Vend','Efectivo','Transfer.','Cheque','Echeq',...RC.map(c=>c.label),'Ajuste','Total']);
   hr.font={bold:true}; hr.eachCell(c=>{c.border={bottom:{style:'medium'}};});
-  const nCols=9+RT.length+2;
-  const numIdx=[]; for(let i=6;i<=nCols;i++) numIdx.push(i);
+  const nCols=10+RT.length+2;
+  const numIdx=[]; for(let i=7;i<=nCols;i++) numIdx.push(i);
   const T={e:0,t:0,cf:0,ce:0,a:0,tot:0,rets:{}};
   for(const r of rows){
     T.e+=r.efectivo;T.t+=r.transf;T.cf+=r.cheqF;T.ce+=r.cheqE;T.a+=r.ajuste;T.tot+=r.total;
     RT.forEach(k=>{ T.rets[k]=(T.rets[k]||0)+(k==='__TOT__'?(r.retenc||0):(r.rets[k]||0)); });
-    const row=ws.addRow([r.fecha,r.recibo,r.codigo,r.razon,r.vend,r.efectivo,r.transf,r.cheqF,r.cheqE,
+    const row=ws.addRow([r.fecha,r.recibo,r.cot||'',r.codigo,r.razon,r.vend,r.efectivo,r.transf,r.cheqF,r.cheqE,
       ...RT.map(k=>(k==='__TOT__'?(r.retenc||null):(r.rets[k]||null))), r.ajuste, r.total]);
     numIdx.forEach(i=>row.getCell(i).numFmt='#,##0.00');
+    if(r.cot){ const c=row.getCell(3); c.font={bold:true,color:{argb:'FF000000'}}; c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFD9D9D9'}}; c.alignment={horizontal:'right'}; }
   }
-  const tr=ws.addRow(['','','','TOTALES','',T.e,T.t,T.cf,T.ce,...RT.map(k=>T.rets[k]||0),T.a,T.tot]);
+  const tr=ws.addRow(['','','','','TOTALES','',T.e,T.t,T.cf,T.ce,...RT.map(k=>T.rets[k]||0),T.a,T.tot]);
   tr.font={bold:true}; numIdx.forEach(i=>tr.getCell(i).numFmt='#,##0.00');
   tr.eachCell(c=>{c.border={top:{style:'double'}};});
-  ws.columns=[{width:11},{width:14},{width:9},{width:30},{width:7},{width:13},{width:13},{width:13},{width:13},
+  ws.columns=[{width:11},{width:14},{width:16},{width:9},{width:30},{width:7},{width:13},{width:13},{width:13},{width:13},
     ...RT.map(()=>({width:12})),{width:11},{width:15}];
   const buf=await wb.xlsx.writeBuffer();
   const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
@@ -216,7 +225,7 @@ function lcobPrint(){
   for(const r of rows){
     T.e+=r.efectivo;T.t+=r.transf;T.cf+=r.cheqF;T.ce+=r.cheqE;T.a+=r.ajuste;T.tot+=r.total;
     RT.forEach(k=>{ T.rets[k]=(T.rets[k]||0)+(k==='__TOT__'?(r.retenc||0):(r.rets[k]||0)); });
-    cuerpo+=`<tr><td>${r.fecha}</td><td>${_e(r.recibo)}</td><td>${_e(r.codigo)}</td><td>${_e(sgvCorta(r.razon))}</td><td>${_e(r.vend)}</td>`
+    cuerpo+=`<tr><td>${r.fecha}</td><td>${_e(r.recibo)}</td><td class="n">${r.cot?`<b style="background:#d9d9d9;color:#000;padding:0 3px">${_e(r.cot)}</b>`:''}</td><td>${_e(r.codigo)}</td><td>${_e(sgvCorta(r.razon))}</td><td>${_e(r.vend)}</td>`
       +`<td class="n">${_lcobFmt(r.efectivo)}</td><td class="n">${_lcobFmt(r.transf)}</td><td class="n">${_lcobFmt(r.cheqF)}</td><td class="n">${_lcobFmt(r.cheqE)}</td>`
       +RT.map(k=>`<td class="n">${_lcobFmt(k==='__TOT__'?(r.retenc||0):(r.rets[k]||0))}</td>`).join('')
       +`<td class="n">${_lcobFmt(r.ajuste)}</td><td class="n"><b>${_lcobFmt0(r.total)}</b></td></tr>`;
@@ -227,9 +236,9 @@ function lcobPrint(){
     apaisado:true,   // 14 columnas: en vertical no entra legible
     subtitulo:`Daihatsu Electronics — ${new Date().toLocaleDateString('es-AR')}${periodo} · ${rows.length} recibo(s)`,
     cuerpo:`<table>
-    <thead><tr><th>Fecha</th><th>Recibo</th><th>Cód</th><th>Cliente</th><th>Vend</th><th class="n">Efectivo</th><th class="n">Transfer.</th><th class="n">Cheque</th><th class="n">Echeq</th>${RC.map(c=>`<th class="n">${_e(c.label)}</th>`).join('')}<th class="n">Ajuste</th><th class="n">Total</th></tr></thead>
+    <thead><tr><th>Fecha</th><th>Recibo</th><th class="n">Cotización</th><th>Cód</th><th>Cliente</th><th>Vend</th><th class="n">Efectivo</th><th class="n">Transfer.</th><th class="n">Cheque</th><th class="n">Echeq</th>${RC.map(c=>`<th class="n">${_e(c.label)}</th>`).join('')}<th class="n">Ajuste</th><th class="n">Total</th></tr></thead>
     <tbody>${cuerpo}
-    <tr class="tot"><td colspan="5">TOTALES</td><td class="n">${_lcobFmt0(T.e)}</td><td class="n">${_lcobFmt0(T.t)}</td><td class="n">${_lcobFmt0(T.cf)}</td><td class="n">${_lcobFmt0(T.ce)}</td>${RC.map(c=>`<td class="n">${_lcobFmt0(T.rets[c.key]||0)}</td>`).join('')}<td class="n">${_lcobFmt0(T.a)}</td><td class="n">${_lcobFmt0(T.tot)}</td></tr></tbody>
+    <tr class="tot"><td colspan="6">TOTALES</td><td class="n">${_lcobFmt0(T.e)}</td><td class="n">${_lcobFmt0(T.t)}</td><td class="n">${_lcobFmt0(T.cf)}</td><td class="n">${_lcobFmt0(T.ce)}</td>${RC.map(c=>`<td class="n">${_lcobFmt0(T.rets[c.key]||0)}</td>`).join('')}<td class="n">${_lcobFmt0(T.a)}</td><td class="n">${_lcobFmt0(T.tot)}</td></tr></tbody>
   </table>`
   });
 }
