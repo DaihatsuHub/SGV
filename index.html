@@ -1409,6 +1409,9 @@
     <label style="font-size:12px;color:var(--t2);display:flex;align-items:center;gap:5px;cursor:pointer" title="Une todas las retenciones en una sola columna">
       <input type="checkbox" id="lcob-rettot" checked onchange="lcobToggleRetTot()"> Totalizar retenciones
     </label>
+    <label style="font-size:12px;color:var(--t2);display:flex;align-items:center;gap:5px;cursor:pointer" title="Debajo de cada recibo, cuánto canceló de cada comprobante">
+      <input type="checkbox" id="lcob-det" onchange="lcobToggleDet()"> Detallado
+    </label>
     <button class="btn" data-regla="listcob-imprimir" onclick="lcobPrint()">🖨 Imprimir</button>
     <button class="btn" data-regla="listcob-excel" onclick="lcobExcel()">📥 Excel</button>
     <div class="spacer"></div>
@@ -2663,7 +2666,7 @@
 <script src="js/fichacli.js?v=4"></script>
 <script src="js/comprascli.js?v=2"></script>
 <script src="js/saldoscont.js"></script>
-<script src="js/listcob.js?v=2"></script>
+<script src="js/listcob.js?v=3"></script>
 <script src="js/subdiariocob.js"></script>
 <script src="js/borrcob.js?v=2"></script>
 <script src="js/vercomp.js?v=3"></script>

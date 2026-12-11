@@ -16,6 +16,26 @@ function _lcobRetCols(){
 function _lcobRetVal(ins, key){ return key==='__TOT__' ? (ins.retenc||0) : (ins.rets?.[key]||0); }
 
 // Al cambiar el check no hace falta recalcular: solo redibujar
+// DETALLADO (Ricardo, Dic 2026): debajo de cada recibo, cuánto canceló de cada comprobante
+function _lcobDet(){ return !!document.getElementById('lcob-det')?.checked; }
+function lcobToggleDet(){
+  if(!_lcobRows.length) return;
+  if(_lcobDet() && _lcobRows.some(x=>!x.det)) renderListCob(); else _lcobPintar();
+}
+function _lcobMonSim(m){ return (typeof nfMonSimbolo==='function') ? nfMonSimbolo(m||'P') : (m==='P'?'$':m); }
+function _lcobDetTxt(d){ return (d.comp==='A/CUENTA'?'A/Cuenta':d.comp)+(d.percep?' (percepción)':'')+' · '+_lcobMonSim(d.moneda)+' '+_lcobFmt0(d.orig); }
+function _lcobDetFilas(x, TPL, nRet){
+  if(!_lcobDet() || !(x.det||[]).length) return '';
+  return x.det.map(d=>`<div class="lcob-r" style="${TPL};padding:2px 12px 2px 12px;font-size:11px;color:var(--t2);background:rgba(127,127,127,.06)">
+      <span></span><span></span>
+      <span style="text-align:right">${d.cotiz?`<b style="background:#d9d9d9;color:#000;padding:0 5px;border-radius:3px">${_lcobCotTxt([{m:d.moneda,v:d.cotiz}])}</b>`:''}</span>
+      <span></span>
+      <span style="grid-column:span 2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">↳ ${esc(_lcobDetTxt(d))}</span>
+      ${'<span></span>'.repeat(4+nRet)}
+      <span></span>
+      <span style="text-align:right;font-family:var(--mono)">${_lcobFmt0(d.pesos)}</span>
+    </div>`).join('');
+}
 function lcobToggleRetTot(){ if(_lcobRows.length) _lcobPintar(); }
 
 // Plantilla de columnas: se arma según cuántas retenciones haya
@@ -68,6 +88,7 @@ async function renderListCob(){
     const qs=[];
     if(desde) qs.push('desde='+desde);
     if(hasta) qs.push('hasta='+hasta);
+    if(_lcobDet()) qs.push('detalle=1');
     const vd=document.getElementById('lcob-vend')?.value||'', cc=document.getElementById('lcob-ccos')?.value||'';
     if(vd) qs.push('vend='+encodeURIComponent(vd));
     if(cc) qs.push('ccos='+encodeURIComponent(cc));
@@ -79,7 +100,7 @@ async function renderListCob(){
       rec:{ fecha:f.fecha, _num:f.recibo, cliente:f.codigo, _razon:f.razon, _vend:f.vend, _cot:f.cotiz||[] },
       ins:{ efectivo:f.efectivo, transf:f.transf, cheqF:f.cheqF, cheqE:f.cheqE,
             retenc:f.retenc, ajuste:f.ajuste, rets:f.rets||{} },
-      total:f.total
+      total:f.total, det:f.det||null
     }));
     _lcobRets=r.retenciones||[];
 
@@ -119,7 +140,7 @@ function _lcobPintar(){
       ${RC.map(c=>numCell(_lcobRetVal(x.ins,c.key))).join('')}
       ${numCell(x.ins.ajuste)}
       <span style="text-align:right;font-family:var(--mono);font-weight:700">${_lcobFmt0(x.total)}</span>
-    </div>`).join('')
+    </div>`+_lcobDetFilas(x, TPL, RC.length)).join('')
     + `<div class="lcob-r lcob-tot" style="${TPL};padding:8px 12px;border-top:2px solid var(--acc);font-weight:700;font-family:var(--mono);font-size:11.5px;background:var(--s2);position:sticky;bottom:0">
         <span></span><span></span><span></span><span></span><span style="text-align:right">TOTALES (${_lcobRows.length})</span><span></span>
         <span style="text-align:right">${_lcobFmt0(T.efectivo)}</span>
@@ -166,7 +187,8 @@ function _lcobExportRows(){
     codigo:x.rec.cliente||'', razon:_lcobCliRazon(x.rec.cliente,x.rec),
     vend:_lcobVend(x.rec.cliente,x.rec),
     efectivo:x.ins.efectivo, transf:x.ins.transf, cheqF:x.ins.cheqF, cheqE:x.ins.cheqE,
-    rets:x.ins.rets||{}, retenc:x.ins.retenc, ajuste:x.ins.ajuste, total:x.total
+    rets:x.ins.rets||{}, retenc:x.ins.retenc, ajuste:x.ins.ajuste, total:x.total,
+    det:_lcobDet()?(x.det||[]):[]
   }));
 }
 function _lcobLoadExcelJS(){
@@ -201,6 +223,12 @@ async function lcobExcel(){
       ...RT.map(k=>(k==='__TOT__'?(r.retenc||null):(r.rets[k]||null))), r.ajuste, r.total]);
     numIdx.forEach(i=>row.getCell(i).numFmt='#,##0.00');
     if(r.cot){ const c=row.getCell(3); c.font={bold:true,color:{argb:'FF000000'}}; c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFD9D9D9'}}; c.alignment={horizontal:'right'}; }
+    for(const d of r.det){
+      const v=new Array(nCols).fill(null);
+      v[2]=d.cotiz?_lcobCotTxt([{m:d.moneda,v:d.cotiz}]):null; v[4]='   ↳ '+_lcobDetTxt(d); v[nCols-1]=d.pesos;
+      const dr=ws.addRow(v); dr.font={size:9,color:{argb:'FF555555'}}; dr.getCell(nCols).numFmt='#,##0.00';
+      if(d.cotiz){ const c=dr.getCell(3); c.font={size:9,bold:true,color:{argb:'FF000000'}}; c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFD9D9D9'}}; c.alignment={horizontal:'right'}; }
+    }
   }
   const tr=ws.addRow(['','','','','TOTALES','',T.e,T.t,T.cf,T.ce,...RT.map(k=>T.rets[k]||0),T.a,T.tot]);
   tr.font={bold:true}; numIdx.forEach(i=>tr.getCell(i).numFmt='#,##0.00');
@@ -229,6 +257,8 @@ function lcobPrint(){
       +`<td class="n">${_lcobFmt(r.efectivo)}</td><td class="n">${_lcobFmt(r.transf)}</td><td class="n">${_lcobFmt(r.cheqF)}</td><td class="n">${_lcobFmt(r.cheqE)}</td>`
       +RT.map(k=>`<td class="n">${_lcobFmt(k==='__TOT__'?(r.retenc||0):(r.rets[k]||0))}</td>`).join('')
       +`<td class="n">${_lcobFmt(r.ajuste)}</td><td class="n"><b>${_lcobFmt0(r.total)}</b></td></tr>`;
+    for(const d of r.det) cuerpo+=`<tr style="color:#555;font-size:90%"><td></td><td></td><td class="n">${d.cotiz?`<b style="background:#d9d9d9;color:#000;padding:0 3px">${_e(_lcobCotTxt([{m:d.moneda,v:d.cotiz}]))}</b>`:''}</td>`
+      +`<td colspan="${7+RT.length+1}">↳ ${_e(_lcobDetTxt(d))}</td><td class="n">${_lcobFmt0(d.pesos)}</td></tr>`;
   }
   const periodo=(desde||hasta)?(' · '+(desde?_lcobFecha(desde):'…')+' a '+(hasta?_lcobFecha(hasta):'…')):'';
   sgvPrint({
