@@ -132,7 +132,7 @@ async function _tmLeer(){
         for(const f of (r.filas||[])){
           // La misma transferencia en el texto y en el adjunto del mismo mail: una sola
           if(_tmFilas.some(x=>x.uid===f.uid && x.fecha===f.fecha && Math.abs((x.importe||0)-(f.importe||0))<0.01)) continue;
-          _tmFilas.push({...f,_on:!f.repetida, _ord:tareas.indexOf(t)});
+          _tmFilas.push({...f,_on:!f.repetida, _ord:tareas.indexOf(t), _cuerpo:/^(texto del mail|mail reenviado)/.test(t.nombre)});
         }
       }catch(e){ errores.push(t.nombre+': '+e.message); }
       hechas++; pinta(hechas, t.nombre);
@@ -140,6 +140,9 @@ async function _tmLeer(){
   };
   pinta(0, tareas[0]?.nombre);
   await Promise.all([una(),una(),una(),una()]);
+  // Cuerpo vs adjuntos del MISMO mail: si el importe está en un comprobante adjunto,
+  // se queda el del adjunto (trae la fecha del comprobante) — Ricardo, Dic 2026
+  _tmFilas=_tmFilas.filter(f=>!(f._cuerpo && _tmFilas.some(x=>!x._cuerpo && x.uid===f.uid && Math.abs((x.importe||0)-(f.importe||0))<0.01)));
   _tmFilas.sort((x,y)=>(x._ord||0)-(y._ord||0));
   pinta(N,'');
   if(!_tmFilas.length && !errores.length && N) notas.push('Ningún comprobante mostraba una transferencia legible.');
