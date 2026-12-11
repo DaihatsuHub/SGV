@@ -108,25 +108,32 @@ async function _tmLeer(){
     const pct=N?Math.round(k/N*100):100;
     c.innerHTML=`<div style="max-width:560px;margin:50px auto;text-align:center">
       <div style="font-size:15px;font-weight:700;margin-bottom:6px">🤖 Leyendo los comprobantes</div>
-      <div style="font-size:13px;color:var(--t2);margin-bottom:4px">Adjunto <b>${Math.min(k+1,N)}</b> de <b>${N}</b> · <b>${_tmFilas.length}</b> transferencia(s) encontrada(s)</div>
+      <div style="font-size:13px;color:var(--t2);margin-bottom:4px">Leídos <b>${k}</b> de <b>${N}</b> · <b>${_tmFilas.length}</b> transferencia(s) encontrada(s)</div>
       <div style="font-size:11.5px;color:var(--t3);margin-bottom:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${_tmEsc(nom||'')}</div>
       <div style="height:12px;background:var(--s2);border-radius:6px;overflow:hidden;border:1px solid var(--b1)">
         <div style="height:100%;width:${pct}%;background:var(--acc,#1a56db);transition:width .3s"></div></div>
       <div style="font-size:11.5px;color:var(--t3);margin-top:6px">${pct}%</div></div>`;
   };
-  // 2. Cada parte por separado
-  for(let k=0;k<N;k++){
-    const t=tareas[k]; pinta(k,t.nombre);
-    try{
-      const r=await apiPost('/mail/transferencias',{ empresa:emp, uid:t.uid, pieza:t.pieza });
-      if(!r.ok) throw new Error(r.error||'Error');
-      for(const f of (r.filas||[])){
-        // La misma transferencia en el texto y en el adjunto del mismo mail: una sola
-        if(_tmFilas.some(x=>x.uid===f.uid && x.fecha===f.fecha && Math.abs((x.importe||0)-(f.importe||0))<0.01)) continue;
-        _tmFilas.push({...f,_on:!f.repetida});
-      }
-    }catch(e){ errores.push(t.nombre+': '+e.message); }
-  }
+  // 2. Cada parte por separado, DE A 4 A LA VEZ (cada lectura tarda unos segundos)
+  let hechas=0, sig=0;
+  const una=async()=>{
+    while(sig<N){
+      const t=tareas[sig++];
+      try{
+        const r=await apiPost('/mail/transferencias',{ empresa:emp, uid:t.uid, pieza:t.pieza });
+        if(!r.ok) throw new Error(r.error||'Error');
+        for(const f of (r.filas||[])){
+          // La misma transferencia en el texto y en el adjunto del mismo mail: una sola
+          if(_tmFilas.some(x=>x.uid===f.uid && x.fecha===f.fecha && Math.abs((x.importe||0)-(f.importe||0))<0.01)) continue;
+          _tmFilas.push({...f,_on:!f.repetida, _ord:tareas.indexOf(t)});
+        }
+      }catch(e){ errores.push(t.nombre+': '+e.message); }
+      hechas++; pinta(hechas, t.nombre);
+    }
+  };
+  pinta(0, tareas[0]?.nombre);
+  await Promise.all([una(),una(),una(),una()]);
+  _tmFilas.sort((x,y)=>(x._ord||0)-(y._ord||0));
   pinta(N,'');
   if(!_tmFilas.length && !errores.length && N) notas.push('Ningún comprobante mostraba una transferencia legible.');
   _tmNotas=[...notas, ...errores.map(e=>'⚠ '+e)].join(' · ');
