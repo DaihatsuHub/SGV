@@ -342,11 +342,20 @@ function _ccSubtitulo(){
     +(_ccSoloSaldo?' — solo con saldo':'')
     +(!_ccSoloSaldo&&_ccVerAplic?' — con aplicaciones':'');
 }
-function ctactePrint(){
-  if(!_ccData){ if(typeof toast==='function') toast('Consultá primero','err'); return; }
+function ctactePrint(){ const o=_ccPrintOpt(); if(o) sgvPrint(o); }
+// Enviar la cuenta corriente en PDF por mail (lo mismo que se imprime) — Ricardo, Dic 2026
+function ctacteMail(){
+  const o=_ccPrintOpt(); if(!o) return;
+  const cli=_ccData._cli, c=(CLIS||[]).find(x=>(x.CLI_CODIGO||'').trim()===(cli||'').trim());
+  sgvMailListado({ empresas:['H','T'], empresa:'H', para:c?.CLI_EMAIL||'', titulo:'Cuenta Corriente', nro:'',
+    razon:c?.CLI_RAZON||'', asunto:'Cuenta Corriente — '+(c?.CLI_RAZON||cli), referencia:'Cta Cte '+String(cli||'').trim(),
+    archivo:'Cuenta_Corriente_'+String(cli||'').trim()+'.pdf', print:o });
+}
+function _ccPrintOpt(){
+  if(!_ccData){ if(typeof toast==='function') toast('Consultá primero','err'); return null; }
   const cli=_ccData._cli, nom=_ccCliNombre(cli);
   const L=_ccListado();
-  if(!L.length){ if(typeof toast==='function') toast('No hay nada para imprimir con ese filtro','err'); return; }
+  if(!L.length){ if(typeof toast==='function') toast('No hay nada para imprimir con ese filtro','err'); return null; }
   let cuerpo='';
   for(const b of L){
     const filas=b.filas.map(f=>{
@@ -358,7 +367,7 @@ function ctactePrint(){
     }).join('');
     cuerpo+=`<h3>${_ccEsc(b.tit)}</h3><table><thead><tr><th>${b.cols[0]}</th><th>${b.cols[1]}</th><th class="r">${b.cols[2]}</th><th>${b.cols[3]}</th><th class="r">${b.cols[4]}</th><th class="r">${b.cols[5]}</th><th class="r">${b.cols[6]}</th><th class="r">${b.cols[7]}</th></tr></thead><tbody>${filas}</tbody></table>`;
   }
-  sgvPrint({ titulo:`Cuenta Corriente — ${_ccEsc(cli)} ${_ccEsc(nom)}`, subtitulo:_ccSubtitulo(), cuerpo });
+  return { titulo:`Cuenta Corriente — ${_ccEsc(cli)} ${_ccEsc(nom)}`, subtitulo:_ccSubtitulo(), cuerpo };
 }
 /* ─────────── Excel (.xlsx nativo con ExcelJS) ─────────── */
 async function _ccLoadExcelJS(){

@@ -157,18 +157,21 @@ function sgvPrintScript(){
 // (antes quedaba bloqueado hasta cerrarla). Las hojas van numeradas abajo a la
 // derecha: "Hoja 1 / 3" (Ricardo, Dic 2026).
 const SGV_PRINT_NUM = '@page{margin-bottom:14mm;@bottom-right{content:"Hoja " counter(page) " / " counter(pages);font:10px Arial,sans-serif;color:#555}}';
-function sgvPrint(opt){
+// HTML del listado. conScript=false → sin ajuste ni window.print() (para el PDF por mail)
+function sgvPrintHtml(opt, conScript){
   const o = opt || {};
   const pg = SGV_PAGE.vertical;
-  const html =
-    '<html><head><meta charset="utf-8"><title>' + (o.titulo || 'Listado') + '</title>' +
+  return '<html><head><meta charset="utf-8"><title>' + (o.titulo || 'Listado') + '</title>' +
     '<style id="sgv-page">@page{size:' + pg.size + ';margin:10mm}</style>' +
     '<style>' + sgvPrintEstilos(pg.util) + (o.estilos || '') + SGV_PRINT_NUM + '</style></head><body>' +
     (o.titulo ? '<h2>' + o.titulo + '</h2>' : '') +
     (o.subtitulo ? '<div class="sub">' + o.subtitulo + '</div>' : '') +
     '<div id="sgv-fit">' + (o.cuerpo || '') + '</div>' +
-    '<' + 'script>' + sgvPrintScript() + '<' + '/script>' +
+    (conScript === false ? '' : '<' + 'script>' + sgvPrintScript() + '<' + '/script>') +
     '</body></html>';
+}
+function sgvPrint(opt){
+  const html = sgvPrintHtml(opt, true);
   const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
   window.open(url, '_blank', 'noopener');
   setTimeout(() => URL.revokeObjectURL(url), 120000);

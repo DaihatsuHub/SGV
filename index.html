@@ -1438,6 +1438,7 @@
     <button class="btn" id="btn-cc-aplic" onclick="ctacteToggleAplic()" title="Muestra contra qué débito se aplicó cada nota de crédito y cada recibo">🔗 Ver aplicaciones</button>
     <button class="btn" onclick="ctactePrint()">🖨 Imprimir</button>
     <button class="btn" onclick="ctacteExcel()">📥 Excel</button>
+    <button class="btn" onclick="ctacteMail()" title="Manda la cuenta corriente en PDF (lo mismo que se imprime)">✉ Mail</button>
   </div>
   <div class="tbl-wrap">
     <div id="ctacte-body" class="tbl-body"><div class="empty" style="margin-top:40px">Elegí un cliente y tocá Consultar</div></div>
@@ -2597,7 +2598,7 @@
 <script src="js/supabase-client.js"></script>
 <script src="js/api.js"></script>
 <script src="js/progreso.js?v=2"></script>
-<script src="js/sgvprint.js?v=19"></script>
+<script src="js/sgvprint.js?v=20"></script>
 <script>
   const sbClient = window.supabase.createClient(
     'https://blwxnrzrsgxscmsquwlz.supabase.co',
@@ -2618,7 +2619,7 @@
 <script src="js/reglas2.js"></script>
 <script src="js/permisos.js?v=2"></script>
 <script src="js/facturacion.js?v=3"></script>
-<script src="js/mailpdf.js?v=1"></script>
+<script src="js/mailpdf.js?v=2"></script>
 <script src="js/despachos.js"></script>
 <script src="js/saldos.js"></script>
 <script src="js/histart.js"></script>
@@ -2634,7 +2635,7 @@
 <script src="js/listcob.js"></script>
 <script src="js/subdiariocob.js"></script>
 <script src="js/vercomp.js?v=3"></script>
-<script src="js/ctacte.js?v=6"></script>
+<script src="js/ctacte.js?v=7"></script>
 <script src="js/composicion.js?v=3"></script>
 <script src="js/gastos.js"></script>
 <script src="js/transferencias.js"></script>
