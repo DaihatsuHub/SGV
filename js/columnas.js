@@ -69,6 +69,7 @@ const COL_DEFS = {
     {field:'REC_CLI',    label:'Cliente',      chars:34,      active:true},
     {field:'REC_COMP',   label:'Comprobante',  width:'130px', active:true},
     {field:'REC_MON',    label:'Moneda',       width:'95px',  active:true},
+    {field:'REC_COT',    label:'Cotización',   width:'100px', align:'right', active:true, nuevo:true},   // Dic 2026
     {field:'REC_PESOS',  label:'Pesos',        width:'115px', align:'right', active:true},
     {field:'REC_CASIO',  label:'Casio',        width:'115px', align:'right', active:true},
     {field:'REC_TRESSA', label:'Tressa',       width:'115px', align:'right', active:true},

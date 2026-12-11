@@ -93,6 +93,7 @@ function getReciRows(){
         case 'REC_CLI':   va=razon(A.rec); vb=razon(B.rec); break;
         case 'REC_COMP':  va=A.it.comprobante||''; vb=B.it.comprobante||''; break;
         case 'REC_MON':   va=A.it.moneda||''; vb=B.it.moneda||''; break;
+        case 'REC_COT':   va=_reciCot(A.it,A.rec); vb=_reciCot(B.it,B.rec); break;
         case 'REC_PESOS': va=monto(A.it,'pesos'); vb=monto(B.it,'pesos'); break;
         case 'REC_CASIO': va=monto(A.it,'casio'); vb=monto(B.it,'casio'); break;
         case 'REC_TRESSA':va=monto(A.it,'tressa');vb=monto(B.it,'tressa'); break;
@@ -106,6 +107,13 @@ function getReciRows(){
     rows=rows.slice().sort((a,b)=>(a.rec.fecha||'').localeCompare(b.rec.fecha||'') || (Number(a.rec.numero)||0)-(Number(b.rec.numero)||0));
   }
   return rows;
+}
+// Cotización a la que se cobró el renglón (Ricardo, Dic 2026): la del renglón o,
+// si no la tiene, la del recibo para esa moneda. En pesos no lleva.
+function _reciCot(it, rec){
+  const k=reciMonKey(it.moneda);
+  if(k==='pesos') return 0;
+  return Number(it.cotizacion)>1 ? Number(it.cotizacion) : Number(k==='casio'?rec.cot_casio:rec.cot_tressa)||0;
 }
 function renderReci(){
   const body=document.getElementById('reci-body'); if(!body) return;
@@ -144,6 +152,7 @@ function renderReci(){
         if(c.field==='REC_CLI')   return `<span class="col-des">${esc(rec.cliente||'')}${cli?' — '+esc(cli.CLI_RAZON):''}</span>`;
         if(c.field==='REC_COMP')  return `<span class="col-cod" style="color:var(--acc)">${esc(it.comprobante||'')}</span>`;
         if(c.field==='REC_MON')   return `<span class="col-sm">${esc(monLabel)}</span>`;
+        if(c.field==='REC_COT')   { const ct=_reciCot(it,rec); return `<span style="text-align:right">${ct?`<b style="background:#d9d9d9;color:#000;padding:1px 6px;border-radius:3px;font-family:var(--mono)">${reciFmt(ct)}</b>`:''}</span>`; }
         if(c.field==='REC_PESOS') return `<span class="col-num" style="text-align:right;font-family:var(--mono)">${pesos}</span>`;
         if(c.field==='REC_CASIO') return `<span class="col-num" style="text-align:right;font-family:var(--mono)">${casio}</span>`;
         if(c.field==='REC_TRESSA')return `<span class="col-num" style="text-align:right;font-family:var(--mono)">${tressa}</span>`;
