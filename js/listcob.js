@@ -132,7 +132,7 @@ function _lcobPintar(){
     <div class="lcob-r" style="${TPL};padding:5px 12px;border-bottom:1px solid var(--b1);font-size:12px">
       <span style="color:var(--t2);font-family:var(--mono)">${_lcobFecha(x.rec.fecha)}</span>
       <span style="font-family:var(--mono);color:var(--acc)">${esc(_lcobRecNum(x.rec))}</span>
-      ${_lcobCotCel(x.rec._cot)}
+      ${_lcobCotCel(_lcobDet()?[]:x.rec._cot)}
       <span style="font-family:var(--mono);color:var(--t2)">${esc((x.rec.cliente||'').trim())}</span>
       <span title="${esc(_lcobCliRazon(x.rec.cliente,x.rec))}" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">${esc(_lcobCliRazon(x.rec.cliente,x.rec))}</span>
       <span style="font-family:var(--mono);color:var(--t2)">${esc(_lcobVend(x.rec.cliente,x.rec))}</span>
@@ -183,7 +183,7 @@ function _lcobHead(){
 // ── Exportar / Imprimir ──
 function _lcobExportRows(){
   return (_lcobRows||[]).map(x=>({
-    fecha:_lcobFecha(x.rec.fecha), recibo:_lcobRecNum(x.rec), cot:_lcobCotTxt(x.rec._cot),
+    fecha:_lcobFecha(x.rec.fecha), recibo:_lcobRecNum(x.rec), cot:_lcobDet()?'':_lcobCotTxt(x.rec._cot),
     codigo:x.rec.cliente||'', razon:_lcobCliRazon(x.rec.cliente,x.rec),
     vend:_lcobVend(x.rec.cliente,x.rec),
     efectivo:x.ins.efectivo, transf:x.ins.transf, cheqF:x.ins.cheqF, cheqE:x.ins.cheqE,
