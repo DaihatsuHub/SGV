@@ -9,11 +9,9 @@
 let _tmAdj=[], _tmNotas='';
 // Qué adjuntos se leyeron y cuáles no (para saber por qué falta alguno)
 function _tmAdjHtml(){
-  if(!_tmAdj.length) return '<div style="font-size:11.5px;color:var(--t3);margin-bottom:8px">📎 Los mails elegidos no tenían adjuntos.</div>';
-  const ok=_tmAdj.filter(a=>a.usado), no=_tmAdj.filter(a=>!a.usado);
-  return `<div style="font-size:11.5px;color:var(--t2);margin-bottom:8px">📎 Se leyeron ${ok.length} adjunto(s)`
-    +(ok.length?': '+ok.map(a=>_tmEsc(a.nombre)).join(', '):'')
-    +(no.length?`<br><span style="color:#b45309">No se leyeron: ${no.map(a=>_tmEsc(a.nombre)+' ('+_tmEsc(a.motivo||'')+')').join(', ')}</span>`:'')+'</div>';
+  // Sólo se avisa si algún adjunto NO se pudo leer (Ricardo, Dic 2026)
+  const no=_tmAdj.filter(a=>!a.usado);
+  return no.length?`<div style="font-size:11.5px;color:#b45309;margin-bottom:8px">📎 No se leyeron: ${no.map(a=>_tmEsc(a.nombre)+' ('+_tmEsc(a.motivo||'')+')').join(', ')}</div>`:'';
 }
 let _tmMails=[], _tmFilas=[], _tmDestino='trf';   // 'recibo' = van a las transferencias del recibo en curso
 function _tmEsc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
