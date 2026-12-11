@@ -374,6 +374,7 @@ function renderCtip() {
         if(col.field==='tab_stk')    return pill(c.tab_stk);
         if(col.field==='tab_fact')   return pill(c.tab_fact);
         if(col.field==='tab_percib') return pill(c.tab_percib);
+        if(col.field==='cae')        return pill(c.cae);
         return `<span class="col-sm">${esc(String(c[col.field]||''))}</span>`;
       }).join('') +
     `</div>`;
@@ -450,6 +451,7 @@ function ctipAlta() {
   setTog('ctip-tog-stk','ctip-stk',false);
   setTog('ctip-tog-fact','ctip-fact',false);
   setTog('ctip-tog-percib','ctip-percib',false);
+  setTog('ctip-tog-cae','ctip-cae',false);
   document.getElementById('ctip-mtit').textContent='Nuevo Tipo de Comprobante';
   setMtag('ctip-mtag','ALTA','tag-a');
   document.getElementById('ov-ctip').classList.add('open');
@@ -467,6 +469,7 @@ function ctipModif() {
   setTog('ctip-tog-stk','ctip-stk',!!c.tab_stk);
   setTog('ctip-tog-fact','ctip-fact',!!c.tab_fact);
   setTog('ctip-tog-percib','ctip-percib',!!c.tab_percib);
+  setTog('ctip-tog-cae','ctip-cae',!!c.cae);
   document.getElementById('ctip-mtit').textContent=`Modificar: ${c.empresa}${c.prefijo} ${TIPO_LABEL[c.tipo]||c.tipo}`;
   setMtag('ctip-mtag','MODIFICACIÓN','tag-m');
   document.getElementById('ov-ctip').classList.add('open');
@@ -494,12 +497,13 @@ async function saveCtip() {
   const tabStk=document.getElementById('ctip-stk').value==='1';
   const tabFact=document.getElementById('ctip-fact').value==='1';
   const tabPercib=document.getElementById('ctip-percib').value==='1';
+  const pideCae=document.getElementById('ctip-cae').value==='1';
   if(!prefijo||prefijo.length!==3){toast('El prefijo debe tener exactamente 3 caracteres','err');return;}
   const data={empresa,prefijo,tipo,ultimo_nro:ultimo,contable};
   const id = window._ctipe==='A' ? null : (filtCtip()[ctipSelIdx]?.id);
   syncSaving();
   try {
-    const res=await apiPost('/comp_tipos/guardar',{ id, empresa, prefijo, tipo, ultimo_nro:ultimo, contable, tab_stk:tabStk, tab_fact:tabFact, tab_percib:tabPercib,
+    const res=await apiPost('/comp_tipos/guardar',{ id, empresa, prefijo, tipo, ultimo_nro:ultimo, contable, tab_stk:tabStk, tab_fact:tabFact, tab_percib:tabPercib, cae:pideCae,
       descripcion:(document.getElementById('ctip-desc')?.value||'').trim() });
     if(!res.ok){ syncErr(); toast(res.error||'No se pudo guardar','err'); return; }
     await sbLoadCtips(); closeOv('ov-ctip'); ctipSelIdx=null; renderCtip();

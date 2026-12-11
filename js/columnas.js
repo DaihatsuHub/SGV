@@ -111,6 +111,7 @@ const COL_DEFS = {
     {field:'tab_stk',    label:'Mueve Stock',   width:'100px', align:'center', active:true},
     {field:'tab_fact',   label:'P/Facturar',    width:'100px', align:'center', active:true},
     {field:'tab_percib', label:'Perc. IIBB',   width:'100px', align:'center', active:true},
+    {field:'cae',        label:'CAE',           width:'70px',  align:'center', active:true},
   ]
 };
 

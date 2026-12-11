@@ -1731,6 +1731,11 @@
           <span class="tog-lbl">Perc. IIBB</span>
           <input type="hidden" id="ctip-percib" value="0">
         </div>
+        <div class="tog-wrap" title="Al facturar se le pide CAE a AFIP sólo a los tipos que tengan esto activado">
+          <button class="tog" id="ctip-tog-cae" onclick="togBtn('ctip-tog-cae','ctip-cae')"></button>
+          <span class="tog-lbl">Pide CAE</span>
+          <input type="hidden" id="ctip-cae" value="0">
+        </div>
       </div>
     </div>
     <div class="mft">
@@ -2608,7 +2613,7 @@
 <script src="js/supabase.js?v=2"></script>
 <script src="js/ui.js?v=15"></script>
 <script src="js/listamovil.js?v=1"></script>
-<script src="js/columnas.js?v=2"></script>
+<script src="js/columnas.js?v=3"></script>
 <script src="js/nav.js?v=2"></script>
 <script src="js/articulos.js?v=4"></script>
 <script src="js/clientes.js?v=3"></script>
@@ -2618,7 +2623,7 @@
 <script src="js/reglas.js"></script>
 <script src="js/reglas2.js"></script>
 <script src="js/permisos.js?v=2"></script>
-<script src="js/facturacion.js?v=3"></script>
+<script src="js/facturacion.js?v=4"></script>
 <script src="js/mailpdf.js?v=2"></script>
 <script src="js/despachos.js"></script>
 <script src="js/saldos.js"></script>
