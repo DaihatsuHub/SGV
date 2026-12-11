@@ -146,14 +146,16 @@ function saveTab() {
     const d = {TABLA:_tabEditTipo,CODIGO:cod,DETALLE:det,
       STRING1:document.getElementById('tf-s1').value.trim(),
       STRING2:s2val,STRING3:'',FECHA1:''};
-    if(_tabEditTipo==='VEND'){ d.STRING1=String(parseFloat(document.getElementById('tf-com').value)||0); d.STRING2=document.getElementById('tf-ger').checked?'S':''; }
+    if(_tabEditTipo==='VEND'){ d.STRING1=String(parseFloat(document.getElementById('tf-com').value)||0); d.STRING2=document.getElementById('tf-ger').checked?'S':'';
+      d.TEL=document.getElementById('tf-vtel').value.trim(); d.MAIL=document.getElementById('tf-vmail').value.trim();
+      if(d.MAIL && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.MAIL)){ toast('El mail del vendedor no es válido','err'); return; } }
     if (!TABLAS[_tabEditTipo]) TABLAS[_tabEditTipo]=[];
     if (_tabEditMode==='A' && TABLAS[_tabEditTipo].find(r=>r.CODIGO===cod)) { toast('Código ya existe','err'); return; }
     // PRIMERO se graba en el server y SÓLO si confirma se actualiza la pantalla.
     // Antes era al revés y sin esperar la respuesta: si el server rechazaba el
     // alta, el registro aparecía igual y se perdía al recargar la página.
     const tipo=_tabEditTipo, modo=_tabEditMode;
-    apiPost('/tablas/guardar',{ tabla:tipo, codigo:d.CODIGO, detalle:d.DETALLE, string1:d.STRING1, string2:d.STRING2 })
+    apiPost('/tablas/guardar',{ tabla:tipo, codigo:d.CODIGO, detalle:d.DETALLE, string1:d.STRING1, string2:d.STRING2, ...(d.TEL!==undefined?{telefono:d.TEL, mail:d.MAIL}:{}) })
       .then(res=>{
         if(!res || res.ok===false){ toast('No se grabó: '+((res&&res.error)||'error del servidor'),'err'); return; }
         if (modo==='A') {
@@ -182,12 +184,14 @@ function saveTab() {
     STRING2: document.getElementById('tf-s2').value.trim(),
     STRING3: '', FECHA1: ''
   };
-  if(tabActiva==='VEND'){ d.STRING1=String(parseFloat(document.getElementById('tf-com').value)||0); d.STRING2=document.getElementById('tf-ger').checked?'S':''; }
+  if(tabActiva==='VEND'){ d.STRING1=String(parseFloat(document.getElementById('tf-com').value)||0); d.STRING2=document.getElementById('tf-ger').checked?'S':'';
+    d.TEL=document.getElementById('tf-vtel').value.trim(); d.MAIL=document.getElementById('tf-vmail').value.trim();
+    if(d.MAIL && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.MAIL)){ toast('El mail del vendedor no es válido','err'); return; } }
   if (!TABLAS[tabActiva]) TABLAS[tabActiva] = [];
   if (window._te==='A' && TABLAS[tabActiva].find(r=>r.CODIGO===cod)) { toast('Código ya existe','err'); return; }
   // PRIMERO el server; la pantalla se actualiza SÓLO si confirma
   const tipo=tabActiva, modo=window._te;
-  apiPost('/tablas/guardar',{ tabla:tipo, codigo:d.CODIGO, detalle:d.DETALLE, string1:d.STRING1, string2:d.STRING2 })
+  apiPost('/tablas/guardar',{ tabla:tipo, codigo:d.CODIGO, detalle:d.DETALLE, string1:d.STRING1, string2:d.STRING2, ...(d.TEL!==undefined?{telefono:d.TEL, mail:d.MAIL}:{}) })
     .then(res=>{
       if(!res || res.ok===false){ toast('No se grabó: '+((res&&res.error)||'error del servidor'),'err'); return; }
       if (modo==='A') {
@@ -252,6 +256,14 @@ function renderTabGral(tipo) {
     const c3 = tipo==='VEND' ? (r.STRING1||'0')+'%' : (tipo==='CTAB' ? _tabBancoDesc(r.STRING1) : (r.STRING1||''));
     const c4 = (tipo==='VEND' && r.STRING2==='S') ? '<span class="pill ps">👥 Gerencia</span>'
              : (tipo==='CTAB' ? (r.STRING2==='T'?'Tressa':(r.STRING2==='H'?'Hatsu':esc(r.STRING2||''))) : '');
+    if(tipo==='VEND') return `<div class="tr-tab ${sel}" style="grid-template-columns:var(--vend-cols)" onclick="selTabGral('${tipo}',${i})">
+      <span class="col-cod">${esc(r.CODIGO)}</span>
+      <span class="col-des">${esc(r.DETALLE)}</span>
+      <span class="col-sm">${esc(r.TEL||'')}</span>
+      <span class="col-sm" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.MAIL||'')}</span>
+      <span class="col-sm">${esc(c3)}</span>
+      <span class="col-ctr">${c4}</span>
+    </div>`;
     return `<div class="tr-tab ${sel}" onclick="selTabGral('${tipo}',${i})">
       <span class="col-cod">${esc(r.CODIGO)}</span>
       <span class="col-des">${esc(r.DETALLE)}</span>
@@ -268,10 +280,13 @@ function _tabVendUI(tipo, r){
   const isV = (tipo==='VEND');
   document.getElementById('tf-com-grp').style.display = isV?'flex':'none';
   document.getElementById('tf-ger-grp').style.display = isV?'flex':'none';
+  ['tf-vtel-grp','tf-vmail-grp'].forEach(id=>{ const g=document.getElementById(id); if(g) g.style.display=isV?'flex':'none'; });
   document.getElementById('tf-s1').closest('.fgrp').style.display = isV?'none':'flex';
   if(isV){
     document.getElementById('tf-com').value = r ? (parseFloat(r.STRING1)||0) : 0;
     document.getElementById('tf-ger').checked = r ? (r.STRING2==='S') : false;
+    document.getElementById('tf-vtel').value  = r ? (r.TEL||'') : '';
+    document.getElementById('tf-vmail').value = r ? (r.MAIL||'') : '';
   }
 }
 

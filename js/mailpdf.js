@@ -40,11 +40,24 @@ function _mpForm(win, o, armarPdf){
   const selEmp=(o.empresas&&o.empresas.length>1)
     ? `<label style="font-size:12px;color:#555">Enviar desde</label>
        <select id="mp-emp" style="${inp}">${o.empresas.map(e=>`<option value="${e}"${e===o.empresa?' selected':''}>${EMPN[e]||e}</option>`).join('')}</select>` : '';
-  ov.innerHTML=`<div style="background:#fff;border-radius:8px;padding:18px 20px;width:460px;max-width:92vw;box-shadow:0 8px 30px rgba(0,0,0,.3)">
+  // Vendedor del cliente: si tiene mail se ofrece mandárselo también (Dic 2026)
+  const vd=(o.vend && typeof TABLAS!=='undefined') ? (TABLAS['VEND']||[]).find(v=>String(v.CODIGO||'').trim()===String(o.vend).trim()) : null;
+  const vMail=String(vd?.MAIL||'').trim();
+  const llave=(id,on)=>`<label style="position:relative;display:inline-block;width:36px;height:20px;flex:none;cursor:pointer">
+      <input type="checkbox" id="${id}" ${on?'checked':''} style="opacity:0;width:0;height:0">
+      <span class="mp-sl" style="position:absolute;inset:0;border-radius:20px;transition:.15s"></span></label>`;
+  const vendHtml = vMail ? `
+    <div style="display:flex;align-items:center;gap:10px;margin:2px 0 10px">${llave('mp-v-on',false)}
+      <div style="font-size:13px"><b>Vendedor</b> ${_mpEsc(String(vd.DETALLE||vd.CODIGO).trim())} <span style="color:#666">· ${_mpEsc(vMail)}</span></div></div>` : '';
+  ov.innerHTML=`<style>#mp-ov .mp-sl{background:#bbb}#mp-ov .mp-sl:before{content:"";position:absolute;width:16px;height:16px;left:2px;top:2px;background:#fff;border-radius:50%;transition:.15s}
+      #mp-ov input:checked+.mp-sl{background:#0e7c4a}#mp-ov input:checked+.mp-sl:before{transform:translateX(16px)}</style>
+    <div style="background:#fff;border-radius:8px;padding:18px 20px;width:460px;max-width:92vw;box-shadow:0 8px 30px rgba(0,0,0,.3)">
     <div style="font-size:16px;font-weight:700;margin-bottom:12px">✉ Enviar ${_mpEsc(ref)}</div>
     ${selEmp}
-    <label style="font-size:12px;color:#555">Para <span style="color:#999">(varios: separados por coma)</span></label>
+    <div style="display:flex;align-items:center;gap:10px">${vMail?llave('mp-c-on',true):''}
+      <label style="font-size:12px;color:#555">${vMail?'<b style="color:#222;font-size:13px">Cliente</b> — ':''}Para <span style="color:#999">(varios: separados por coma)</span></label></div>
     <input id="mp-para" style="${inp}" value="${_mpEsc(o.para||'')}" placeholder="mail@cliente.com">
+    ${vendHtml}
     <label style="font-size:12px;color:#555">Asunto</label>
     <input id="mp-asunto" style="${inp}" value="${_mpEsc(o.asunto||ref)}">
     <label style="font-size:12px;color:#555">Mensaje</label>
@@ -61,8 +74,11 @@ Saludos cordiales.</textarea>
   $('mp-cancel').onclick=()=>ov.remove();
   if(!o.para) $('mp-para').focus();
   $('mp-ok').onclick=async()=>{
-    const para=_mpMailsOk($('mp-para').value);
-    if(!para){ est('Revisá el mail: no es válido','#b91c1c'); $('mp-para').focus(); return; }
+    const aCli = $('mp-c-on') ? $('mp-c-on').checked : true, aVen = !!($('mp-v-on') && $('mp-v-on').checked);
+    if(!aCli && !aVen){ est('Elegí a quién mandarlo: cliente, vendedor o los dos','#b91c1c'); return; }
+    let para=[];
+    if(aCli){ const pc=_mpMailsOk($('mp-para').value); if(!pc){ est('Revisá el mail del cliente: no es válido','#b91c1c'); $('mp-para').focus(); return; } para=pc; }
+    if(aVen && !para.includes(vMail)) para.push(vMail);
     $('mp-ok').disabled=$('mp-cancel').disabled=true;
     try{
       est('Armando el PDF…');
