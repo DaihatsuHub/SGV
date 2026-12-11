@@ -6,7 +6,7 @@
       repetidas.
    3. Se revisa / corrige y se confirma: cada una se graba con /transferencias/guardar.
    =========================================================================== */
-let _tmAdj=[];
+let _tmAdj=[], _tmNotas='';
 // Qué adjuntos se leyeron y cuáles no (para saber por qué falta alguno)
 function _tmAdjHtml(){
   if(!_tmAdj.length) return '<div style="font-size:11.5px;color:var(--t3);margin-bottom:8px">📎 Los mails elegidos no tenían adjuntos.</div>';
@@ -92,7 +92,7 @@ async function _tmLeer(){
     const r=await apiPost('/mail/transferencias',{ empresa:emp, uids });
     if(!r.ok) throw new Error(r.error||'Error');
     _tmFilas=(r.filas||[]).map(f=>({...f,_on:!f.repetida}));
-    _tmAdj=r.adjuntos||[];
+    _tmAdj=r.adjuntos||[]; _tmNotas=r.notas||'';
     _tmPaso2();
   }catch(e){
     c.innerHTML='<div class="empty" style="margin-top:40px;color:var(--red)">⚠️ '+_tmEsc(e.message)+'</div>';
@@ -105,7 +105,8 @@ async function _tmLeer(){
 function _tmPaso2(){
   const c=document.getElementById('tm-cuerpo'), p=document.getElementById('tm-pie');
   if(!_tmFilas.length){
-    c.innerHTML=_tmAdjHtml()+'<div class="empty" style="margin-top:40px">No se encontraron transferencias en esos mails</div>';
+    c.innerHTML=_tmAdjHtml()+'<div class="empty" style="margin-top:40px">No se encontraron transferencias en esos mails'
+      +(_tmNotas?'<div style="margin-top:10px;font-size:12px;color:var(--t2)">La IA dice: '+_tmEsc(_tmNotas)+'</div>':'')+'</div>';
     p.innerHTML='<div style="flex:1"></div><button class="btn" onclick="_tmPaso1()">← Volver</button>'; return;
   }
   const G='display:grid;grid-template-columns:50px 140px 150px minmax(200px,1fr);gap:8px;align-items:center;padding:5px 8px';
