@@ -761,7 +761,7 @@ async function renderFacDetalle(f, vista) {
   const items=await sbLoadItemsFac(f.fac_nro);
   const tipoChar=facGetTipo(f.fac_nro);
   const prefijo2=facGetPrefijo(f.fac_nro);
-  const ctip2=CTIPS.find(c=>c.prefijo===prefijo2);
+  const ctip2=CTIPS.find(c=>c.prefijo===prefijo2&&c.tipo===tipoChar)||CTIPS.find(c=>c.prefijo===prefijo2);
   const contColor2=ctip2?(ctip2.contable?'var(--acc)':'var(--red)'):'var(--acc)';
   const esBorrador=f.fac_afip_st==='pendiente'&&!f.fac_cae;
   const esContable = ctip2 ? !!ctip2.contable : true;
@@ -817,6 +817,8 @@ async function renderFacDetalle(f, vista) {
   // Un comprobante que NO BAJA DEPÓSITO no es fiscal: no se le pide CAE ni se
   // imprime como factura, aunque el tipo esté marcado como contable.
   const _esContable = ctip2 ? (!!ctip2.contable && !!ctip2.tab_fact) : true;
+  // Se le pide CAE a AFIP sólo si el tipo tiene "Pide CAE" (Ricardo, Dic 2026)
+  const _pideCae = ctip2 ? !!ctip2.cae : false;
   const _puedeAnular = _puedeBajaFac && !f.fac_anul && !f.fac_cae && _saldoIgual;
   // ELIMINAR: borra el registro y libera el número, por eso sólo dentro del mes
   // de la factura. Mismas condiciones que anular (sin CAE, sin cobros) más la
@@ -839,11 +841,11 @@ async function renderFacDetalle(f, vista) {
         <span>✅ CAE: ${f.fac_cae} &nbsp;·&nbsp; Vto: ${f.fac_cae_vto||'—'}</span>
         ${_esContable&&!sgvBtnOculto('fac-imprimir')?`<button onclick="facImprimir('afip')" class="btn scs" style="padding:3px 10px;font-size:11px">🖨 Imprimir</button>`:''}
       </div>`
-    :esBorrador
+    :(esBorrador&&_pideCae)
       ?`<div style="background:#2a2a1a;border-radius:6px;padding:8px 12px;font-size:11px;color:#facc15;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between">
           <span>⚠️ Borrador — pendiente de autorización AFIP</span>
           ${_esContable&&!sgvBtnOculto('fac-verformato')?`<button onclick="facImprimir('afip')" class="btn" style="padding:3px 10px;font-size:11px" title="Ver el formato factura antes de autorizar. Sale marcado SIN VALOR FISCAL.">🖨 Ver formato factura</button>`:''}
-          ${_esContable&&!sgvBtnOculto('fac-afip')?`<button onclick="facAutorizarAfip('${f.fac_nro}')" class="btn pri" style="padding:3px 10px;font-size:11px;background:#b45309;border-color:#b45309">⚡ Autorizar AFIP</button>`:''}
+          ${_pideCae&&!sgvBtnOculto('fac-afip')?`<button onclick="facAutorizarAfip('${f.fac_nro}')" class="btn pri" style="padding:3px 10px;font-size:11px;background:#b45309;border-color:#b45309">⚡ Autorizar AFIP</button>`:''}
         </div>`
       :'';
 
