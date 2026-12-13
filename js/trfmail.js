@@ -140,19 +140,30 @@ async function _tmLeer(){
           _tmFilas.push({...f,_on:!f.repetida, _ord:tareas.indexOf(t), _cuerpo:/^(texto del mail|mail reenviado)/.test(t.nombre)});
         }
       }catch(e){ errores.push(t.nombre+': '+e.message); }
-      hechas++; pinta(hechas, t.nombre);
+      hechas++; _tmProg.hechas=hechas;
+      if(_tmEsperando===null) _tmProgPie(); else if(_tmEsperando<_tmManual.length) _tmManualVer(_tmEsperando); else pinta(hechas, t.nombre);
     }
   };
+  // Se lee EN SEGUNDO PLANO y se va mostrando cada comprobante apenas está
+  // leído: mientras revisás uno, se leen los siguientes (Ricardo, Dic 2026)
   pinta(0, tareas[0]?.nombre);
+  _tmLeyendo=true; _tmEsperando=0; _tmProg={ hechas:0, N };
   await Promise.all([una(),una(),una(),una()]);
+  _tmLeyendo=false;
   // Cuerpo vs adjuntos del MISMO mail: si el importe está en un comprobante adjunto,
   // se queda el del adjunto (trae la fecha del comprobante) — Ricardo, Dic 2026
   _tmFilas=_tmFilas.filter(f=>!(f._cuerpo && _tmFilas.some(x=>!x._cuerpo && x.uid===f.uid && Math.abs((x.importe||0)-(f.importe||0))<0.01)));
   _tmFilas.sort((x,y)=>(x._ord||0)-(y._ord||0));
   pinta(N,'');
   _tmNotas=[...notas, ...errores.map(e=>'⚠ '+e)].join(' · ');
-  _tmManual.sort((x,y)=>x._ord-y._ord);
-  if(_tmManual.length) _tmManualVer(0); else _tmPaso2();
+  // Si estaba esperando el siguiente (o no hubo comprobantes), sigue solo
+  if(_tmEsperando!==null){ if(_tmEsperando<_tmManual.length) _tmManualVer(_tmEsperando); else _tmPaso2(); }
+  else _tmProgPie();
+}
+let _tmLeyendo=false, _tmEsperando=null, _tmProg={hechas:0,N:0};
+function _tmProgPie(){
+  const e=document.getElementById('tm-prog'); if(!e) return;
+  e.innerHTML=_tmLeyendo?`⏳ Leyendo… ${_tmProg.hechas} de ${_tmProg.N}`:`✔ Lectura terminada (${_tmProg.N})`;
 }
 
 // ── Comprobantes que no se pudieron leer: se muestran de a uno y se pide
@@ -172,8 +183,12 @@ function _tmVisor(adj){
 // (fecha e importe), editable; Continuar pasa al siguiente (Ricardo, Dic 2026)
 function _tmManualVer(k){
   const c=document.getElementById('tm-cuerpo'), p=document.getElementById('tm-pie');
-  if(k>=_tmManual.length){ _tmPaso2(); return; }
   if(k<0) k=0;
+  if(k>=_tmManual.length){
+    if(_tmLeyendo){ _tmEsperando=k; c.innerHTML='<div class="empty" style="margin-top:60px">⏳ Leyendo el siguiente comprobante… ('+_tmProg.hechas+' de '+_tmProg.N+')</div>'; p.innerHTML=''; return; }
+    _tmEsperando=null; _tmPaso2(); return;
+  }
+  _tmEsperando=null;
   const m=_tmManual[k];
   let fs=_tmFilas.filter(f=>f._item===m.id);
   const sug=_tmManualFecha();
@@ -199,7 +214,8 @@ function _tmManualVer(k){
           <button class="btn" style="flex:1" onclick="_tmPaso2()" title="Ver la lista con todo lo leído">Ir a la lista</button>
         </div>
       </div></div>`;
-  p.innerHTML=`<span style="font-size:12px;color:var(--t2)">${_tmFilas.length} transferencia(s) hasta ahora</span><div style="flex:1"></div>`;
+  p.innerHTML=`<span style="font-size:12px;color:var(--t2)">${_tmFilas.length} transferencia(s) hasta ahora · <span id="tm-prog"></span></span><div style="flex:1"></div>`;
+  _tmProgPie();
   setTimeout(()=>{ const e=document.querySelector('.tm-r-imp'); if(e){ e.focus(); e.select(); } },50);
 }
 // Fecha sugerida: la que más se repite entre las que sí se leyeron
