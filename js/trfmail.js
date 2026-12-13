@@ -176,7 +176,7 @@ function _tmVisor(adj){
   const url=_tmAdjUrl(adj);
   return /pdf/.test(adj.tipo)
     ? `<iframe src="${url}" style="width:100%;height:100%;border:0;background:#fff"></iframe>`
-    : `<img src="${url}" style="max-width:100%;max-height:100%;object-fit:contain;display:block;margin:auto">`;
+    : `<img src="${url}" style="width:100%;height:100%;object-fit:contain;display:block" title="Clic para ver en tamaño real" onclick="this.style.objectFit=this.style.objectFit==='contain'?'none':'contain'">`;
 }
 // Revisión UNO POR UNO de cada comprobante: la imagen y lo que se detectó
 // (fecha e importe), editable; Continuar pasa al siguiente (Ricardo, Dic 2026)
@@ -194,7 +194,7 @@ function _tmManualVer(k){
   if(!fs.length) fs=[{ fecha:'', importe:'' }];
   const leido=_tmFilas.some(f=>f._item===m.id);
   c.innerHTML=`<div style="display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px;height:min(68vh,720px)">
-      <div style="background:#222;border-radius:6px;overflow:auto;display:flex;align-items:center;justify-content:center">${_tmVisor(m.adj)}</div>
+      <div style="background:#222;border-radius:6px;overflow:auto;min-height:0;height:100%">${_tmVisor(m.adj)}</div>
       <div style="display:flex;flex-direction:column;gap:9px">
         <div style="font-size:14px;font-weight:700">Comprobante ${k+1} de ${_tmManual.length}</div>
         <div style="font-size:12px;color:${leido?'var(--t2)':'#b45309'}">${leido?'Revisá lo que se leyó y corregí si hace falta.':'No se pudo leer: cargá los datos mirando la imagen.'}</div>
@@ -249,7 +249,7 @@ function _tmVerAdj(i){
   ov.onclick=e=>{ if(e.target===ov) ov.remove(); };
   ov.innerHTML=`<div class="modal" style="width:min(900px,94vw);height:88vh;display:flex;flex-direction:column">
     <div class="mhd"><span class="mtit">🖼 ${_tmEsc(f._adj.nombre||'Comprobante')}</span><button class="mcls" onclick="this.closest('.ov').remove()">✕</button></div>
-    <div style="flex:1;background:#222;overflow:auto;display:flex;align-items:center;justify-content:center">${_tmVisor(f._adj)}</div></div>`;
+    <div style="flex:1;background:#222;overflow:auto;min-height:0">${_tmVisor(f._adj)}</div></div>`;
   document.body.appendChild(ov);
 }
 
