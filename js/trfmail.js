@@ -6,7 +6,7 @@
       repetidas.
    3. Se revisa / corrige y se confirma: cada una se graba con /transferencias/guardar.
    =========================================================================== */
-let _tmAdj=[], _tmNotas='', _tmSinTrf=[];
+let _tmAdj=[], _tmNotas='', _tmSinTrf=[], _tmManual=[];
 // Qué adjuntos se leyeron y cuáles no (para saber por qué falta alguno)
 // Adjuntos de los que la IA no sacó ninguna transferencia, con su explicación
 function _tmSinHtml(){
@@ -93,7 +93,7 @@ async function _tmLeer(){
   const emp=document.getElementById('tm-emp').value;
   const c=document.getElementById('tm-cuerpo');
   document.getElementById('tm-pie').innerHTML='';
-  _tmFilas=[]; _tmAdj=[]; _tmSinTrf=[]; const notas=[], errores=[];
+  _tmFilas=[]; _tmAdj=[]; _tmSinTrf=[]; _tmManual=[]; const notas=[], errores=[];
   c.innerHTML='<div class="empty" style="margin-top:50px">📎 Abriendo los mails…</div>';
   // 1. Qué partes tiene cada mail
   let tareas=[];
@@ -128,8 +128,13 @@ async function _tmLeer(){
       try{
         const r=await apiPost('/mail/transferencias',{ empresa:emp, uid:t.uid, pieza:t.pieza });
         if(!r.ok) throw new Error(r.error||'Error');
-        if(!(r.filas||[]).length) _tmSinTrf.push({ nombre:t.nombre, nota:r.notas||'' });
+        const esCuerpo=/^(texto del mail|mail reenviado)/.test(t.nombre);
+        // Cada comprobante (foto / PDF) se revisa uno por uno con lo que se detectó
+        const item = r.adj ? { id:'it'+t.uid+'_'+t.pieza, uid:t.uid, nombre:t.nombre, adj:r.adj, nota:r.notas||'', _ord:tareas.indexOf(t) } : null;
+        if(item) _tmManual.push(item);
+        else if(!(r.filas||[]).length && !esCuerpo) _tmSinTrf.push({ nombre:t.nombre, nota:r.notas||'' });
         for(const f of (r.filas||[])){
+          if(item){ f._adj=r.adj; f._item=item.id; }
           // La misma transferencia en el texto y en el adjunto del mismo mail: una sola
           if(_tmFilas.some(x=>x.uid===f.uid && x.fecha===f.fecha && Math.abs((x.importe||0)-(f.importe||0))<0.01)) continue;
           _tmFilas.push({...f,_on:!f.repetida, _ord:tareas.indexOf(t), _cuerpo:/^(texto del mail|mail reenviado)/.test(t.nombre)});
@@ -145,15 +150,99 @@ async function _tmLeer(){
   _tmFilas=_tmFilas.filter(f=>!(f._cuerpo && _tmFilas.some(x=>!x._cuerpo && x.uid===f.uid && Math.abs((x.importe||0)-(f.importe||0))<0.01)));
   _tmFilas.sort((x,y)=>(x._ord||0)-(y._ord||0));
   pinta(N,'');
-  if(!_tmFilas.length && !errores.length && N) notas.push('Ningún comprobante mostraba una transferencia legible.');
   _tmNotas=[...notas, ...errores.map(e=>'⚠ '+e)].join(' · ');
-  _tmPaso2();
+  _tmManual.sort((x,y)=>x._ord-y._ord);
+  if(_tmManual.length) _tmManualVer(0); else _tmPaso2();
+}
+
+// ── Comprobantes que no se pudieron leer: se muestran de a uno y se pide
+//    fecha e importe a quien carga (Ricardo, Dic 2026) ──
+function _tmAdjUrl(adj){
+  const bin=atob(adj.data), u=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
+  return URL.createObjectURL(new Blob([u],{type:adj.tipo}));
+}
+function _tmVisor(adj){
+  const url=_tmAdjUrl(adj);
+  return /pdf/.test(adj.tipo)
+    ? `<iframe src="${url}" style="width:100%;height:100%;border:0;background:#fff"></iframe>`
+    : `<img src="${url}" style="max-width:100%;max-height:100%;object-fit:contain;display:block;margin:auto">`;
+}
+// Revisión UNO POR UNO de cada comprobante: la imagen y lo que se detectó
+// (fecha e importe), editable; Continuar pasa al siguiente (Ricardo, Dic 2026)
+function _tmManualVer(k){
+  const c=document.getElementById('tm-cuerpo'), p=document.getElementById('tm-pie');
+  if(k>=_tmManual.length){ _tmPaso2(); return; }
+  if(k<0) k=0;
+  const m=_tmManual[k];
+  let fs=_tmFilas.filter(f=>f._item===m.id);
+  const sug=_tmManualFecha();
+  if(!fs.length) fs=[{ fecha:'', importe:'' }];
+  const leido=_tmFilas.some(f=>f._item===m.id);
+  c.innerHTML=`<div style="display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px;height:min(68vh,720px)">
+      <div style="background:#222;border-radius:6px;overflow:auto;display:flex;align-items:center;justify-content:center">${_tmVisor(m.adj)}</div>
+      <div style="display:flex;flex-direction:column;gap:9px">
+        <div style="font-size:14px;font-weight:700">Comprobante ${k+1} de ${_tmManual.length}</div>
+        <div style="font-size:12px;color:${leido?'var(--t2)':'#b45309'}">${leido?'Revisá lo que se leyó y corregí si hace falta.':'No se pudo leer: cargá los datos mirando la imagen.'}</div>
+        ${fs.map((f,n)=>`<div style="border:1px solid var(--b1);border-radius:6px;padding:8px;display:flex;flex-direction:column;gap:6px">
+          <label style="font-size:12px;color:var(--t2)">Fecha del movimiento</label>
+          <input class="finp tm-r-fec" type="date" value="${_tmEsc(f.fecha||sug)}" style="${f.fecha?'':'outline:2px solid #f59e0b'}">
+          <label style="font-size:12px;color:var(--t2)">Importe</label>
+          <input class="finp tm-r-imp" value="${f.importe?_tmEsc(Number(f.importe).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})):''}" placeholder="0,00"
+            style="text-align:right;font-weight:700;font-size:15px" onkeydown="if(event.key==='Enter'){event.preventDefault();_tmManualOk(${k})}">
+        </div>`).join('')}
+        <button class="btn pri" onclick="_tmManualOk(${k})">✔ Continuar</button>
+        <button class="btn" onclick="_tmManualNo(${k})">No es una transferencia</button>
+        <div style="flex:1"></div>
+        <div style="display:flex;gap:6px">
+          <button class="btn" style="flex:1" ${k?'':'disabled'} onclick="_tmManualVer(${k-1})">← Anterior</button>
+          <button class="btn" style="flex:1" onclick="_tmPaso2()" title="Ver la lista con todo lo leído">Ir a la lista</button>
+        </div>
+      </div></div>`;
+  p.innerHTML=`<span style="font-size:12px;color:var(--t2)">${_tmFilas.length} transferencia(s) hasta ahora</span><div style="flex:1"></div>`;
+  setTimeout(()=>{ const e=document.querySelector('.tm-r-imp'); if(e){ e.focus(); e.select(); } },50);
+}
+// Fecha sugerida: la que más se repite entre las que sí se leyeron
+function _tmManualFecha(){
+  const c={}; _tmFilas.forEach(f=>{ if(f.fecha) c[f.fecha]=(c[f.fecha]||0)+1; });
+  return Object.keys(c).sort((a,b)=>c[b]-c[a])[0]||'';
+}
+function _tmManualOk(k){
+  const m=_tmManual[k];
+  const F=[...document.querySelectorAll('.tm-r-fec')].map(e=>e.value), I=[...document.querySelectorAll('.tm-r-imp')].map(e=>_tmNum(e.value));
+  for(let n=0;n<F.length;n++){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(F[n])){ toast('Falta la fecha','err'); return; }
+    if(!(I[n]>0)){ toast('Falta el importe','err'); document.querySelectorAll('.tm-r-imp')[n].focus(); return; }
+  }
+  const viejas=_tmFilas.filter(f=>f._item===m.id);
+  _tmFilas=_tmFilas.filter(f=>f._item!==m.id);
+  F.forEach((fec,n)=>{
+    const v=viejas[n]||{ uid:m.uid, de:'', mail:m.nombre, _on:true, _ord:m._ord, _adj:m.adj, _item:m.id, _manual:true };
+    _tmFilas.push({ ...v, fecha:fec, importe:Math.round(I[n]*100)/100, _rev:true });
+  });
+  _tmFilas.sort((x,y)=>(x._ord||0)-(y._ord||0));
+  _tmManualVer(k+1);
+}
+function _tmManualNo(k){
+  const m=_tmManual[k];
+  _tmFilas=_tmFilas.filter(f=>f._item!==m.id);
+  _tmManualVer(k+1);
+}
+function _tmVerAdj(i){
+  const f=_tmFilas[i]; if(!f||!f._adj) return;
+  const ov=document.createElement('div'); ov.className='ov open'; ov.style.zIndex='3100';
+  ov.onclick=e=>{ if(e.target===ov) ov.remove(); };
+  ov.innerHTML=`<div class="modal" style="width:min(900px,94vw);height:88vh;display:flex;flex-direction:column">
+    <div class="mhd"><span class="mtit">🖼 ${_tmEsc(f._adj.nombre||'Comprobante')}</span><button class="mcls" onclick="this.closest('.ov').remove()">✕</button></div>
+    <div style="flex:1;background:#222;overflow:auto;display:flex;align-items:center;justify-content:center">${_tmVisor(f._adj)}</div></div>`;
+  document.body.appendChild(ov);
 }
 
 // ── Paso 2: revisar y confirmar ──
 // Por ahora sólo FECHA e IMPORTE (Ricardo, Dic 2026); la cuenta, una para todas.
 function _tmPaso2(){
   const c=document.getElementById('tm-cuerpo'), p=document.getElementById('tm-pie');
+  _tmFilas=_tmFilas.filter(f=>!(f._cuerpo && _tmFilas.some(x=>!x._cuerpo && x.uid===f.uid && Math.abs((x.importe||0)-(f.importe||0))<0.01)));
   if(!_tmFilas.length){
     c.innerHTML=_tmAdjHtml()+_tmSinHtml()+'<div class="empty" style="margin-top:40px">No se encontraron transferencias en esos mails'
       +(_tmNotas?'<div style="margin-top:10px;font-size:12px;color:var(--t2)">La IA dice: '+_tmEsc(_tmNotas)+'</div>':'')+'</div>';
@@ -172,7 +261,7 @@ function _tmPaso2(){
       <label class="tm-sw"><input type="checkbox" ${f._on?'checked':''} onchange="_tmFilas[${i}]._on=this.checked;_tmCuenta()"><span></span></label>
       <input class="finp" type="date" value="${_tmEsc(f.fecha)}" onchange="_tmFilas[${i}].fecha=this.value;this.style.outline=this.value?'':'2px solid #c0392b'" style="padding:3px 5px;${f.fecha?'':'outline:2px solid #c0392b'}" title="${f.fecha?'Fecha del comprobante':'El comprobante no muestra la fecha: completala'}">
       <input class="finp" value="${_tmEsc(String(f.importe).replace('.',','))}" onchange="_tmFilas[${i}].importe=_tmNum(this.value);_tmCuenta()" style="text-align:right;padding:3px 5px;font-weight:700">
-      <span style="color:var(--t2);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${_tmEsc(f.de+' · '+f.mail)}">${_tmEsc(f.de)}${f.repetida?' · <b style="color:#b45309">⚠ ya estaría cargada</b>':''}</span>
+      <span style="color:var(--t2);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${_tmEsc(f.de+' · '+f.mail)}">${f._adj?`<button class="btn" style="padding:0 6px;font-size:11px;margin-right:6px" onclick="_tmVerAdj(${i})" title="Ver el comprobante">🖼</button>`:''}${f._manual?'<b>✍ a mano</b> · ':(f._rev?'✔ revisado · ':'')}${_tmEsc(f.de||f.mail||'')}${f.repetida?' · <b style="color:#b45309">⚠ ya estaría cargada</b>':''}</span>
     </div>`).join('')}
     </div>
     <style>.tm-sw{position:relative;display:inline-block;width:36px;height:20px;cursor:pointer}.tm-sw input{opacity:0;width:0;height:0}
@@ -180,7 +269,8 @@ function _tmPaso2(){
       .tm-sw span:before{content:"";position:absolute;width:16px;height:16px;left:2px;top:2px;background:#fff;border-radius:50%;transition:.15s}
       .tm-sw input:checked+span{background:#0e7c4a}.tm-sw input:checked+span:before{transform:translateX(16px)}</style>`;
   p.innerHTML=`<span id="tm-tot" style="font-size:12.5px"></span><div style="flex:1"></div>
-    <button class="btn" onclick="_tmPaso1()">← Volver a los mails</button>
+ <button class="btn" onclick="_tmPaso1()">← Volver a los mails</button>
+    ${_tmManual.length?`<button class="btn" onclick="_tmManualVer(0)">🖼 Revisar uno por uno</button>`:''}
     <button class="btn pri" id="tm-ok" onclick="_tmConfirmar()">✔ ${_tmDestino==='recibo'?'Agregar al recibo':'Cargar las elegidas'}</button>`;
   _tmCuenta();
 }
