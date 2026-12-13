@@ -153,8 +153,7 @@ async function _tmLeer(){
   // Cuerpo vs adjuntos del MISMO mail: si el importe está en un comprobante adjunto,
   // se queda el del adjunto (trae la fecha del comprobante) — Ricardo, Dic 2026
   _tmFilas=_tmFilas.filter(f=>!(f._cuerpo && _tmFilas.some(x=>!x._cuerpo && x.uid===f.uid && Math.abs((x.importe||0)-(f.importe||0))<0.01)));
-  _tmFilas.sort((x,y)=>(x._ord||0)-(y._ord||0));
-  pinta(N,'');
+  // (sin redibujar: si estabas revisando un comprobante, sigue en pantalla)
   _tmNotas=[...notas, ...errores.map(e=>'⚠ '+e)].join(' · ');
   // Si estaba esperando el siguiente (o no hubo comprobantes), sigue solo
   if(_tmEsperando!==null){ if(_tmEsperando<_tmManual.length) _tmManualVer(_tmEsperando); else _tmPaso2(); }
