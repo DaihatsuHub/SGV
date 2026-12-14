@@ -552,6 +552,50 @@ document.addEventListener('input', e=>{
   document.addEventListener('mousedown', volver, true);
 })();
 
+// CLIENTES RECIENTES (Ricardo, Dic 2026): en cualquier buscador de clientes
+// (facturas, recibos, cta. cte., ficha…) arriba aparecen los últimos 6 que usó
+// ESE usuario. Se guarda en el navegador, por usuario.
+function _sgvCliRecKey(){ return 'sgvCliRec_'+String((typeof usuarioActual!=='undefined'&&usuarioActual&&usuarioActual.codigo)||'').trim(); }
+function sgvCliRecientes(){ try{ return JSON.parse(localStorage.getItem(_sgvCliRecKey())||'[]'); }catch(e){ return []; } }
+function _sgvEsListaCli(id){ return /cli-list$/.test(id||''); }
+// "1234 — RAZÓN" o "RAZÓN — 1234" → código si existe
+function _sgvCliCodDe(v){
+  const partes=String(v||'').split(' — ').map(x=>x.trim()).filter(Boolean);
+  const C=(typeof CLIS!=='undefined'&&CLIS)||[];
+  for(const p of partes){ if(C.some(c=>String(c.CLI_CODIGO||'').trim()===p)) return p; }
+  return null;
+}
+function sgvCliRecUsar(cod){
+  cod=String(cod||'').trim(); if(!cod) return;
+  const L=sgvCliRecientes().filter(x=>x!==cod); L.unshift(cod);
+  try{ localStorage.setItem(_sgvCliRecKey(), JSON.stringify(L.slice(0,6))); }catch(e){}
+}
+function _sgvCliRecOrdenar(dl){
+  if(!dl) return;
+  const R=sgvCliRecientes();
+  for(const o of [...dl.options]) if(o.dataset.rec){ delete o.dataset.rec; o.label=''; }
+  for(let i=R.length-1;i>=0;i--){
+    const o=[...dl.options].find(x=>_sgvCliCodDe(x.value)===R[i]);
+    if(o){ o.dataset.rec='1'; o.label='🕘 usado recientemente'; dl.insertBefore(o, dl.firstChild); }
+  }
+}
+function _sgvCliRecRegistrar(el){
+  const id=el.getAttribute('list')||el.dataset.listaPend;
+  if(!_sgvEsListaCli(id)) return;
+  const cod=_sgvCliCodDe(el.value); if(cod) sgvCliRecUsar(cod);
+}
+document.addEventListener('change', e=>{ if(e.target instanceof HTMLInputElement) _sgvCliRecRegistrar(e.target); }, true);
+document.addEventListener('input', e=>{
+  const el=e.target; if(!(el instanceof HTMLInputElement)) return;
+  const id=el.getAttribute('list'); if(!_sgvEsListaCli(id)) return;
+  const dl=document.getElementById(id); if(dl && [...dl.options].some(o=>o.value===el.value)) _sgvCliRecRegistrar(el);
+}, true);
+['mousedown','focusin'].forEach(ev=>document.addEventListener(ev, e=>{
+  const el=e.target; if(!(el instanceof HTMLInputElement)) return;
+  const id=el.getAttribute('list')||el.dataset.listaPend;
+  if(_sgvEsListaCli(id)) _sgvCliRecOrdenar(document.getElementById(id));
+}, true));
+
 // Grillas con títulos aparte (.th-tab arriba de .tbl-body): al correr los datos
 // hacia los costados, los títulos acompañan (Ricardo, Dic 2026)
 document.addEventListener('scroll', e=>{
