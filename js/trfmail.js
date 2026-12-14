@@ -126,7 +126,9 @@ async function _tmLeer(){
     while(sig<N){
       const t=tareas[sig++];
       try{
-        const r=await apiPost('/mail/transferencias',{ empresa:emp, uid:t.uid, pieza:t.pieza });
+        let r;
+        try{ r=await apiPost('/mail/transferencias',{ empresa:emp, uid:t.uid, pieza:t.pieza }); }
+        catch(e1){ await new Promise(z=>setTimeout(z,1500)); r=await apiPost('/mail/transferencias',{ empresa:emp, uid:t.uid, pieza:t.pieza }); }   // un reintento si se cortó
         if(!r.ok) throw new Error(r.error||'Error');
         const esCuerpo=/^(texto del mail|mail reenviado)/.test(t.nombre);
         // Cada comprobante (foto / PDF) se revisa uno por uno con lo que se detectó
@@ -137,8 +139,8 @@ async function _tmLeer(){
         else if(!(r.filas||[]).length && !esCuerpo) _tmSinTrf.push({ nombre:t.nombre, nota:r.notas||'' });
         for(const f of (r.filas||[])){
           if(item){ f._adj=r.adj; f._item=item.id; }
-          // La misma transferencia en el texto y en el adjunto del mismo mail: una sola
-          if(_tmFilas.some(x=>x.uid===f.uid && x.fecha===f.fecha && Math.abs((x.importe||0)-(f.importe||0))<0.01)) continue;
+          // (Ya NO se descartan iguales: el mismo día hay varias transferencias por el
+          //  mismo importe de distintas personas — Ricardo, Dic 2026)
           _tmFilas.push({...f,_on:!f.repetida, _ord:tareas.indexOf(t), _cuerpo:/^(texto del mail|mail reenviado)/.test(t.nombre)});
         }
       }catch(e){ errores.push(t.nombre+': '+e.message); }
