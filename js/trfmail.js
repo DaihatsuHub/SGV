@@ -132,7 +132,7 @@ async function _tmLeer(){
         if(!r.ok) throw new Error(r.error||'Error');
         const esCuerpo=/^(texto del mail|mail reenviado)/.test(t.nombre);
         // Cada comprobante (foto / PDF) se revisa uno por uno con lo que se detectó
-        const item = r.adj ? { id:'it'+t.uid+'_'+t.pieza, uid:t.uid, nombre:t.nombre, adj:r.adj, nota:r.notas||'', _ord:tareas.indexOf(t) } : null;
+        const item = r.adj ? { id:'it'+t.uid+'_'+t.pieza, uid:t.uid, nombre:t.nombre, adj:r.adj, nota:r.notas||'', ocr:r.ocr||'', _ord:tareas.indexOf(t) } : null;
         // Se frena SÓLO en los que no se leyeron bien (falta fecha o importe) — Ricardo, Dic 2026
         const incompleto = !(r.filas||[]).length || (r.filas||[]).some(f=>!f.fecha || !(Number(f.importe)>0));
         if(item && incompleto) _tmManual.push(item);
@@ -216,6 +216,9 @@ function _tmManualVer(k){
         </div>`).join('')}
         <button class="btn pri" onclick="_tmManualOk(${k})">✔ Continuar</button>
         <button class="btn" onclick="_tmManualNo(${k})">No es una transferencia</button>
+        ${m.ocr?`<details style="font-size:11px"><summary style="cursor:pointer;color:var(--t2)">🔍 Ver qué leyó el sistema</summary>
+          <textarea readonly style="width:100%;height:150px;font-size:10.5px;font-family:var(--mono);margin-top:4px">${_tmEsc(m.ocr)}</textarea>
+          <button class="btn" style="padding:2px 8px;font-size:11px" onclick="navigator.clipboard.writeText(this.previousElementSibling.value);toast('Copiado','scs')">📋 Copiar</button></details>`:''}
         <div style="flex:1"></div>
         <div style="display:flex;gap:6px">
           <button class="btn" style="flex:1" ${k?'':'disabled'} onclick="_tmManualVer(${k-1})">← Anterior</button>
