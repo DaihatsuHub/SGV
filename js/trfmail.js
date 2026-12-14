@@ -134,7 +134,7 @@ async function _tmLeer(){
         // Cada comprobante (foto / PDF) se revisa uno por uno con lo que se detectó
         const item = r.adj ? { id:'it'+t.uid+'_'+t.pieza, uid:t.uid, nombre:t.nombre, adj:r.adj, nota:r.notas||'', ocr:r.ocr||'', _ord:tareas.indexOf(t) } : null;
         // Se frena SÓLO en los que no se leyeron bien (falta fecha o importe) — Ricardo, Dic 2026
-        const incompleto = !(r.filas||[]).length || (r.filas||[]).some(f=>!f.fecha || !(Number(f.importe)>0));
+        const incompleto = !(r.filas||[]).length || (r.filas||[]).some(f=>f.dudoso || !f.fecha || !(Number(f.importe)>0));
         if(item && incompleto) _tmManual.push(item);
         else if(!(r.filas||[]).length && !esCuerpo) _tmSinTrf.push({ nombre:t.nombre, nota:r.notas||'' });
         for(const f of (r.filas||[])){
@@ -206,7 +206,7 @@ function _tmManualVer(k){
       <div style="background:#222;border-radius:6px;overflow:auto;min-height:0;height:100%">${_tmVisor(m.adj)}</div>
       <div style="display:flex;flex-direction:column;gap:9px">
         <div style="font-size:14px;font-weight:700">Para completar: ${k+1} de ${_tmManual.length}${_tmLeyendo?' (sigue leyendo…)':''}</div>
-        <div style="font-size:12px;color:${leido?'var(--t2)':'#b45309'}">${leido?'No se leyó completo: completá lo que falta mirando la imagen.':'No se pudo leer: cargá los datos mirando la imagen.'}</div>
+        <div style="font-size:12px;color:${leido?'var(--t2)':'#b45309'}">${leido?(fs.some(f=>f.dudoso)?'Las lecturas no coincidieron: confirmá el importe mirando la imagen.':'No se leyó completo: completá lo que falta mirando la imagen.'):'No se pudo leer: cargá los datos mirando la imagen.'}</div>
         ${fs.map((f,n)=>`<div style="border:1px solid var(--b1);border-radius:6px;padding:8px;display:flex;flex-direction:column;gap:6px">
           <label style="font-size:12px;color:var(--t2)">Fecha del movimiento</label>
           <input class="finp tm-r-fec" type="date" value="${_tmEsc(f.fecha||sug)}" style="${f.fecha?'':'outline:2px solid #f59e0b'}">
