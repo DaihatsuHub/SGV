@@ -141,13 +141,14 @@ async function _tmLeer(){
         }
       }catch(e){ errores.push(t.nombre+': '+e.message); }
       hechas++; _tmProg.hechas=hechas;
-      if(_tmEsperando===null) _tmProgPie(); else if(_tmEsperando<_tmManual.length) _tmManualVer(_tmEsperando); else pinta(hechas, t.nombre);
+      if(_tmEsperando===-1) pinta(hechas, t.nombre);
+      else if(_tmEsperando===null) _tmProgPie(); else if(_tmEsperando<_tmManual.length) _tmManualVer(_tmEsperando); else pinta(hechas, t.nombre);
     }
   };
   // Se lee EN SEGUNDO PLANO y se va mostrando cada comprobante apenas está
   // leído: mientras revisás uno, se leen los siguientes (Ricardo, Dic 2026)
   pinta(0, tareas[0]?.nombre);
-  _tmLeyendo=true; _tmEsperando=0; _tmProg={ hechas:0, N };
+  _tmLeyendo=true; _tmEsperando=-1; _tmProg={ hechas:0, N };   // -1 = sólo barra de avance (Dic 2026)
   await Promise.all([una(),una(),una(),una()]);
   _tmLeyendo=false;
   // Cuerpo vs adjuntos del MISMO mail: si el importe está en un comprobante adjunto,
@@ -156,7 +157,11 @@ async function _tmLeer(){
   // (sin redibujar: si estabas revisando un comprobante, sigue en pantalla)
   _tmNotas=[...notas, ...errores.map(e=>'⚠ '+e)].join(' · ');
   // Si estaba esperando el siguiente (o no hubo comprobantes), sigue solo
-  if(_tmEsperando!==null){ if(_tmEsperando<_tmManual.length) _tmManualVer(_tmEsperando); else _tmPaso2(); }
+  // Los comprobantes que no dieron nada entran igual a la lista, vacíos, para completar
+  _tmManual.forEach(m=>{ if(!_tmFilas.some(f=>f._item===m.id)) _tmFilas.push({ uid:m.uid, fecha:'', importe:0, de:'', mail:m.nombre, _on:true, _ord:m._ord, _adj:m.adj, _item:m.id }); });
+  _tmFilas.sort((x,y)=>(x._ord||0)-(y._ord||0));
+  if(_tmEsperando===-1){ _tmEsperando=null; _tmPaso2(); }
+  else if(_tmEsperando!==null){ if(_tmEsperando<_tmManual.length) _tmManualVer(_tmEsperando); else _tmPaso2(); }
   else _tmProgPie();
 }
 let _tmLeyendo=false, _tmEsperando=null, _tmProg={hechas:0,N:0};
@@ -274,8 +279,8 @@ function _tmPaso2(){
       <span>Cargar</span><span>Fecha</span><span style="text-align:right">Importe</span><span>Mail</span></div>
     ${_tmFilas.map((f,i)=>`<div style="${G};font-size:12.5px;border-bottom:1px solid var(--b1);${f.repetida?'background:rgba(245,158,11,.10)':''}">
       <label class="tm-sw"><input type="checkbox" ${f._on?'checked':''} onchange="_tmFilas[${i}]._on=this.checked;_tmCuenta()"><span></span></label>
-      <input class="finp" type="date" value="${_tmEsc(f.fecha)}" onchange="_tmFilas[${i}].fecha=this.value;this.style.outline=this.value?'':'2px solid #c0392b'" style="padding:3px 5px;${f.fecha?'':'outline:2px solid #c0392b'}" title="${f.fecha?'Fecha del comprobante':'El comprobante no muestra la fecha: completala'}">
-      <input class="finp" value="${_tmEsc(String(f.importe).replace('.',','))}" onchange="_tmFilas[${i}].importe=_tmNum(this.value);_tmCuenta()" style="text-align:right;padding:3px 5px;font-weight:700">
+      <input class="finp" type="date" value="${_tmEsc(f.fecha)}" onchange="_tmFilas[${i}].fecha=this.value;this.style.background=this.value?'':'#fecaca';_tmCuenta()" style="padding:3px 5px;${f.fecha?'':'background:#fecaca'}" title="${f.fecha?'Fecha del comprobante':'No se detectó: completala (🖼 para ver el comprobante)'}">
+      <input class="finp" value="${f.importe>0?_tmEsc(Number(f.importe).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})):''}" placeholder="falta" onchange="_tmFilas[${i}].importe=_tmNum(this.value);this.style.background=_tmFilas[${i}].importe>0?'':'#fecaca';_tmCuenta()" style="text-align:right;padding:3px 5px;font-weight:700;${f.importe>0?'':'background:#fecaca'}" title="${f.importe>0?'':'No se detectó: completalo (🖼 para ver el comprobante)'}">
       <span style="color:var(--t2);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${_tmEsc(f.de+' · '+f.mail)}">${f._adj?`<button class="btn" style="padding:0 6px;font-size:11px;margin-right:6px" onclick="_tmVerAdj(${i})" title="Ver el comprobante">🖼</button>`:''}${f._manual?'<b>✍ a mano</b> · ':(f._rev?'✔ revisado · ':'')}${_tmEsc(f.de||f.mail||'')}${f.repetida?' · <b style="color:#b45309">⚠ ya estaría cargada</b>':''}</span>
     </div>`).join('')}
     </div>
@@ -300,7 +305,9 @@ function _tmCtaDef(v){
 function _tmCuenta(){
   const on=_tmFilas.filter(f=>f._on), t=on.reduce((s,f)=>s+(Number(f.importe)||0),0);
   const e=document.getElementById('tm-tot');
-  if(e) e.innerHTML=`<b>${on.length}</b> de ${_tmFilas.length} para cargar · Total <b>$ ${t.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})}</b>`;
+  const falta=on.filter(f=>!f.fecha||!(Number(f.importe)>0)).length;
+  if(e) e.innerHTML=`<b>${on.length}</b> de ${_tmFilas.length} para cargar · Total <b>$ ${t.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})}</b>`
+    +(falta?` · <b style="color:#c0392b">⚠ ${falta} sin fecha o importe</b>`:' · <span style="color:#0e7c4a">✔ todo completo</span>');
 }
 async function _tmConfirmar(){
   const on=_tmFilas.filter(f=>f._on);
