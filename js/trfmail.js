@@ -131,7 +131,9 @@ async function _tmLeer(){
         const esCuerpo=/^(texto del mail|mail reenviado)/.test(t.nombre);
         // Cada comprobante (foto / PDF) se revisa uno por uno con lo que se detectó
         const item = r.adj ? { id:'it'+t.uid+'_'+t.pieza, uid:t.uid, nombre:t.nombre, adj:r.adj, nota:r.notas||'', _ord:tareas.indexOf(t) } : null;
-        if(item) _tmManual.push(item);
+        // Se frena SÓLO en los que no se leyeron bien (falta fecha o importe) — Ricardo, Dic 2026
+        const incompleto = !(r.filas||[]).length || (r.filas||[]).some(f=>!f.fecha || !(Number(f.importe)>0));
+        if(item && incompleto) _tmManual.push(item);
         else if(!(r.filas||[]).length && !esCuerpo) _tmSinTrf.push({ nombre:t.nombre, nota:r.notas||'' });
         for(const f of (r.filas||[])){
           if(item){ f._adj=r.adj; f._item=item.id; }
@@ -141,14 +143,15 @@ async function _tmLeer(){
         }
       }catch(e){ errores.push(t.nombre+': '+e.message); }
       hechas++; _tmProg.hechas=hechas;
-      if(_tmEsperando===-1) pinta(hechas, t.nombre);
-      else if(_tmEsperando===null) _tmProgPie(); else if(_tmEsperando<_tmManual.length) _tmManualVer(_tmEsperando); else pinta(hechas, t.nombre);
+      // Si apareció uno para completar y no hay otro en pantalla, se muestra; si no, avanza la barra
+      if(_tmEsperando===null) _tmProgPie(); else if(_tmEsperando<_tmManual.length) _tmManualVer(_tmEsperando); else pinta(hechas, t.nombre);
     }
   };
   // Se lee EN SEGUNDO PLANO y se va mostrando cada comprobante apenas está
   // leído: mientras revisás uno, se leen los siguientes (Ricardo, Dic 2026)
+  _tmPinta=pinta;
   pinta(0, tareas[0]?.nombre);
-  _tmLeyendo=true; _tmEsperando=-1; _tmProg={ hechas:0, N };   // -1 = sólo barra de avance (Dic 2026)
+  _tmLeyendo=true; _tmEsperando=0; _tmProg={ hechas:0, N };
   await Promise.all([una(),una(),una(),una()]);
   _tmLeyendo=false;
   // Cuerpo vs adjuntos del MISMO mail: si el importe está en un comprobante adjunto,
@@ -160,11 +163,10 @@ async function _tmLeer(){
   // Los comprobantes que no dieron nada entran igual a la lista, vacíos, para completar
   _tmManual.forEach(m=>{ if(!_tmFilas.some(f=>f._item===m.id)) _tmFilas.push({ uid:m.uid, fecha:'', importe:0, de:'', mail:m.nombre, _on:true, _ord:m._ord, _adj:m.adj, _item:m.id }); });
   _tmFilas.sort((x,y)=>(x._ord||0)-(y._ord||0));
-  if(_tmEsperando===-1){ _tmEsperando=null; _tmPaso2(); }
-  else if(_tmEsperando!==null){ if(_tmEsperando<_tmManual.length) _tmManualVer(_tmEsperando); else _tmPaso2(); }
+  if(_tmEsperando!==null){ if(_tmEsperando<_tmManual.length) _tmManualVer(_tmEsperando); else _tmPaso2(); }
   else _tmProgPie();
 }
-let _tmLeyendo=false, _tmEsperando=null, _tmProg={hechas:0,N:0};
+let _tmLeyendo=false, _tmEsperando=null, _tmProg={hechas:0,N:0}, _tmPinta=null;
 function _tmProgPie(){
   const e=document.getElementById('tm-prog'); if(!e) return;
   e.innerHTML=_tmLeyendo?`⏳ Leyendo… ${_tmProg.hechas} de ${_tmProg.N}`:`✔ Lectura terminada (${_tmProg.N})`;
@@ -189,7 +191,7 @@ function _tmManualVer(k){
   const c=document.getElementById('tm-cuerpo'), p=document.getElementById('tm-pie');
   if(k<0) k=0;
   if(k>=_tmManual.length){
-    if(_tmLeyendo){ _tmEsperando=k; c.innerHTML='<div class="empty" style="margin-top:60px">⏳ Leyendo el siguiente comprobante… ('+_tmProg.hechas+' de '+_tmProg.N+')</div>'; p.innerHTML=''; return; }
+    if(_tmLeyendo){ _tmEsperando=k; _tmPinta&&_tmPinta(_tmProg.hechas,''); p.innerHTML=''; return; }
     _tmEsperando=null; _tmPaso2(); return;
   }
   _tmEsperando=null;
@@ -201,8 +203,8 @@ function _tmManualVer(k){
   c.innerHTML=`<div style="display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px;height:min(68vh,720px)">
       <div style="background:#222;border-radius:6px;overflow:auto;min-height:0;height:100%">${_tmVisor(m.adj)}</div>
       <div style="display:flex;flex-direction:column;gap:9px">
-        <div style="font-size:14px;font-weight:700">Comprobante ${k+1} de ${_tmManual.length}</div>
-        <div style="font-size:12px;color:${leido?'var(--t2)':'#b45309'}">${leido?'Revisá lo que se leyó y corregí si hace falta.':'No se pudo leer: cargá los datos mirando la imagen.'}</div>
+        <div style="font-size:14px;font-weight:700">Para completar: ${k+1} de ${_tmManual.length}${_tmLeyendo?' (sigue leyendo…)':''}</div>
+        <div style="font-size:12px;color:${leido?'var(--t2)':'#b45309'}">${leido?'No se leyó completo: completá lo que falta mirando la imagen.':'No se pudo leer: cargá los datos mirando la imagen.'}</div>
         ${fs.map((f,n)=>`<div style="border:1px solid var(--b1);border-radius:6px;padding:8px;display:flex;flex-direction:column;gap:6px">
           <label style="font-size:12px;color:var(--t2)">Fecha del movimiento</label>
           <input class="finp tm-r-fec" type="date" value="${_tmEsc(f.fecha||sug)}" style="${f.fecha?'':'outline:2px solid #f59e0b'}">
@@ -215,7 +217,7 @@ function _tmManualVer(k){
         <div style="flex:1"></div>
         <div style="display:flex;gap:6px">
           <button class="btn" style="flex:1" ${k?'':'disabled'} onclick="_tmManualVer(${k-1})">← Anterior</button>
-          <button class="btn" style="flex:1" onclick="_tmPaso2()" title="Ver la lista con todo lo leído">Ir a la lista</button>
+          ${_tmLeyendo?'':`<button class="btn" style="flex:1" onclick="_tmPaso2()" title="Ver la lista con todo lo leído">Ir a la lista</button>`}
         </div>
       </div></div>`;
   p.innerHTML=`<span style="font-size:12px;color:var(--t2)">${_tmFilas.length} transferencia(s) hasta ahora · <span id="tm-prog"></span></span><div style="flex:1"></div>`;
@@ -290,7 +292,7 @@ function _tmPaso2(){
       .tm-sw input:checked+span{background:#0e7c4a}.tm-sw input:checked+span:before{transform:translateX(16px)}</style>`;
   p.innerHTML=`<span id="tm-tot" style="font-size:12.5px"></span><div style="flex:1"></div>
  <button class="btn" onclick="_tmPaso1()">← Volver a los mails</button>
-    ${_tmManual.length?`<button class="btn" onclick="_tmManualVer(0)">🖼 Revisar uno por uno</button>`:''}
+    ${_tmManual.length?`<button class="btn" onclick="_tmManualVer(0)">🖼 Volver a ver los que se completaron a mano</button>`:''}
     <button class="btn pri" id="tm-ok" onclick="_tmConfirmar()">✔ ${_tmDestino==='recibo'?'Agregar al recibo':'Cargar las elegidas'}</button>`;
   _tmCuenta();
 }
