@@ -46,7 +46,7 @@ function _tmPaso1(){
   const c=document.getElementById('tm-cuerpo'), p=document.getElementById('tm-pie');
   c.innerHTML=`<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
       <label style="font-size:12px;color:var(--t2)">Casilla</label>
-      <select class="fsel" id="tm-emp" onchange="_tmCargar()"><option value="H">Hatsu (H)</option><option value="T">Tressa (T)</option></select>
+      <select class="fsel" id="tm-emp" onchange="_tmCargar()" style="min-width:220px"><option value="H">Hatsu (casilla de la empresa)</option><option value="T">Tressa (casilla de la empresa)</option></select>
       <select class="fsel" id="tm-n" onchange="_tmCargar()"><option value="50">Últimos 50</option><option value="100">Últimos 100</option><option value="200">Últimos 200</option></select>
       <input class="finp" id="tm-q" placeholder="Buscar remitente o asunto…" style="flex:1;min-width:200px" oninput="_tmPintarMails()">
       <label style="font-size:12px;display:flex;gap:5px;align-items:center;cursor:pointer"><input type="checkbox" id="tm-adj" onchange="_tmPintarMails()"> Sólo con adjuntos</label>
@@ -55,7 +55,7 @@ function _tmPaso1(){
   p.innerHTML=`<span id="tm-sel-n" style="font-size:12px;color:var(--t2)"></span><div style="flex:1"></div>
     <button class="btn" onclick="document.getElementById('tm-ov').remove()">Cancelar</button>
     <button class="btn pri" onclick="_tmLeer()">🤖 Leer los elegidos</button>`;
-  _tmCargar();
+  if(typeof sgvCasillasOpts==='function') sgvCasillasOpts('tm-emp').then(()=>_tmCargar()); else _tmCargar();
 }
 async function _tmCargar(){
   const L=document.getElementById('tm-lista'); if(!L) return;

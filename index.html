@@ -193,6 +193,7 @@
         <button class="dd-item" id="ddi-grtr" onclick="showSubPage('util','grtr')">👥 Grupos de Trabajo</button>
         <button class="dd-item" id="ddi-regl2" onclick="showSubPage('util','regl2')">🔒 Qué ve cada grupo</button>
         <button class="dd-item" id="ddi-emp" onclick="showSubPage('util','emp')">🏢 Empresas</button>
+        <button class="dd-item" id="ddi-casc" onclick="showSubPage('util','casc')">📮 Casillas de correo</button>
         <button class="dd-item" id="ddi-bmail" onclick="showSubPage('util','bmail')">🔎 Buscar en mails</button>
         <button class="dd-item" id="ddi-backup" onclick="utilRun(hacerBackup)">🗄️ Backup</button>
         <button class="dd-item" id="ddi-edd" onclick="showSubPage('util','edd')">🧮 Editor de datos</button>
@@ -587,10 +588,20 @@
 </div>
 
 <!-- UTILIDADES → EMPRESAS (Ricardo, Dic 2026) -->
+<div class="page" id="page-casc">
+  <div class="toolbar">
+    <span style="font-weight:600;font-size:14px;color:var(--acc);margin-right:4px">📮 Casillas de correo</span>
+    <button class="btn pri" onclick="caEditar(0)">＋ Nueva</button>
+    <div class="spacer"></div>
+    <span style="font-size:12px;color:var(--t3)">Cuentas que SGV puede leer (Buscar en mails, Importar transferencias). Clic en una para modificarla.</span>
+  </div>
+  <div class="tbl-wrap"><div id="ca-body" class="tbl-body"></div></div>
+</div>
+
 <div class="page" id="page-bmail">
   <div class="toolbar">
     <span style="font-weight:600;font-size:14px;color:var(--acc);margin-right:4px">🔎 Buscar en mails</span>
-    <select class="fsel" id="bm-emp"><option value="H">Casilla Hatsu (H)</option><option value="T">Casilla Tressa (T)</option></select>
+    <select class="fsel" id="bm-emp" style="min-width:220px"><option value="H">Hatsu (casilla de la empresa)</option></select>
     <input class="finp" id="bm-q" placeholder="Palabra, código de artículo, nombre…" style="width:240px" onkeydown="if(event.key==='Enter')bmBuscar()">
     <label style="font-size:12px;color:var(--t2)">Desde</label><input type="date" class="finp" id="bm-desde" style="width:145px">
     <label style="font-size:12px;color:var(--t2)">Hasta</label><input type="date" class="finp" id="bm-hasta" style="width:145px">
@@ -2660,16 +2671,17 @@
 <script src="js/ui.js?v=16"></script>
 <script src="js/listamovil.js?v=1"></script>
 <script src="js/columnas.js?v=4"></script>
-<script src="js/nav.js?v=4"></script>
+<script src="js/nav.js?v=5"></script>
 <script src="js/articulos.js?v=4"></script>
 <script src="js/clientes.js?v=3"></script>
 <script src="js/tablas.js?v=2"></script>
 <script src="js/usuarios.js?v=12"></script>
 <script src="js/empresas.js?v=1"></script>
-<script src="js/buscamail.js?v=1"></script>
+<script src="js/casillas.js?v=1"></script>
+<script src="js/buscamail.js?v=2"></script>
 <script src="js/reglas.js"></script>
 <script src="js/reglas2.js"></script>
-<script src="js/permisos.js?v=5"></script>
+<script src="js/permisos.js?v=6"></script>
 <script src="js/facturacion.js?v=7"></script>
 <script src="js/mailpdf.js?v=4"></script>
 <script src="js/despachos.js"></script>
@@ -2692,7 +2704,7 @@
 <script src="js/composicion.js?v=3"></script>
 <script src="js/gastos.js"></script>
 <script src="js/transferencias.js?v=3"></script>
-<script src="js/trfmail.js?v=23"></script>
+<script src="js/trfmail.js?v=24"></script>
 <script src="js/antiguedad.js"></script>
 <script src="js/ranking.js"></script>
 <script src="js/dashboard.js?v=3"></script>

@@ -7,6 +7,7 @@ let _bmData=null;
 function _bmEsc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function _bmFecha(f){ const d=f?new Date(f):null; return d&&!isNaN(d)?d.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'2-digit'})+' '+d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'}):''; }
 function renderBuscaMail(){
+  if(typeof sgvCasillasOpts==='function') sgvCasillasOpts('bm-emp');
   const d=document.getElementById('bm-desde'), h=document.getElementById('bm-hasta');
   if(d&&!d.value){ const x=new Date(Date.now()-90*864e5); d.value=x.toISOString().slice(0,10); }
   if(h&&!h.value) h.value=new Date().toISOString().slice(0,10);
