@@ -193,6 +193,7 @@
         <button class="dd-item" id="ddi-grtr" onclick="showSubPage('util','grtr')">👥 Grupos de Trabajo</button>
         <button class="dd-item" id="ddi-regl2" onclick="showSubPage('util','regl2')">🔒 Qué ve cada grupo</button>
         <button class="dd-item" id="ddi-emp" onclick="showSubPage('util','emp')">🏢 Empresas</button>
+        <button class="dd-item" id="ddi-bmail" onclick="showSubPage('util','bmail')">🔎 Buscar en mails</button>
         <button class="dd-item" id="ddi-backup" onclick="utilRun(hacerBackup)">🗄️ Backup</button>
         <button class="dd-item" id="ddi-edd" onclick="showSubPage('util','edd')">🧮 Editor de datos</button>
       </div>
@@ -586,6 +587,20 @@
 </div>
 
 <!-- UTILIDADES → EMPRESAS (Ricardo, Dic 2026) -->
+<div class="page" id="page-bmail">
+  <div class="toolbar">
+    <span style="font-weight:600;font-size:14px;color:var(--acc);margin-right:4px">🔎 Buscar en mails</span>
+    <select class="fsel" id="bm-emp"><option value="H">Casilla Hatsu (H)</option><option value="T">Casilla Tressa (T)</option></select>
+    <input class="finp" id="bm-q" placeholder="Palabra, código de artículo, nombre…" style="width:240px" onkeydown="if(event.key==='Enter')bmBuscar()">
+    <label style="font-size:12px;color:var(--t2)">Desde</label><input type="date" class="finp" id="bm-desde" style="width:145px">
+    <label style="font-size:12px;color:var(--t2)">Hasta</label><input type="date" class="finp" id="bm-hasta" style="width:145px">
+    <button class="btn pri" onclick="bmBuscar()">🔎 Buscar</button>
+    <div class="spacer"></div>
+    <span id="bm-count" style="font-size:12px;color:var(--t3)"></span>
+  </div>
+  <div class="tbl-wrap"><div id="bm-body" class="tbl-body"><div class="empty" style="margin-top:40px">Busca en el asunto, el texto y los Excel/CSV adjuntos de la bandeja de entrada</div></div></div>
+</div>
+
 <div class="page" id="page-emp">
   <div class="toolbar">
     <span style="font-weight:600;font-size:14px;color:var(--acc);margin-right:4px">🏢 Empresas</span>
@@ -2645,15 +2660,16 @@
 <script src="js/ui.js?v=16"></script>
 <script src="js/listamovil.js?v=1"></script>
 <script src="js/columnas.js?v=4"></script>
-<script src="js/nav.js?v=3"></script>
+<script src="js/nav.js?v=4"></script>
 <script src="js/articulos.js?v=4"></script>
 <script src="js/clientes.js?v=3"></script>
 <script src="js/tablas.js?v=2"></script>
 <script src="js/usuarios.js?v=12"></script>
 <script src="js/empresas.js?v=1"></script>
+<script src="js/buscamail.js?v=1"></script>
 <script src="js/reglas.js"></script>
 <script src="js/reglas2.js"></script>
-<script src="js/permisos.js?v=4"></script>
+<script src="js/permisos.js?v=5"></script>
 <script src="js/facturacion.js?v=7"></script>
 <script src="js/mailpdf.js?v=4"></script>
 <script src="js/despachos.js"></script>
