@@ -24,7 +24,7 @@ const COL_DEFS = {
     {field:'ART_MARCA', label:'Marca',         width:'70px',  active:false},
     {field:'ART_PROV',  label:'Prov',          width:'60px',  active:false},
     {field:'CODCASIO',  label:'Cód.Casio',     width:'90px',  active:false},
-    {field:'ART_UNIBULTO', label:'Bulto',      width:'60px',  align:'right', active:true, nuevo:true},   // Unid. x Bulto (Dic 2026)
+    {field:'ART_UNIBULTO', label:'Bulto',      width:'60px',  align:'right', active:true, nuevo:true, alFinal:true},   // Unid. x Bulto: SIEMPRE la última (Dic 2026)
   ],
   desp: [
     {field:'DEP_DESP',  label:'Despacho',    width:'130px', active:true},
@@ -172,6 +172,8 @@ function getActiveCols(grid) {
       extraAct.push(d.field);
     } else ordered.push(d);
   });
+  // Columnas marcadas alFinal: siempre a la derecha de todo
+  ordered = [...ordered.filter(c => !c.alFinal), ...ordered.filter(c => c.alFinal)]
   return ordered
     .filter(c => cfg.activas.includes(c.field) || extraAct.includes(c.field))
     .map(c => cfg.labels && cfg.labels[c.field] ? { ...c, label: cfg.labels[c.field] } : c)
