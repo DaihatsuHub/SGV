@@ -147,11 +147,12 @@ function vmesRender(rows, months){
   // no son de ese cliente y mostrarlos confunde. Queda "qué le vendí, mes a mes".
   const filt=_vmesFiltrado;
   const grid = filt
-    ? `120px 100px ${months.map(()=>'58px').join(' ')} 72px 100px`
-    : `120px 100px ${months.map(()=>'58px').join(' ')} 72px 64px 132px 100px${_vmesCostoOculto?'':' 78px 70px 92px'}`;   // FOB/gasto/costo sólo si el grupo los ve
+    ? `120px ${months.map(()=>'58px').join(' ')} 72px 100px`
+    : `120px ${months.map(()=>'58px').join(' ')} 72px 64px 132px 100px${_vmesCostoOculto?'':' 78px 70px 92px'}`;   // FOB/gasto/costo sólo si el grupo los ve
   head.style.gridTemplateColumns=grid;
   head.innerHTML=
-    `<span>Código</span><span>Marca</span>`
+    // La MARCA no se muestra en la grilla, sólo en el Excel (Ricardo, Dic 2026)
+    `<span>Código</span>`
     + months.map(m=>`<span style="text-align:right">${m.label}</span>`).join('')
     + (filt
         ? `<span style="text-align:right">Total</span><span style="text-align:right">Precio</span>`
@@ -163,7 +164,6 @@ function vmesRender(rows, months){
     const tot=r.mes.reduce((s,q)=>s+q,0);
     return `<div class="tr-art" style="grid-template-columns:${grid}">
       <span class="col-cod" style="color:var(--acc)" title="${esc(r.cod)}">${esc(_vmCod(r))}</span>
-      <span class="col-sm" style="font-family:var(--mono)">${esc(r.marca)}</span>
       ${r.mes.map(q=>`<span style="text-align:right;font-family:var(--mono)">${q?numF(q):''}</span>`).join('')}
       ${filt
         ? `<span style="text-align:right;font-family:var(--mono);font-weight:600;color:var(--grn)">${numF(tot)}</span>
