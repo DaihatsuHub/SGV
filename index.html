@@ -116,6 +116,7 @@
         <button class="dd-item" id="ddi-marc" onclick="showSubPage('art','marc')">🏷️ Tabla de Marcas</button>
         <button class="dd-item" id="ddi-rubr" onclick="showSubPage('art','rubr')">📦 Tabla de Rubros</button>
         <button class="dd-item" id="ddi-srub" onclick="showSubPage('art','srub')">📂 Tabla de Sub-Rubros</button>
+        <button class="dd-item" id="ddi-gart" onclick="showSubPage('art','gart')">🗂️ Tabla de Grupos de Artículos</button>
         <button class="dd-item" id="ddi-estu" onclick="showSubPage('art','estu')">🎁 Estuches</button>
         <button class="dd-item" id="ddi-ccos" onclick="showSubPage('art','ccos')">🏢 Centros de Costos</button>
         <button class="dd-item" id="ddi-prov" onclick="showSubPage('art','prov')">🏭 Tabla de Proveedores</button>
@@ -674,6 +675,23 @@
   <div class="tbl-wrap">
     <div class="th-tab"><span>Código</span><span>Descripción</span><span></span><span></span></div>
     <div class="tbl-body" id="srub-body"></div>
+  </div>
+</div>
+
+<div class="page" id="page-gart">
+  <div class="toolbar">
+    <button class="btn pri" id="btn-gart-alta" onclick="tabAlta('GART')">＋ Alta</button>
+    <button class="btn" id="btn-gart-modif" onclick="tabModif('GART')">✏️ Modificar</button>
+    <button class="btn dng" id="btn-gart-baja" onclick="tabBaja('GART')">✕ Baja</button>
+    <div class="spacer"></div>
+    <div class="srch-wrap"><span class="srch-ico">⌕</span>
+      <input class="srch" onfocus="this.select()" onclick="this.select()" id="gart-q" placeholder="Buscar..." oninput="renderTabGral('GART')">
+      <button class="srch-clr" onclick="clrSrch('gart-q',function(){renderTabGral('GART')})" title="Limpiar">✕</button>
+    </div>
+  </div>
+  <div class="tbl-wrap">
+    <div class="th-tab"><span>Código</span><span>Descripción</span><span></span><span></span></div>
+    <div class="tbl-body" id="gart-body"></div>
   </div>
 </div>
 
@@ -1836,7 +1854,7 @@
         <div class="fgrp"><label class="flbl2">Rubro</label><select class="finp" id="af-rub"><option value="">— Sin rubro —</option></select></div>
         <div class="fgrp"><label class="flbl2">Centro de Costos</label><select class="finp" id="af-ccos"><option value="">— Sin —</option></select></div>
         <div class="fgrp"><label class="flbl2">Sub-Rubro</label><select class="finp" id="af-srub"><option value="">— Sin sub-rubro —</option></select></div>
-        <div class="fgrp"><label class="flbl2">Grupo</label><input class="finp" id="af-grup" maxlength="5" style="text-transform:uppercase"></div>
+        <div class="fgrp"><label class="flbl2">Grupo</label><select class="finp" id="af-grup"><option value="">— Sin grupo —</option></select></div>
         <div class="fgrp"><label class="flbl2">Sexo</label>
           <select class="finp" id="af-sex"><option value="">—</option><option value="M">Masculino</option><option value="F">Femenino</option><option value="U">Unisex</option></select>
         </div>
@@ -2690,17 +2708,17 @@
 <script src="js/ui.js?v=20"></script>
 <script src="js/listamovil.js?v=1"></script>
 <script src="js/columnas.js?v=6"></script>
-<script src="js/nav.js?v=6"></script>
-<script src="js/articulos.js?v=7"></script>
+<script src="js/nav.js?v=7"></script>
+<script src="js/articulos.js?v=8"></script>
 <script src="js/clientes.js?v=3"></script>
-<script src="js/tablas.js?v=3"></script>
+<script src="js/tablas.js?v=4"></script>
 <script src="js/usuarios.js?v=13"></script>
 <script src="js/empresas.js?v=1"></script>
 <script src="js/casillas.js?v=1"></script>
 <script src="js/buscamail.js?v=2"></script>
 <script src="js/reglas.js?v=2"></script>
 <script src="js/reglas2.js?v=2"></script>
-<script src="js/permisos.js?v=8"></script>
+<script src="js/permisos.js?v=9"></script>
 <script src="js/facturacion.js?v=11"></script>
 <script src="js/mailpdf.js?v=4"></script>
 <script src="js/despachos.js?v=3"></script>
@@ -2734,7 +2752,7 @@
 <script src="js/scrollnav.js?v=2"></script>
 <script src="js/remito.js?v=3"></script>
 <script src="js/resultccos.js?v=2"></script>
-<script src="js/armador.js?v=2"></script>
+<script src="js/armador.js?v=3"></script>
 <script src="js/preguntasgv.js?v=2"></script>
 <script src="js/comisiones.js?v=9"></script>
 <script src="js/cobcc.js?v=2"></script>

@@ -72,7 +72,7 @@ function artFillFiltros(){
   put('af-marca','MARC','Todas las marcas');
   put('af-rubro','RUBR','Todos los rubros');
   put('aflt-srub','SRUB','Todos los sub-rubros');
-  put('af-grupo','GRUP','Todos los grupos');
+  put('af-grupo','GART','Todos los grupos');   // Grupos de ARTÍCULOS (antes usaba Grupos de Compras de clientes)
 }
 
 function renderArts(){
@@ -355,12 +355,19 @@ function aDuplicar(){
   const codEl=document.getElementById('af-cod'); if(codEl) codEl.focus();
 }
 
-function fillArtSelects(selMarc, selRub, selSrub, selProv, selMone='P', selCcos='') {
+function fillArtSelects(selMarc, selRub, selSrub, selProv, selMone='P', selCcos='', selGrup='') {
   const opts = (tab, sel) => '<option value="">— Sin —</option>' +
     (TABLAS[tab]||[]).map(r=>`<option value="${r.CODIGO}"${r.CODIGO===sel?' selected':''}>${r.CODIGO} — ${r.DETALLE}</option>`).join('');
   document.getElementById('af-marc').innerHTML = opts('MARC', selMarc);
   document.getElementById('af-rub').innerHTML  = opts('RUBR', selRub);
   document.getElementById('af-srub').innerHTML = opts('SRUB', selSrub);
+  const grEl = document.getElementById('af-grup');
+  if (grEl) {
+    const g = String(selGrup||'').trim().toUpperCase();
+    // Si el artículo tiene un grupo que no está en la tabla, se muestra igual para no perderlo
+    const falta = g && !(TABLAS['GART']||[]).some(r=>r.CODIGO===g);
+    grEl.innerHTML = opts('GART', g) + (falta ? `<option value="${esc(g)}" selected>${esc(g)} — (no está en la tabla)</option>` : '');
+  }
   document.getElementById('af-prov').innerHTML = opts('PROV', selProv);
   const ccosEl = document.getElementById('af-ccos');
   if (ccosEl) ccosEl.innerHTML = opts('CCOS', selCcos);
@@ -393,7 +400,6 @@ function fillArtForm(a){
   document.getElementById('af-deph').value    = a.ART_DEPH||0;
   document.getElementById('af-dept').value    = a.ART_DEPT||0;
   artEstucheOpts(a.ART_ESTU||'');
-  document.getElementById('af-grup').value    = a.ART_GRUP||'';
   document.getElementById('af-sex').value     = a.ART_SEX||'';
   const cc = document.getElementById('af-codcasio'); if(cc) cc.value = a.CODCASIO||'';
   const ub = document.getElementById('af-ubul'); if(ub) ub.value = a.ART_UNIBULTO||'';
@@ -402,7 +408,7 @@ function fillArtForm(a){
   const actTog = document.getElementById('atog-act');
   if(actInp) actInp.value = actVal;
   if(actTog) actTog.classList.toggle('on', actVal==='S');
-  fillArtSelects(a.ART_MARCA, a.ART_RUB, a.ART_SRUB, a.ART_PROV, a.ART_MONEDA||'P', a.ART_CCOS||'');
+  fillArtSelects(a.ART_MARCA, a.ART_RUB, a.ART_SRUB, a.ART_PROV, a.ART_MONEDA||'P', a.ART_CCOS||'', a.ART_GRUP||'');
   const ivaEl=document.getElementById('af-iva');
   const ivaInp=document.getElementById('af-iva-otro');
   if(ivaEl){

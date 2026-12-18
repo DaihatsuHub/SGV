@@ -153,6 +153,7 @@ const MENU_DEF = [
     { id:'ddi-marc',    mod:'marc',    label:'🏷️ Marcas',             tabla:true },
     { id:'ddi-rubr',    mod:'rubr',    label:'📦 Rubros',              tabla:true },
     { id:'ddi-srub',    mod:'rubr',    label:'📂 Sub-Rubros',          tabla:true, btn:'srub', mismoPermiso:true },   // usa el permiso de Rubros
+    { id:'ddi-gart',    mod:'rubr',    label:'🗂️ Grupos de Artículos', tabla:true, btn:'gart', mismoPermiso:true },   // ídem
     { id:'ddi-estu',    mod:'estu',    label:'🎁 Estuches',            tabla:true },
     { id:'ddi-ccos',    mod:'ccos',    label:'🏢 Centros de Costos',   tabla:true },
     { id:'ddi-prov',    mod:'prov',    label:'🏭 Proveedores',         tabla:true },

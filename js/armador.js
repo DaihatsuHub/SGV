@@ -44,7 +44,7 @@ function _amFillCombos(){
   set('am-vend', _amOpts('VEND','Todos los vendedores'));
   set('am-marca',_amOpts('MARC','Todas las marcas'));
   set('am-rubro',_amOpts('RUBR','Todos los rubros'));
-  set('am-grupo',_amOpts('GRUP','Todos los grupos'));
+  set('am-grupo',_amOpts('GART','Todos los grupos'));   // grupos de ARTÍCULOS
   set('am-ccos', _amOpts('CCOS','Todos los centros'));
   set('am-prov', _amOpts('PCIA','Todas las provincias'));
   set('am-moneda',_amOpts('MONE','Todas las monedas'));

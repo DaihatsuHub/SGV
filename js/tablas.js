@@ -9,6 +9,7 @@ const TAB_CONFIG = {
   RUBR: { label:'Rubros',           lbl1:'Grupo',      lbl2:'' },
   CCOS: { label:'Centros de Costos', lbl1:'',          lbl2:'' },
   SRUB: { label:'Sub-Rubros',        lbl1:'', lbl2:'', sinExtras:true },
+  GART: { label:'Grupos de Artículos', lbl1:'', lbl2:'', sinExtras:true },
   PROV: { label:'Proveedores',      lbl1:'Info',       lbl2:'' },
   VEND: { label:'Vendedores',       lbl1:'Info',       lbl2:'' },
   CPAG: { label:'Cond. de Pago',    lbl1:'Info',       lbl2:'' },
@@ -130,7 +131,7 @@ function setTabLabels() {
 }
 function saveTab() {
   // Si viene de subtabla (MARC/RUBR), usar _tabEditTipo
-  if (_tabEditTipo && ['MARC','RUBR','CCOS','PROV','VEND','CPAG','PCIA','GRUP','CATE','EXPR','SRUB','MONE','PERC','BANC','CTAB','CGAS','ESTU','GRTR'].includes(_tabEditTipo)) {
+  if (_tabEditTipo && ['MARC','RUBR','CCOS','PROV','VEND','CPAG','PCIA','GRUP','CATE','EXPR','SRUB','GART','MONE','PERC','BANC','CTAB','CGAS','ESTU','GRTR'].includes(_tabEditTipo)) {
     const cod = document.getElementById('tf-cod').value.trim().toUpperCase();
     const det = document.getElementById('tf-det').value.trim().toUpperCase();
     if (!cod||!det) { toast('Código y detalle son obligatorios','err'); return; }

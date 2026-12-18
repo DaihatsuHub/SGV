@@ -53,6 +53,7 @@ function showSubPage(menu, sub) {
   else if (sub==='rubr') renderTabGral('RUBR');
   else if (sub==='ccos') renderTabGral('CCOS');
   else if (sub==='srub') renderTabGral('SRUB');
+  else if (sub==='gart') renderTabGral('GART');
   else if (sub==='banc') renderTabGral('BANC');
   else if (sub==='ctab') renderTabGral('CTAB');
   else if (sub==='cgas') renderTabGral('CGAS');
