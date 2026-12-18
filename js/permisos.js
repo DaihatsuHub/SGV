@@ -7,18 +7,15 @@ let _permisos = [];
 let _nivelReal = null;  // nivel autoritativo leído del server (no falseable por consola)
 
 async function loadPermisos() {
-  try {
-    _permisos = await sbGet('permisos', 'order=modulo.asc,accion.asc');
-  } catch(e) {
-    console.warn('loadPermisos:', e);
-    _permisos = [];
-  }
-  // Nivel REAL del usuario (del token, vía server). puedeh() usa ESTE,
-  // no usuarioActual.nivel, que es editable por consola.
-  try {
-    const me = await apiGet('/me');
-    _nivelReal = (me && me.usuario) ? (me.usuario.nivel || 0) : null;
-  } catch(e) { _nivelReal = null; }
+  // Permisos y nivel real, a la vez (Dic 2026)
+  const [pe, me] = await Promise.all([
+    sbGet('permisos', 'order=modulo.asc,accion.asc').catch(e => { console.warn('loadPermisos:', e); return []; }),
+    // Nivel REAL del usuario (del token, vía server). puedeh() usa ESTE,
+    // no usuarioActual.nivel, que es editable por consola.
+    apiGet('/me').catch(() => null)
+  ]);
+  _permisos = pe || [];
+  _nivelReal = (me && me.usuario) ? (me.usuario.nivel || 0) : null;
 }
 
 // Nivel efectivo: el real del server si está disponible; si no, el local (fallback).

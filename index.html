@@ -2675,13 +2675,13 @@
 <script src="js/articulos.js?v=5"></script>
 <script src="js/clientes.js?v=3"></script>
 <script src="js/tablas.js?v=2"></script>
-<script src="js/usuarios.js?v=12"></script>
+<script src="js/usuarios.js?v=13"></script>
 <script src="js/empresas.js?v=1"></script>
 <script src="js/casillas.js?v=1"></script>
 <script src="js/buscamail.js?v=2"></script>
 <script src="js/reglas.js"></script>
 <script src="js/reglas2.js"></script>
-<script src="js/permisos.js?v=6"></script>
+<script src="js/permisos.js?v=7"></script>
 <script src="js/facturacion.js?v=8"></script>
 <script src="js/mailpdf.js?v=4"></script>
 <script src="js/despachos.js"></script>
@@ -2745,17 +2745,19 @@ async function iniciarApp() {
   if (window._appIniciando) return;   // evita doble arranque simultáneo (ej. doble click en cold start)
   window._appIniciando = true;
   try {
-    const ok = await sbLoad();
-    if (!ok) throw new Error('No se pudieron cargar los datos iniciales');
-    const cargas = [
+    // TODO A LA VEZ (Dic 2026): antes las tablas chicas esperaban a clientes y
+    // tablas, y las reglas del grupo esperaban a todo lo demás
+    window._misReglasPre = apiGet('/mis-reglas').catch(()=>null);
+    const [ok] = await Promise.all([
+      sbLoad(),
       loadUsuarios(),
       loadAllConfigUI(),
       loadPermisos(),
       sbLoadCtips(),
       sbLoadTalos(),
       sbLoadRetes(),
-    ];
-    await Promise.all(cargas);
+    ]);
+    if (!ok) throw new Error('No se pudieron cargar los datos iniciales');
     aplicarPermisos();
     renderClis();
     renderTab && renderTab();

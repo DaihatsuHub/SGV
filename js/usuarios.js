@@ -132,7 +132,9 @@ async function loginOk() {
 // sin ítems visibles, se esconde también.
 async function aplicarReglasMenu(){
   try{
-    const r = await apiGet('/mis-reglas');
+    // Al entrar ya se pidió junto con todo lo demás (iniciarApp)
+    const pre = window._misReglasPre; window._misReglasPre = null;
+    const r = (pre && await pre) || await apiGet('/mis-reglas');
     if(!r || !r.ok) return;
     if(typeof sgvMarcarBotones==='function') sgvMarcarBotones();
     // Modo prueba "sólo grupo": se vuelven a aplicar los permisos (ahora todo
