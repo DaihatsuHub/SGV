@@ -219,7 +219,8 @@ function afIvaVal(){
   if(sel && sel.value==='__otro'){
     return parseFloat((document.getElementById('af-iva-otro')?.value||'').replace(',','.'))||0;
   }
-  return parseFloat(sel?.value||21)||21;
+  const v=parseFloat(sel?.value);   // ojo: Exento es 0 y antes volvía 21
+  return isNaN(v) ? 21 : v;
 }
 
 function togArtStock() {
@@ -276,6 +277,7 @@ async function artDetail(idx){
     ['Depósito Tressa',sDT===0?'—':sDT],
     ['Grupo',a.ART_GRUP||'—'],['Sexo',a.ART_SEX||'—'],['Estuche',(()=>{ const x=((typeof TABLAS!=='undefined'&&TABLAS['ESTU'])||[]).find(e=>e.CODIGO===a.ART_ESTU);
      return a.ART_ESTU ? (a.ART_ESTU+(x?' — '+x.DETALLE:'')) : '—'; })()],
+    ['Unid. x Bulto',a.ART_UNIBULTO||'—'],
     ['Activo',a.ART_ACT==='S'?'Sí':'No'],['Cód.Casio',a.CODCASIO||'—'],
   ].map(([l,v])=>`<div class="dpi"><span class="dpi-lbl">${l}</span><span class="dpi-val">${esc(String(v))}</span></div>`).join('');
   document.getElementById('art-dp').classList.add('open');
@@ -366,7 +368,7 @@ function fillArtSelects(selMarc, selRub, selSrub, selProv, selMone='P', selCcos=
 }
 
 function clrArtForm(){
-  ['af-cod','af-des','af-grup','af-sex','af-estu','af-codcasio'].forEach(i=>{ const el=document.getElementById(i); if(el) el.value=''; });
+  ['af-cod','af-des','af-grup','af-sex','af-estu','af-codcasio','af-ubul'].forEach(i=>{ const el=document.getElementById(i); if(el) el.value=''; });
   const rubSel=document.getElementById('af-rub');
   if(rubSel && !rubSel._estu){ rubSel._estu=true; rubSel.addEventListener('change', artEstucheSync); }
   ['af-pre','af-stk','af-stkt','af-deph','af-dept'].forEach(i=>{ const el=document.getElementById(i); if(el) el.value=0; });
@@ -393,6 +395,7 @@ function fillArtForm(a){
   document.getElementById('af-grup').value    = a.ART_GRUP||'';
   document.getElementById('af-sex').value     = a.ART_SEX||'';
   const cc = document.getElementById('af-codcasio'); if(cc) cc.value = a.CODCASIO||'';
+  const ub = document.getElementById('af-ubul'); if(ub) ub.value = a.ART_UNIBULTO||'';
   const actVal = a.ART_ACT||'S';
   const actInp = document.getElementById('af-act');
   const actTog = document.getElementById('atog-act');
@@ -432,6 +435,7 @@ async function saveArt(){
     ART_PROV:  document.getElementById('af-prov').value,
     ART_MONEDA:document.getElementById('af-moneda')?.value||'P',
     ART_IVA:   afIvaVal(),
+    ART_UNIBULTO: parseInt(document.getElementById('af-ubul')?.value)||null,
     CODCASIO:  document.getElementById('af-codcasio')?.value.trim()||null,
   };
   if(window._ae==='A' && ARTS.find(a=>a.ART_COD===cod)){ toast('Código ya existe','err'); return; }

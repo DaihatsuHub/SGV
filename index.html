@@ -1825,7 +1825,7 @@
         <div class="fgrp" id="af-estu-grp"><label class="flbl2">Estuche</label><select class="finp" id="af-estu"></select></div>
       </div>
       <div class="fsec">Precio y Stock</div>
-      <div class="fg3">
+      <div class="fg3" style="grid-template-columns:1fr 1fr 170px 120px">
         <div class="fgrp"><label class="flbl2">Moneda</label><select class="finp" id="af-moneda"><option value="P">$ Pesos</option></select></div>
         <div class="fgrp"><label class="flbl2">Precio</label><input class="finp" id="af-pre" type="number" step="0.01" value="0"></div>
         <div class="fgrp"><label class="flbl2">% IVA</label>
@@ -1836,9 +1836,10 @@
               <option value="0">Exento</option>
               <option value="__otro">Otro…</option>
             </select>
-            <input class="finp" id="af-iva-otro" type="number" step="0.01" min="0" placeholder="%" style="width:72px;display:none">
+            <input class="finp" id="af-iva-otro" type="number" step="0.01" min="0" placeholder="%" style="width:60px;display:none">
           </div>
         </div>
+        <div class="fgrp"><label class="flbl2">Unid. x Bulto</label><input class="finp" id="af-ubul" type="number" min="0" step="1" style="text-align:right"></div>
       </div>
       <div style="display:flex;gap:12px;flex-wrap:wrap;margin:4px 0">
         <div style="flex:1;min-width:220px;border:1px solid var(--b1);border-radius:8px;padding:10px 12px;background:var(--s2)">
@@ -2672,7 +2673,7 @@
 <script src="js/listamovil.js?v=1"></script>
 <script src="js/columnas.js?v=4"></script>
 <script src="js/nav.js?v=5"></script>
-<script src="js/articulos.js?v=5"></script>
+<script src="js/articulos.js?v=6"></script>
 <script src="js/clientes.js?v=3"></script>
 <script src="js/tablas.js?v=2"></script>
 <script src="js/usuarios.js?v=13"></script>
