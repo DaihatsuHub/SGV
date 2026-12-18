@@ -38,19 +38,11 @@ async function sbGet(table, params='') {
   return res.rows;
 }
 
-// Las páginas de 1.000 se piden DE A 4 A LA VEZ, no una detrás de otra: con los
-// datos reales (miles de recibos, renglones, etc.) eran muchos viajes seguidos
-// y la primera entrada a cada módulo tardaba (Ricardo, Nov 2026)
+// TODA la tabla en UNA consulta (Dic 2026): el server la arma en paralelo y la manda
+// comprimida (antes eran muchas consultas de 1.000: 4,8 s → 2,7 s en recibo_items)
 async function sbGetAll(table, orderField, extraParams='') {
-  const PAGE = 1000, PAR = 4;
-  let all = [];
-  for (let base = 0; ; base += PAR) {
-    const lote = await Promise.all(Array.from({ length: PAR }, (_, k) =>
-      sbGet(table, `order=${orderField}.asc&limit=${PAGE}&offset=${(base + k) * PAGE}${extraParams ? '&'+extraParams : ''}`)));
-    lote.forEach(r => { all = all.concat(r || []); });
-    if (lote.some(r => !r || r.length < PAGE)) break;
-  }
-  return all;
+  const r = await sbGet(table, `order=${orderField}.asc${extraParams ? '&'+extraParams : ''}`);
+  return r || [];
 }
 
 async function sbUpsert(table, data) {

@@ -1025,9 +1025,9 @@
     <button class="btn" id="btn-cfg-reci" style="display:none" onclick="openColCfg('reci')" title="Configurar columnas">⚙️ Columnas</button>
     <div class="spacer"></div>
     <span style="font-size:11px;color:var(--t2)">Desde</span>
-    <input type="date" class="finp" id="reci-desde" style="width:140px" onchange="renderReci()">
+    <input type="date" class="finp" id="reci-desde" style="width:140px" onchange="reciFechaCambio()">
     <span style="font-size:11px;color:var(--t2)">Hasta</span>
-    <input type="date" class="finp" id="reci-hasta" style="width:140px" onchange="renderReci()">
+    <input type="date" class="finp" id="reci-hasta" style="width:140px" onchange="reciFechaCambio()">
     <button class="btn" onclick="document.getElementById('reci-desde').value='';document.getElementById('reci-hasta').value='';renderReci()" title="Quitar el filtro de fechas">✕</button>
     <div class="srch-wrap"><span class="srch-ico">⌕</span>
       <input class="srch" onfocus="this.select()" onclick="this.select()" id="reci-q" placeholder="Buscar recibo o cliente..." oninput="renderReci()">
@@ -2667,7 +2667,7 @@
     'sb_publishable_ClOenbz_NYB1iAPn0VqOAw_Fe6RTlGR'
   );
 </script>
-<script src="js/supabase.js?v=2"></script>
+<script src="js/supabase.js?v=3"></script>
 <script src="js/ui.js?v=18"></script>
 <script src="js/listamovil.js?v=1"></script>
 <script src="js/columnas.js?v=4"></script>
@@ -2690,7 +2690,7 @@
 <script src="js/movstock.js"></script>
 <script src="js/talonarios.js"></script>
 <script src="js/retenciones.js"></script>
-<script src="js/recibos.js?v=6"></script>
+<script src="js/recibos.js?v=7"></script>
 <script src="js/cartera.js?v=2"></script>
 <script src="js/oc.js"></script>
 <script src="js/fichacli.js?v=4"></script>

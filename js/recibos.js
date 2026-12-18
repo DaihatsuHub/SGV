@@ -172,7 +172,8 @@ function renderReci(){
   body._vSucio=true;
   sgvVirtual(body, list.length, _fila);
   // Posicionar en el PRIMER comprobante de la ÚLTIMA fecha cargada (si no hay selección)
-  if(reciSelIdx===null && list.length){
+  if(window._reciIrInicio){ window._reciIrInicio=false; body.scrollTop=0; sgvVirtualRefrescar(body); }
+  else if(reciSelIdx===null && list.length){
     const maxFec = list.reduce((m,r)=>{ const f=(r.rec.fecha||'').substring(0,10); return f>m?f:m; }, '');
     const idx = list.findIndex(r=>(r.rec.fecha||'').substring(0,10)===maxFec);
     if(idx>=0) sgvVirtualIr(body, idx);
@@ -233,6 +234,12 @@ function reciInstallNav(){
     next=Math.max(0,Math.min(next,total-1));
     selReci(next);
   });
+}
+// Desde / Hasta (Ricardo, Dic 2026): ordena por fecha y muestra desde el primero del período
+function reciFechaCambio(){
+  if(typeof SORT_STATE!=='undefined') SORT_STATE.reci={col:null,asc:true};
+  reciSelIdx=null; reciSelId=null; window._reciIrInicio=true;
+  renderReci();
 }
 function selReci(i){ reciSelIdx=i; reciSelId=getReciRows()[i]?.rec?.id ?? null; renderReci(); }
 
