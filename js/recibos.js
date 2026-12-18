@@ -126,6 +126,14 @@ function renderReci(){
     if (typeof ensureRecibos==='function') ensureRecibos().then(renderReci);
     return;
   }
+  // Abre mostrando desde el 1° del mes ANTERIOR (Ricardo, Dic 2026): dibujar los
+  // 13 mil renglones tardaba ~9 s. Para ver más atrás se cambia o se borra "Desde".
+  if(!window._reciDesdeIni){
+    window._reciDesdeIni=true;
+    const fd=document.getElementById('reci-desde');
+    if(fd && !fd.value){ const d=new Date(); d.setDate(1); d.setMonth(d.getMonth()-1);
+      fd.value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-01`; }
+  }
   const list=getReciRows();
   const cols=(typeof getActiveCols==='function')?getActiveCols('reci'):[
     {field:'REC_FEC',label:'Fecha recibo',width:'100px'},{field:'REC_CLI',label:'Cliente',width:'1fr'},
