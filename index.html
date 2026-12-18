@@ -2158,7 +2158,7 @@
     </div>
     <div class="mbdy" style="max-height:74vh;overflow:auto">
 
-      <div style="display:grid;grid-template-columns:0.85fr 1fr 1.15fr;gap:16px;align-items:start;margin-bottom:14px">
+      <div class="rf-top" style="display:grid;grid-template-columns:0.85fr 1fr 1.15fr;gap:12px;align-items:start;margin-bottom:6px">
         <div>
           <div class="fgrp"><label class="flbl2">Empresa</label>
             <select class="finp" id="rf-emp" onchange="reciEmpresaChange()"><option value="H">Hatsu</option><option value="T">Tressa</option></select></div>
@@ -2170,12 +2170,12 @@
         <div>
           <div class="fgrp"><label class="flbl2">Fecha</label>
             <input class="finp" id="rf-fec" type="date" onchange="reciFechaChange()"></div>
-          <div style="background:var(--s2);border-radius:8px;padding:8px 10px;margin-top:4px">
-            <div style="font-size:11px;color:var(--t3);margin-bottom:5px">Cotizaciones</div>
-            <div style="display:flex;justify-content:space-between;align-items:center;padding:3px 0">
+          <div style="background:var(--s2);border-radius:8px;padding:4px 10px;margin-top:4px">
+            <div style="font-size:10px;color:var(--t3);margin-bottom:2px">Cotizaciones</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:1px 0">
               <span style="font-size:12px;color:var(--t2)">Dólar Casio <span style="font-family:var(--mono);font-size:10px;color:var(--t3)">U$C</span></span>
               <input class="finp" id="rf-cot-casio" onchange="reciHdrCotizChange()" style="width:92px;height:26px;text-align:right;font-family:var(--mono)"></div>
-            <div style="display:flex;justify-content:space-between;align-items:center;padding:3px 0">
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:1px 0">
               <span style="font-size:12px;color:var(--t2)">Dólar Tressa <span style="font-family:var(--mono);font-size:10px;color:var(--t3)">U$T</span></span>
               <input class="finp" id="rf-cot-tressa" onchange="reciHdrCotizChange()" style="width:92px;height:26px;text-align:right;font-family:var(--mono)"></div>
           </div>
@@ -2187,31 +2187,13 @@
               <button type="button" onclick="rfCliClear()" title="Limpiar" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--t3);cursor:pointer;font-size:14px;line-height:1;padding:0 2px">✕</button>
             </div>
             <datalist id="rf-cli-list"></datalist></div>
-          <div style="background:var(--s2);border-radius:8px;padding:8px 10px;font-size:12px;margin-top:4px">
-            <div style="display:flex;justify-content:space-between;padding:2px 0"><span style="color:var(--t3)">Dirección</span><span id="rf-domic">—</span></div>
-            <div style="display:flex;justify-content:space-between;padding:2px 0"><span style="color:var(--t3)">Localidad</span><span id="rf-local">—</span></div>
-            <div style="display:flex;justify-content:space-between;padding:2px 0"><span style="color:var(--t3)">Provincia</span><span id="rf-provin">—</span></div>
-            <div style="display:flex;justify-content:space-between;padding:2px 0"><span style="color:var(--t3)">Vendedor</span><span id="rf-vend">—</span></div>
+          <div style="background:var(--s2);border-radius:8px;padding:4px 10px;font-size:11px;margin-top:4px">
+            <div style="display:flex;justify-content:space-between;padding:0"><span style="color:var(--t3)">Dirección</span><span id="rf-domic">—</span></div>
+            <div style="display:flex;justify-content:space-between;padding:0"><span style="color:var(--t3)">Localidad</span><span id="rf-local">—</span></div>
+            <div style="display:flex;justify-content:space-between;padding:0"><span style="color:var(--t3)">Provincia</span><span id="rf-provin">—</span></div>
+            <div style="display:flex;justify-content:space-between;padding:0"><span style="color:var(--t3)">Vendedor</span><span id="rf-vend">—</span></div>
           </div>
         </div>
-      </div>
-
-      <!-- QUÉ DEBE: mismo criterio de color que "Con qué paga" (azul = deuda,
-           verde = lo que entra, ámbar = lo que queda sin aplicar) -->
-      <div class="rf-debe">
-        <div class="rf-debe-tit">
-          <span id="rf-comp-titulo">🧾 Qué debe</span>
-          <span id="rf-debe-tot">$ 0,00</span>
-        </div>
-      <div style="border:1px solid var(--b1);border-radius:8px;overflow:hidden;background:var(--s1)">
-        <div style="display:grid;grid-template-columns:92px 60px 92px 84px 70px 96px 92px 96px 92px;gap:6px;padding:6px 8px;background:var(--s2);font-size:11px;color:var(--t3)">
-          <span>Comprobante</span><span>Fecha</span><span style="text-align:right">Saldo orig.</span><span style="text-align:right">Abona orig.</span><span style="text-align:right">Cotiz.</span><span style="text-align:right">Saldo</span><span style="text-align:right">Abona</span><span style="text-align:right;color:#c4b5fd">Saldo cont.</span><span style="text-align:right;color:#c4b5fd">Abona cont.</span>
-        </div>
-        <div id="rf-deud-body"></div>
-        <div style="display:grid;grid-template-columns:92px 60px 92px 84px 70px 96px 92px 96px 92px;gap:6px;padding:7px 8px;border-top:1px solid var(--b1);font-size:12px;font-family:var(--mono);font-weight:600">
-          <span style="color:var(--t3)">Totales</span><span></span><span></span><span></span><span></span><span style="text-align:right" id="rf-tot-saldo">$ 0,00</span><span style="text-align:right;color:var(--acc)" id="rf-tot-abona">$ 0,00</span><span style="text-align:right;color:#c4b5fd" id="rf-tot-saldo-afip">$ 0,00</span><span style="text-align:right;color:#c4b5fd" id="rf-tot-abona-afip">$ 0,00</span>
-        </div>
-      </div>
       </div>
 
       <!-- CON QUÉ PAGA: una sola fila con el total de cada instrumento.
@@ -2259,6 +2241,24 @@
               onchange="this.value=reciFmt(reciParseNum(this.value));reciReconcile()">
           </div>
         </div>
+      </div>
+
+      <!-- QUÉ DEBE: mismo criterio de color que "Con qué paga" (azul = deuda,
+           verde = lo que entra, ámbar = lo que queda sin aplicar) -->
+      <div class="rf-debe">
+        <div class="rf-debe-tit">
+          <span id="rf-comp-titulo">🧾 Qué debe</span>
+          <span id="rf-debe-tot">$ 0,00</span>
+        </div>
+      <div style="border:1px solid var(--b1);border-radius:8px;overflow:hidden;background:var(--s1)">
+        <div style="display:grid;grid-template-columns:92px 60px 92px 84px 70px 96px 92px 96px 92px;gap:6px;padding:6px 8px;background:var(--s2);font-size:11px;color:var(--t3)">
+          <span>Comprobante</span><span>Fecha</span><span style="text-align:right">Saldo orig.</span><span style="text-align:right">Abona orig.</span><span style="text-align:right">Cotiz.</span><span style="text-align:right">Saldo</span><span style="text-align:right">Abona</span><span style="text-align:right;color:#c4b5fd">Saldo cont.</span><span style="text-align:right;color:#c4b5fd">Abona cont.</span>
+        </div>
+        <div id="rf-deud-body"></div>
+        <div style="display:grid;grid-template-columns:92px 60px 92px 84px 70px 96px 92px 96px 92px;gap:6px;padding:7px 8px;border-top:1px solid var(--b1);font-size:12px;font-family:var(--mono);font-weight:600">
+          <span style="color:var(--t3)">Totales</span><span></span><span></span><span></span><span></span><span style="text-align:right" id="rf-tot-saldo">$ 0,00</span><span style="text-align:right;color:var(--acc)" id="rf-tot-abona">$ 0,00</span><span style="text-align:right;color:#c4b5fd" id="rf-tot-saldo-afip">$ 0,00</span><span style="text-align:right;color:#c4b5fd" id="rf-tot-abona-afip">$ 0,00</span>
+        </div>
+      </div>
       </div>
 
       <!-- DEPÓSITO: los detalles viven acá y se mueven al popup al abrirlos -->
@@ -2328,6 +2328,20 @@
 
 <style>
   .rf-debe{background:rgba(55,138,221,.09);border-radius:10px;padding:10px 12px;margin:6px 0 12px}
+  /* Nuevo Recibo más compacto (Ricardo, Dic 2026): barra de título finita,
+     encabezado y pie apretados; primero CON QUÉ PAGA y después QUÉ DEBE */
+  #ov-reci .mhd{padding:6px 16px}
+  #ov-reci .mtit{font-size:13px}
+  #ov-reci .mtag{font-size:10px;padding:1px 6px}
+  #ov-reci .mcls{width:22px;height:22px;font-size:11px}
+  #ov-reci .mbdy{padding:10px 16px}
+  #ov-reci .rf-top .fgrp{gap:1px;margin-bottom:3px}
+  #ov-reci .rf-top .flbl2{font-size:10px}
+  #ov-reci .rf-top .finp{padding:5px 10px;font-size:13px}
+  #ov-reci .rf-paga{margin:4px 0 8px}
+  #ov-reci .mft{padding:5px 16px}
+  #ov-reci .mft b{font-size:13px !important}
+  #ov-reci .mft .btn{padding-top:5px;padding-bottom:5px}
   .rf-debe-tit{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#185FA5;margin-bottom:8px}
   .rf-debe-tit span:last-child{font-family:var(--mono);font-size:15px;font-weight:600}
   .rf-paga{background:rgba(29,158,117,.10);border-radius:10px;padding:10px 12px;margin:14px 0 12px}
