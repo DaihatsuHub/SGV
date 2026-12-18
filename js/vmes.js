@@ -398,11 +398,12 @@ async function vmesExportar(){
       const IVF=`(${NF}*${I}/100)`;                                   // IVA facturado
       pct(cRem, `IF(${C}>0,(${IMPR}-${IVF}-${NF}*${IB}/100-${IMPR}*${CO}/100)/${C}-1,"")`, NARANJA);
       money(cRemImp, IMPR).fill=NARANJA;
-      // IMPORTE FINAL (lo escribe el usuario, con IVA) → MÁRGEN como la Rentabilidad
-      // pero sobre ese importe: (final sin IVA − OTROS − COMI) / costo − 1 (Ricardo, Dic 2026)
+      // IMPORTE FINAL (lo escribe el usuario) → MÁRGEN como el REMITO: se factura la
+      // MITAD (Ricardo, Dic 2026). GRAVADO = FINAL/2; IVA = GRAVADO × IVA%;
+      // OTROS = GRAVADO × OTROS%; COMI = FINAL × COMI%; % = (FINAL − IVA − OTROS − COMI) / costo − 1
       const fc=row.getCell(cFinal); fc.fill=CELESTE; fc.numFmt='#,##0.00'; fc.alignment={horizontal:'right'};
-      const FI=fc.address;
-      pct(cMargen, `IF(OR(${FI}="",${C}<=0),"",((${FI}/(1+${I}/100))*(1-${IB}/100-${CO}/100))/${C}-1)`, YELLOW);
+      const FI=fc.address, FG=`(${FI}/2)`;
+      pct(cMargen, `IF(OR(${FI}="",${C}<=0),"",(${FI}-${FG}*${I}/100-${FG}*${IB}/100-${FI}*${CO}/100)/${C}-1)`, YELLOW);
       rc.numFmt='0.0%'; rc.font={bold:true}; rc.fill=YELLOW; rc.alignment={horizontal:'center'};
     }
     // borde simple en toda la fila
