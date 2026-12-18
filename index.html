@@ -148,6 +148,7 @@
         <button class="dd-item" id="ddi-oc" onclick="showSubPage('cmp','oc');renderOC()">📋 Ordenes de Compra</button>
         <button class="dd-item" id="ddi-desp" onclick="showSubPage('cmp','desp')">🚢 Despachos</button>
         <button class="dd-item" id="ddi-gast" onclick="showSubPage('cmp','gast')">💸 Gastos Generales</button>
+        <button class="dd-item" id="ddi-regc" onclick="showSubPage('cmp','regc')">📒 Registro de Compras (IVA)</button>
         <div style="height:1px;background:rgba(255,255,255,0.15);margin:6px 12px"></div>
         <button class="dd-item" id="ddi-cgas" onclick="showSubPage('cmp','cgas')">🏷 Conceptos de Gasto</button>
       </div>
@@ -399,6 +400,31 @@
 </div>
 
 <!-- ══════ CENTROS DE COSTOS ══════ -->
+<div class="page" id="page-regc">
+  <div class="toolbar">
+    <button class="btn pri" id="btn-regc-alta" onclick="rgcAlta()">＋ Alta</button>
+    <button class="btn" id="btn-regc-modif" onclick="rgcModif()">✏️ Modificar</button>
+    <button class="btn" onclick="rgcDuplicar()" title="Copia el comprobante elegido: mismo vendedor, cuenta, concepto, alícuotas y percepciones, sin importes">⧉ Duplicar</button>
+    <button class="btn dng" id="btn-regc-baja" onclick="rgcBorrar()">✕ Baja</button>
+    <span class="tb-sep"></span>
+    <select class="fsel" id="rgc-emp" onchange="rgcConsultar()"><option value="H">Hatsu</option><option value="T">Tressa</option></select>
+    <label style="font-size:12px;color:var(--t2)">Contable desde</label>
+    <input type="date" class="finp" id="rgc-desde" style="width:140px" onchange="rgcConsultar()">
+    <label style="font-size:12px;color:var(--t2)">hasta</label>
+    <input type="date" class="finp" id="rgc-hasta" style="width:140px" onchange="rgcConsultar()">
+    <div class="srch-wrap"><span class="srch-ico">⌕</span>
+      <input class="srch" onfocus="this.select()" onclick="this.select()" id="rgc-q" placeholder="Vendedor, CUIT, número…" onkeydown="if(event.key==='Enter')rgcConsultar()">
+      <button class="srch-clr" onclick="clrSrch('rgc-q',function(){rgcConsultar()})" title="Limpiar">✕</button>
+    </div>
+    <button class="btn" onclick="rgcExcel()">📥 Excel</button>
+  </div>
+  <div class="tbl-wrap">
+    <div id="rgc-head"><span>N° int</span><span>F.Contable</span><span>Fecha</span><span>Tipo</span><span>Pto.Vta-Número</span><span>CUIT</span><span>Vendedor</span><span class="r">Neto</span><span class="r">IVA</span><span class="r">Percep.</span><span class="r">Total</span><span>Cuenta</span></div>
+    <div id="rgc-body" class="tbl-body"></div>
+  </div>
+  <div id="rgc-tot" style="padding:6px 12px;font-size:12px;font-family:var(--mono)"></div>
+</div>
+
 <div class="page" id="page-gast">
   <div class="toolbar">
     <button class="btn pri" id="btn-gast-alta" onclick="gastAlta()">＋ Alta</button>
@@ -2743,7 +2769,7 @@
 <script src="js/ui.js?v=20"></script>
 <script src="js/listamovil.js?v=1"></script>
 <script src="js/columnas.js?v=6"></script>
-<script src="js/nav.js?v=8"></script>
+<script src="js/nav.js?v=9"></script>
 <script src="js/articulos.js?v=9"></script>
 <script src="js/clientes.js?v=3"></script>
 <script src="js/tablas.js?v=4"></script>
@@ -2753,7 +2779,7 @@
 <script src="js/buscamail.js?v=2"></script>
 <script src="js/reglas.js?v=2"></script>
 <script src="js/reglas2.js?v=2"></script>
-<script src="js/permisos.js?v=10"></script>
+<script src="js/permisos.js?v=11"></script>
 <script src="js/facturacion.js?v=11"></script>
 <script src="js/mailpdf.js?v=4"></script>
 <script src="js/despachos.js?v=3"></script>
@@ -2794,6 +2820,7 @@
 <script src="js/subdiario.js?v=2"></script>
 <script src="js/subdcc.js?v=2"></script>
 <script src="js/subdctrl.js?v=2"></script>
+<script src="js/compras.js?v=1"></script>
 <script src="js/calc.js?v=2"></script>
 <script src="js/vmes.js?v=24"></script>
 <script src="js/resumen.js?v=2"></script>
