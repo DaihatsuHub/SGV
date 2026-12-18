@@ -23,7 +23,11 @@ Aplicar en cada pantalla o informe NUEVO y en cada uno que se toque.
 3. Listas largas: UNA consulta sin `.range()`. El paginado automático pide 4 páginas a la vez
    y ordena de forma estable con la clave de la tabla (mapa `CLAVE`). **Tabla nueva grande →
    agregarla a `CLAVE`.**
-4. Ya hecho, no repetir: compresión de respuestas, auth cacheada 60 s, /tablas en paralelo.
+4. **Varios usuarios a la vez**: las listas completas sin filtros (facturas, renglones de recibos,
+   despachos…) se guardan en memoria compartida (`LISTAS_MEM`): si 10 usuarios piden la misma
+   lista, la base se lee una vez. Se descarta ante cualquier grabación y a los 60 s.
+   **Tabla nueva grande que se lea entera → agregarla a `LISTAS_MEM_TABLAS`.**
+5. Ya hecho, no repetir: compresión de respuestas, auth cacheada 60 s, /tablas en paralelo.
 
 ## Medir
 En la consola del navegador:
