@@ -608,7 +608,8 @@ function artPrecioSimbolo(){
 // ── ESTUCHE ──────────────────────────────────────────────
 // El estuche sale de la tabla ESTUCHES y sólo se usa en el rubro TREP: en los
 // demás rubros el campo ni se muestra (Ricardo, Sep 2026).
-const ART_RUBRO_ESTUCHE = 'TREP';
+// Dic 2026: RECA/TREP/IMPA/KVN pasan a ser RELOJ → el estuche va en RELOJ (TREP queda por los datos viejos)
+const ART_RUBRO_ESTUCHE = ['RELOJ', 'TREP'];
 
 function artEstucheOpts(sel){
   const e=document.getElementById('af-estu'); if(!e) return;
@@ -622,7 +623,7 @@ function artEstucheOpts(sel){
 function artEstucheSync(){
   const rub=(document.getElementById('af-rub')?.value||'').trim().toUpperCase();
   const g=document.getElementById('af-estu-grp');
-  const es = rub===ART_RUBRO_ESTUCHE;
+  const es = ART_RUBRO_ESTUCHE.includes(String(rub||'').trim().toUpperCase());
   if(g) g.style.display = es ? '' : 'none';
   if(!es){ const e=document.getElementById('af-estu'); if(e) e.value=''; }
 }
