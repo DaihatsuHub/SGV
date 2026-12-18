@@ -161,6 +161,7 @@
         <button class="dd-item" id="ddi-arm" onclick="showSubPage('ven','arm')">🧩 Armá tu informe</button>
         <button class="dd-item" id="ddi-rank" onclick="showSubPage('ven','rank')">🏆 Ranking de Artículos</button>
         <button class="dd-item" id="ddi-subd" onclick="showSubPage('ven','subd')">📒 Subdiario de IVA</button>
+        <button class="dd-item" id="ddi-subdctrl" onclick="showSubPage('ven','subdctrl')">✅ Subdiario de IVA (control)</button>
         <button class="dd-item" id="ddi-subdcc" onclick="showSubPage('ven','subdcc')">🏢 Subdiario de IVA por Centro de Costos</button>
         <button class="dd-item" id="ddi-saldo" onclick="showSubPage('ven','saldo')">📊 Saldos de Clientes por Mes</button>
         <div style="height:1px;background:rgba(255,255,255,0.15);margin:6px 12px"></div>
@@ -1179,6 +1180,26 @@
   <div class="tbl-wrap">
     <div id="scc-head"></div>
     <div id="scc-body" class="tbl-body"><div class="empty" style="margin-top:40px">Elegí el período y tocá Consultar</div></div>
+  </div>
+</div>
+
+<div class="page" id="page-subdctrl">
+  <div class="toolbar">
+    <span style="font-weight:600;font-size:14px;color:var(--acc);margin-right:4px">✅ Subdiario de IVA (control)</span>
+    <label style="font-size:12px;color:var(--t2)">Desde</label>
+    <input type="date" class="finp" id="sdc-desde" style="width:145px">
+    <label style="font-size:12px;color:var(--t2)">Hasta</label>
+    <input type="date" class="finp" id="sdc-hasta" style="width:145px">
+    <select class="fsel" id="sdc-empresa" style="min-width:150px">
+      <option value="">Todas las empresas</option><option value="H">Hatsu</option><option value="T">Tressa</option>
+    </select>
+    <button class="btn pri" onclick="sdcConsultar()">🔍 Consultar</button>
+    <button class="btn" onclick="sdcExcel()">📥 Excel</button>
+    <div class="spacer"></div>
+    <span style="font-size:11px;color:var(--t3)" id="sdc-status">Mismas columnas que el listado del DOS · un renglón por alícuota</span>
+  </div>
+  <div class="tbl-wrap" style="overflow:auto">
+    <div id="sdc-body"><div class="empty" style="margin-top:40px">Elegí el período y tocá Consultar</div></div>
   </div>
 </div>
 
@@ -2722,7 +2743,7 @@
 <script src="js/ui.js?v=20"></script>
 <script src="js/listamovil.js?v=1"></script>
 <script src="js/columnas.js?v=6"></script>
-<script src="js/nav.js?v=7"></script>
+<script src="js/nav.js?v=8"></script>
 <script src="js/articulos.js?v=9"></script>
 <script src="js/clientes.js?v=3"></script>
 <script src="js/tablas.js?v=4"></script>
@@ -2732,7 +2753,7 @@
 <script src="js/buscamail.js?v=2"></script>
 <script src="js/reglas.js?v=2"></script>
 <script src="js/reglas2.js?v=2"></script>
-<script src="js/permisos.js?v=9"></script>
+<script src="js/permisos.js?v=10"></script>
 <script src="js/facturacion.js?v=11"></script>
 <script src="js/mailpdf.js?v=4"></script>
 <script src="js/despachos.js?v=3"></script>
@@ -2772,6 +2793,7 @@
 <script src="js/cobcc.js?v=2"></script>
 <script src="js/subdiario.js?v=2"></script>
 <script src="js/subdcc.js?v=2"></script>
+<script src="js/subdctrl.js?v=1"></script>
 <script src="js/calc.js?v=2"></script>
 <script src="js/vmes.js?v=24"></script>
 <script src="js/resumen.js?v=2"></script>
