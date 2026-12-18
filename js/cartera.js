@@ -177,9 +177,11 @@ function renderCart(){
          Se muestran los primeros ${CHEQUES.length}. 
          <button class="btn" style="padding:2px 10px;font-size:12px;margin-left:6px" onclick="cheqMas()">Traer más</button>
        </div>` : '';
+  // Índice de clientes (antes se recorría la lista entera por cada cheque)
+  const _cliM=new Map((CLIS||[]).map(k=>[(k.CLI_CODIGO||'').trim(), k]));
   body.innerHTML=aviso+list.map((c,i)=>{
     const sel=cheqSelIdx===i?'sel':'';
-    const cli=CLIS.find(k=>(k.CLI_CODIGO||'').trim()===(c.cliente||'').trim());
+    const cli=_cliM.get((c.cliente||'').trim());
     const fec=c.fecha?_cartFecha(c.fecha):'—';
     const fsal=_cartFecha(c.fecha_salida);
     const emp=c.empresa==='H'?'Hatsu':(c.empresa==='T'?'Tressa':(c.empresa||''));

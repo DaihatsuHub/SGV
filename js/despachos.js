@@ -86,7 +86,10 @@ function renderDesp() {
 
   // Actualizar selector de despacho
   const nroSel = document.getElementById('desp-nro');
-  if (nroSel) {
+  // Se rearma sólo si cambió la lista de despachos (Dic 2026)
+  const _nroKey = DESPS.length + '|' + (DESPS[0]&&DESPS[0].dep_id) + '|' + (DESPS[DESPS.length-1]&&DESPS[DESPS.length-1].dep_id);
+  if (nroSel && nroSel._key !== _nroKey) {
+    nroSel._key = _nroKey;
     const cur = nroSel.value;
     const despNros = [...new Set(DESPS.map(d=>(d.dep_desp||'').trim()).filter(Boolean))].sort();
     nroSel.innerHTML = '<option value="">Todos los despachos</option>' +
@@ -101,14 +104,24 @@ function renderDesp() {
     ).join('');
   }
 
-  if (!list.length) { body.innerHTML='<div class="empty">🔍 Sin resultados</div>'; return; }
+  _despLista = list;
+  if (!list.length) { body._vN=0; body._vFn=null; body.innerHTML='<div class="empty">🔍 Sin resultados</div>'; return; }
 
-  body.innerHTML = list.map((d,i) => {
+  // Índice de artículos (antes se recorría el maestro entero por CADA renglón)
+  if (_despArtM.ref !== ARTS || _despArtM.n !== (ARTS||[]).length) {
+    _despArtM = { ref: ARTS, n: (ARTS||[]).length, m: new Map((ARTS||[]).map(a=>[(a.ART_COD||'').trim(), a])) };
+  }
+  const _artM = _despArtM.m;
+  const _monM = new Map((TABLAS['MONE']||[]).map(m=>[m.CODIGO, m]));
+
+  // Sólo se dibujan los renglones que se ven (Dic 2026)
+  const _fila = i => {
+    const d = list[i];
     const sel = despSelIdx===i ? 'sel' : '';
-    const art = ARTS.find(a=>(a.ART_COD||'').trim()===(d.dep_art||'').trim());
+    const art = _artM.get((d.dep_art||'').trim());
     const stk = (d.dep_ent||0) - (d.dep_sal||0);
     const fec = d.dep_fec ? d.dep_fec.substring(0,10).split('-').reverse().join('/') : '—';
-    return `<div class="tr-art ${sel}" style="grid-template-columns:${gridTpl}" onclick="selDesp(${i})" ondblclick="despModif()">` +
+    return `<div class="tr-art ${sel}" data-idx="${i}" style="grid-template-columns:${gridTpl};white-space:nowrap;overflow:hidden" onclick="selDesp(${i})" ondblclick="despModif()">` +
       cols.map(c => {
         if(c.field==='DEP_DESP')   return `<span class="col-cod">${esc(d.dep_desp||'')}${d.dep_sub?'<span style="color:var(--t3);font-size:10px"> '+esc(d.dep_sub)+'</span>':''}</span>`;
         if(c.field==='DEP_SUB')    return `<span class="col-sm">${esc(d.dep_sub||'')}</span>`;
@@ -123,19 +136,27 @@ function renderDesp() {
         if(c.field==='DEP_FOB')    {const f=(v=>v===0||v===null||v===undefined?'0,00':Number(v).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}))(d.dep_fob||0); return `<span class="col-num" style="font-weight:700">${f}</span>`;};
         if(c.field==='DEP_GAS')    return `<span class="col-num">${d.dep_gas||0}</span>`;
         if(c.field==='DEP_GAS2')   {const f=(v=>v===0||v===null||v===undefined?'0,00':Number(v).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}))(d.dep_gas2||0); return `<span class="col-num">${f}</span>`;};
-        if(c.field==='DEP_MONEDA') { const mm=(TABLAS['MONE']||[]).find(m=>m.CODIGO===(d.dep_moneda||'P')); return `<span class="col-sm">${esc(mm?(mm.STRING1||mm.CODIGO):(d.dep_moneda||'$'))}</span>`; }
+        if(c.field==='DEP_MONEDA') { const mm=_monM.get(d.dep_moneda||'P'); return `<span class="col-sm">${esc(mm?(mm.STRING1||mm.CODIGO):(d.dep_moneda||'$'))}</span>`; }
         if(c.field==='DEP_COSTO')  {const f=(v=>v===0||v===null||v===undefined?'0,00':Number(v).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}))(d.dep_costo||0); return `<span class="col-num">${f}</span>`;};
         return `<span>${esc(String(d[c.field.toLowerCase()]||''))}</span>`;
       }).join('') +
     `</div>`;
-  }).join('');
+  };
+  sgvVirtual(body, list.length, _fila);
+  sgvVirtualRefrescar(body);
 }
+let _despLista = null;
+let _despArtM = { ref: null, n: -1, m: new Map() };
 
 function selDesp(i) {
-  despSelIdx=i; renderDesp();
-  { const d=filtDesps()[i]; sgvBajaSegunUso('btn-desp-baja','despachos', d?.dep_desp, d?.dep_art); }
-  const rows=document.querySelectorAll('#desp-body .tr-art');
-  if(rows[i]) rows[i].scrollIntoView({block:'nearest'});
+  despSelIdx=i;
+  const body=document.getElementById('desp-body');
+  // Sin redibujar toda la grilla: se marca el renglón y se lo trae a la vista
+  if(body && body._vFn && _despLista){
+    sgvVirtualIr(body, i, false);
+    body.querySelectorAll('.tr-art').forEach(el=>el.classList.toggle('sel', Number(el.dataset.idx)===i));
+  } else renderDesp();
+  { const d=(_despLista||filtDesps())[i]; sgvBajaSegunUso('btn-desp-baja','despachos', d?.dep_desp, d?.dep_art); }
 }
 
 // ── Navegación por teclado en la grilla de despachos ──
@@ -146,7 +167,7 @@ document.addEventListener('keydown', e => {
   const pg = document.querySelector('.page.active');
   if(!pg || pg.id !== 'page-desp') return;
   if(!window._despLoaded) return;
-  const list = filtDesps();
+  const list = _despLista || filtDesps();
   if(!list.length) return;
   let cur = (despSelIdx===null||despSelIdx===undefined) ? -1 : despSelIdx;
   let next = cur;

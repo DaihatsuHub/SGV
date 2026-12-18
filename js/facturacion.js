@@ -748,6 +748,8 @@ async function facRefrescar(f){
 
 async function renderFacDetalle(f, vista) {
   const _seq = ++_facDetSeq;
+  // Cabecera y renglones se piden A LA VEZ (Dic 2026: antes uno esperaba al otro)
+  const _itemsP = sbLoadItemsFac(f.fac_nro);
   await facRefrescar(f);
   if(_seq !== _facDetSeq) return;     // ya se eligió otro comprobante (flechas rápidas)
   vista = (vista==='afip')?'afip':'real';
@@ -756,7 +758,8 @@ async function renderFacDetalle(f, vista) {
   const fec=f.fac_fec?f.fac_fec.substring(0,10).split('-').reverse().join('/'):'—';
   const cli=facFindCli(f.fac_cli);
   const mon=nfMonSimbolo(f.fac_moneda);   // el símbolo real: U$C, U$T… (antes decía siempre u$s)
-  const items=await sbLoadItemsFac(f.fac_nro);
+  const items=await _itemsP;
+  if(_seq !== _facDetSeq) return;
   const tipoChar=facGetTipo(f.fac_nro);
   const prefijo2=facGetPrefijo(f.fac_nro);
   const ctip2=CTIPS.find(c=>c.prefijo===prefijo2&&c.tipo===tipoChar)||CTIPS.find(c=>c.prefijo===prefijo2);
