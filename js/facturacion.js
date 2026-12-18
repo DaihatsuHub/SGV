@@ -30,14 +30,8 @@ async function facRefrescarCliente(cod){
 }
 async function sbLoadFacs() {
   try {
-    const todas = [];
-    for (let base = 0; ; base += 4) {
-      const lote = await Promise.all([0,1,2,3].map(k =>
-        sbGet('facturas', `order=fac_fec.asc&limit=1000&offset=${(base+k)*1000}`)));
-      lote.forEach(r => todas.push(...(r||[])));
-      if (lote.some(r => !r || r.length < 1000)) break;
-    }
-    FACS = todas;
+    // Una sola consulta: el server la arma en paralelo y la manda comprimida (Dic 2026)
+    FACS = await sbGetAll('facturas', 'fac_fec');
     FACS.sort((a,b) => (b.fac_fec||'').localeCompare(a.fac_fec||''));
     if(typeof sgvVigilarBase==='function') sgvVigilarBase('page-fac');
   } catch(e) { console.error('sbLoadFacs:', e); }
