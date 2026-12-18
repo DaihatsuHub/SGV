@@ -67,10 +67,14 @@ async function sbLoadReciItems(){
 }
 function getReciRows(){
   const q=(document.getElementById('reci-q')?.value||'').toLowerCase();
-  const razon=rec=>{ const c=CLIS.find(k=>(k.CLI_CODIGO||'').trim()===(rec.cliente||'').trim()); return (c?c.CLI_RAZON:rec.cliente)||''; };
+  // Índices (Dic 2026): antes se buscaba el recibo y el cliente recorriendo la lista
+  // completa por CADA renglón (miles × miles) y la pantalla tardaba en abrir
+  const _cliM=new Map((CLIS||[]).map(c=>[(c.CLI_CODIGO||'').trim(), c]));
+  const _recM=new Map((RECIS||[]).map(r=>[r.id, r]));
+  const razon=rec=>{ const c=_cliM.get((rec.cliente||'').trim()); return (c?c.CLI_RAZON:rec.cliente)||''; };
   let rows=[];
   (RECI_ITEMS||[]).forEach(it=>{
-    const rec=(RECIS||[]).find(r=>r.id===it.recibo_id);
+    const rec=_recM.get(it.recibo_id);
     if(!rec || rec.anulado) return;
     rows.push({it, rec});
   });
@@ -135,10 +139,11 @@ function renderReci(){
     thead.innerHTML=cols.map(c=>`<span class="th-sortable" onclick="toggleSort('reci','${c.field}')" style="${c.align?'text-align:'+c.align:''}">${c.label}${(typeof sortArrow==='function')?sortArrow('reci',c.field):''}</span>`).join('');
   }
   if(!list.length){ body.innerHTML='<div class="empty">🔍 Sin resultados</div>'; return; }
+  const _cliM=new Map((CLIS||[]).map(c=>[(c.CLI_CODIGO||'').trim(), c]));
   body.innerHTML=list.map((row,i)=>{
     const {it,rec}=row;
     const sel=reciSelIdx===i?'sel':'';
-    const cli=CLIS.find(c=>(c.CLI_CODIGO||'').trim()===(rec.cliente||'').trim());
+    const cli=_cliM.get((rec.cliente||'').trim());
     const fec=_reciFecha(rec.fecha)||'—';
     const key=reciMonKey(it.moneda);
     const mone=(TABLAS['MONE']||[]).find(m=>(m.CODIGO||'')===(it.moneda||''));
