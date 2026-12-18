@@ -552,6 +552,54 @@ document.addEventListener('input', e=>{
   document.addEventListener('mousedown', volver, true);
 })();
 
+// LISTA VIRTUAL (Ricardo, Dic 2026): en las grillas grandes se dibujan sólo los
+// renglones que se ven (más un margen) y al hacer scroll se dibujan los que
+// aparecen. Están TODOS (no se filtra nada), pero abre al instante aunque sean
+// 13.000. Los renglones tienen que ser de una sola línea (alto parejo).
+//   sgvVirtual(body, n, i => '<div …>renglón i</div>')   → dibuja
+//   sgvVirtualIr(body, i)                                   → lleva el renglón i a la vista
+function sgvVirtual(body, n, rowFn){
+  if(!body) return;
+  body._vN=n; body._vFn=rowFn;
+  if(!body._vH) body._vH=0;
+  if(!body._vBound){
+    body._vBound=true;
+    let pend=false;
+    body.addEventListener('scroll', ()=>{ if(pend) return; pend=true; requestAnimationFrame(()=>{ pend=false; _sgvVirtPintar(body); }); });
+  }
+  _sgvVirtPintar(body);
+}
+function _sgvVirtPintar(body){
+  const n=body._vN||0, fn=body._vFn; if(!fn) return;
+  if(!n){ return; }
+  let H=body._vH;
+  if(!H){                                   // alto de un renglón: se mide dibujando el primero
+    body.innerHTML=fn(0);
+    H=body.firstElementChild ? body.firstElementChild.offsetHeight : 0;
+    body._vH=H=H||32;
+  }
+  const MARGEN=25, vh=body.clientHeight||600;
+  let top=body.scrollTop;
+  const maxTop=Math.max(0, n*H-vh);
+  if(top>maxTop){ top=maxTop; }        // la lista se achicó (búsqueda): no quedar mirando el vacío
+  const ini=Math.max(0, Math.floor(top/H)-MARGEN), fin=Math.min(n, Math.ceil((top+vh)/H)+MARGEN);
+  if(body._vIni===ini && body._vFin===fin && body._vN2===n && !body._vSucio) return;
+  body._vIni=ini; body._vFin=fin; body._vN2=n; body._vSucio=false;
+  let html=`<div style="height:${ini*H}px"></div>`;
+  for(let i=ini;i<fin;i++) html+=fn(i);
+  html+=`<div style="height:${(n-fin)*H}px"></div>`;
+  body.innerHTML=html;
+  if(body.scrollTop>maxTop) body.scrollTop=maxTop;
+}
+function sgvVirtualRefrescar(body){ if(body){ body._vSucio=true; _sgvVirtPintar(body); } }
+function sgvVirtualIr(body, i){
+  if(!body||!body._vH) return;
+  const H=body._vH, vh=body.clientHeight||600, y=i*H;
+  if(y<body.scrollTop) body.scrollTop=y;
+  else if(y+H>body.scrollTop+vh) body.scrollTop=y+H-vh;
+  body._vSucio=true; _sgvVirtPintar(body);
+}
+
 // ANCHO MÍNIMO EN TODOS LOS EXCEL (Ricardo, Dic 2026): como el doble clic de Excel
 // entre columnas. Cada columna queda con el ancho justo de lo que muestra.
 // No cuentan: celdas combinadas (títulos que ocupan varias columnas) y renglones

@@ -126,14 +126,7 @@ function renderReci(){
     if (typeof ensureRecibos==='function') ensureRecibos().then(renderReci);
     return;
   }
-  // Abre mostrando desde el 1° del mes ANTERIOR (Ricardo, Dic 2026): dibujar los
-  // 13 mil renglones tardaba ~9 s. Para ver más atrás se cambia o se borra "Desde".
-  if(!window._reciDesdeIni){
-    window._reciDesdeIni=true;
-    const fd=document.getElementById('reci-desde');
-    if(fd && !fd.value){ const d=new Date(); d.setDate(1); d.setMonth(d.getMonth()-1);
-      fd.value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-01`; }
-  }
+  // (Dic 2026) Ya no se limita por fecha: la grilla es VIRTUAL (dibuja sólo lo que se ve)
   const list=getReciRows();
   const cols=(typeof getActiveCols==='function')?getActiveCols('reci'):[
     {field:'REC_FEC',label:'Fecha recibo',width:'100px'},{field:'REC_CLI',label:'Cliente',width:'1fr'},
@@ -146,9 +139,10 @@ function renderReci(){
     thead.style.gridTemplateColumns=gridTpl;
     thead.innerHTML=cols.map(c=>`<span class="th-sortable" onclick="toggleSort('reci','${c.field}')" style="${c.align?'text-align:'+c.align:''}">${c.label}${(typeof sortArrow==='function')?sortArrow('reci',c.field):''}</span>`).join('');
   }
-  if(!list.length){ body.innerHTML='<div class="empty">🔍 Sin resultados</div>'; return; }
+  if(!list.length){ body._vN=0; body._vFn=null; body.innerHTML='<div class="empty">🔍 Sin resultados</div>'; return; }
   const _cliM=new Map((CLIS||[]).map(c=>[(c.CLI_CODIGO||'').trim(), c]));
-  body.innerHTML=list.map((row,i)=>{
+  const _fila=(i)=>{
+    const row=list[i];
     const {it,rec}=row;
     const sel=reciSelIdx===i?'sel':'';
     const cli=_cliM.get((rec.cliente||'').trim());
@@ -173,14 +167,17 @@ function renderReci(){
         return `<span></span>`;
       }).join('')+
     `</div>`;
-  }).join('');
+  };
+  if(body._vNuevoTpl!==gridTpl){ body._vH=0; body._vNuevoTpl=gridTpl; }   // otras columnas: se vuelve a medir
+  body._vSucio=true;
+  sgvVirtual(body, list.length, _fila);
   // Posicionar en el PRIMER comprobante de la ÚLTIMA fecha cargada (si no hay selección)
   if(reciSelIdx===null && list.length){
     const maxFec = list.reduce((m,r)=>{ const f=(r.rec.fecha||'').substring(0,10); return f>m?f:m; }, '');
     const idx = list.findIndex(r=>(r.rec.fecha||'').substring(0,10)===maxFec);
-    if(idx>=0) body.querySelector(`[data-idx="${idx}"]`)?.scrollIntoView({block:'nearest'});
-  } else {
-    body.querySelector('.tr-art.sel')?.scrollIntoView({block:'nearest'});
+    if(idx>=0) sgvVirtualIr(body, idx);
+  } else if(reciSelIdx!==null){
+    sgvVirtualIr(body, reciSelIdx);
   }
   reciInstallNav();
   reciFit();
@@ -235,7 +232,6 @@ function reciInstallNav(){
     e.preventDefault();
     next=Math.max(0,Math.min(next,total-1));
     selReci(next);
-    document.getElementById('reci-body')?.querySelector(`[data-idx="${next}"]`)?.scrollIntoView({block:'nearest'});
   });
 }
 function selReci(i){ reciSelIdx=i; reciSelId=getReciRows()[i]?.rec?.id ?? null; renderReci(); }
