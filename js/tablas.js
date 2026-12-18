@@ -8,6 +8,7 @@ const TAB_CONFIG = {
   MARC: { label:'Marcas',           lbl1:'Info',       lbl2:'' },
   RUBR: { label:'Rubros',           lbl1:'Grupo',      lbl2:'' },
   CCOS: { label:'Centros de Costos', lbl1:'',          lbl2:'' },
+  SRUB: { label:'Sub-Rubros',        lbl1:'', lbl2:'', sinExtras:true },
   PROV: { label:'Proveedores',      lbl1:'Info',       lbl2:'' },
   VEND: { label:'Vendedores',       lbl1:'Info',       lbl2:'' },
   CPAG: { label:'Cond. de Pago',    lbl1:'Info',       lbl2:'' },

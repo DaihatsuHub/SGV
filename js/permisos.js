@@ -127,9 +127,10 @@ function aplicarPermisos() {
       _setBtn(it.id, ve);
       if (ve) algunoVisible = true;
       if (it.tabla) {   // botones alta/modif/baja de la tabla → su propio módulo
-        _setBtn(`btn-${it.mod}-alta`,  puedeh(it.mod,'alta'));
-        _setBtn(`btn-${it.mod}-modif`, puedeh(it.mod,'modif'));
-        _setBtn(`btn-${it.mod}-baja`,  puedeh(it.mod,'baja'));
+        const _b = it.btn || it.mod;
+        _setBtn(`btn-${_b}-alta`,  puedeh(it.mod,'alta'));
+        _setBtn(`btn-${_b}-modif`, puedeh(it.mod,'modif'));
+        _setBtn(`btn-${_b}-baja`,  puedeh(it.mod,'baja'));
       }
     });
     if (g.tnav) _setBtn(g.tnav, algunoVisible);  // el grupo se ve si algún ítem adentro es visible
@@ -151,6 +152,7 @@ const MENU_DEF = [
     { id:'ddi-mstk',    mod:'mstk',    label:'🔄 Movimientos de Stock' },
     { id:'ddi-marc',    mod:'marc',    label:'🏷️ Marcas',             tabla:true },
     { id:'ddi-rubr',    mod:'rubr',    label:'📦 Rubros',              tabla:true },
+    { id:'ddi-srub',    mod:'rubr',    label:'📂 Sub-Rubros',          tabla:true, btn:'srub', mismoPermiso:true },   // usa el permiso de Rubros
     { id:'ddi-estu',    mod:'estu',    label:'🎁 Estuches',            tabla:true },
     { id:'ddi-ccos',    mod:'ccos',    label:'🏢 Centros de Costos',   tabla:true },
     { id:'ddi-prov',    mod:'prov',    label:'🏭 Proveedores',         tabla:true },
@@ -222,7 +224,7 @@ const MENU_DEF = [
 
 // Módulos del panel de permisos, DERIVADOS del menú (mismo orden). Solo ítems con módulo.
 const MODULOS_PERM = MENU_DEF.flatMap(g =>
-  g.items.filter(it => it.mod).map((it, i) => ({ key:it.mod, label:it.label, grupo: i === 0 ? g.grupo : null })));
+  g.items.filter(it => it.mod && !it.mismoPermiso).map((it, i) => ({ key:it.mod, label:it.label, grupo: i === 0 ? g.grupo : null })));
 
 // Mapa pantalla→módulo (derivado de MENU_DEF: id 'ddi-<sub>' → mod).
 const SUB_MODULO = {};

@@ -115,6 +115,7 @@
         <div style="height:1px;background:rgba(255,255,255,0.15);margin:6px 12px"></div>
         <button class="dd-item" id="ddi-marc" onclick="showSubPage('art','marc')">🏷️ Tabla de Marcas</button>
         <button class="dd-item" id="ddi-rubr" onclick="showSubPage('art','rubr')">📦 Tabla de Rubros</button>
+        <button class="dd-item" id="ddi-srub" onclick="showSubPage('art','srub')">📂 Tabla de Sub-Rubros</button>
         <button class="dd-item" id="ddi-estu" onclick="showSubPage('art','estu')">🎁 Estuches</button>
         <button class="dd-item" id="ddi-ccos" onclick="showSubPage('art','ccos')">🏢 Centros de Costos</button>
         <button class="dd-item" id="ddi-prov" onclick="showSubPage('art','prov')">🏭 Tabla de Proveedores</button>
@@ -656,6 +657,23 @@
   <div class="tbl-wrap">
     <div class="th-tab"><span>Código</span><span>Banco</span><span></span><span></span></div>
     <div class="tbl-body" id="banc-body"></div>
+  </div>
+</div>
+
+<div class="page" id="page-srub">
+  <div class="toolbar">
+    <button class="btn pri" id="btn-srub-alta" onclick="tabAlta('SRUB')">＋ Alta</button>
+    <button class="btn" id="btn-srub-modif" onclick="tabModif('SRUB')">✏️ Modificar</button>
+    <button class="btn dng" id="btn-srub-baja" onclick="tabBaja('SRUB')">✕ Baja</button>
+    <div class="spacer"></div>
+    <div class="srch-wrap"><span class="srch-ico">⌕</span>
+      <input class="srch" onfocus="this.select()" onclick="this.select()" id="srub-q" placeholder="Buscar..." oninput="renderTabGral('SRUB')">
+      <button class="srch-clr" onclick="clrSrch('srub-q',function(){renderTabGral('SRUB')})" title="Limpiar">✕</button>
+    </div>
+  </div>
+  <div class="tbl-wrap">
+    <div class="th-tab"><span>Código</span><span>Descripción</span><span></span><span></span></div>
+    <div class="tbl-body" id="srub-body"></div>
   </div>
 </div>
 
@@ -2672,17 +2690,17 @@
 <script src="js/ui.js?v=20"></script>
 <script src="js/listamovil.js?v=1"></script>
 <script src="js/columnas.js?v=6"></script>
-<script src="js/nav.js?v=5"></script>
+<script src="js/nav.js?v=6"></script>
 <script src="js/articulos.js?v=7"></script>
 <script src="js/clientes.js?v=3"></script>
-<script src="js/tablas.js?v=2"></script>
+<script src="js/tablas.js?v=3"></script>
 <script src="js/usuarios.js?v=13"></script>
 <script src="js/empresas.js?v=1"></script>
 <script src="js/casillas.js?v=1"></script>
 <script src="js/buscamail.js?v=2"></script>
 <script src="js/reglas.js?v=2"></script>
 <script src="js/reglas2.js?v=2"></script>
-<script src="js/permisos.js?v=7"></script>
+<script src="js/permisos.js?v=8"></script>
 <script src="js/facturacion.js?v=11"></script>
 <script src="js/mailpdf.js?v=4"></script>
 <script src="js/despachos.js?v=3"></script>
