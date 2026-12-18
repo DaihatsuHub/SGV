@@ -592,10 +592,11 @@ function _sgvVirtPintar(body){
   if(body.scrollTop>maxTop) body.scrollTop=maxTop;
 }
 function sgvVirtualRefrescar(body){ if(body){ body._vSucio=true; _sgvVirtPintar(body); } }
-function sgvVirtualIr(body, i){
-  if(!body||!body._vH) return;
+function sgvVirtualIr(body, i, centrar){
+  if(!body||!body._vH||i==null||i<0) return;
   const H=body._vH, vh=body.clientHeight||600, y=i*H;
-  if(y<body.scrollTop) body.scrollTop=y;
+  if(centrar) body.scrollTop=Math.max(0, y-vh/2+H/2);
+  else if(y<body.scrollTop) body.scrollTop=y;
   else if(y+H>body.scrollTop+vh) body.scrollTop=y+H-vh;
   body._vSucio=true; _sgvVirtPintar(body);
 }

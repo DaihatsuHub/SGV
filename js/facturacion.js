@@ -557,7 +557,7 @@ function setFacFecha(val) {
   if(idx<0) idx=list.findIndex(f=>(f.fac_fec||'')>=val);
   if(idx<0) idx=list.length-1;
   facSelIdx=idx; renderFac();
-  document.getElementById('fac-body')?.querySelector(`[data-idx="${idx}"]`)?.scrollIntoView({block:'center'});
+  sgvVirtualIr(document.getElementById('fac-body'), idx, true);
   document.getElementById('fac-fecha').value='';
 }
 function posicionarUltimaFecha() {
@@ -565,7 +565,7 @@ function posicionarUltimaFecha() {
   if(!list.length) return;
   const uf=list.map(f=>f.fac_fec||'').filter(Boolean).reduce((a,b)=>a>b?a:b,'');
   const idx=list.findIndex(f=>f.fac_fec===uf);
-  if(idx>=0){facSelIdx=idx;renderFac();document.getElementById('fac-body')?.querySelector(`[data-idx="${idx}"]`)?.scrollIntoView({block:'center'});}
+  if(idx>=0){facSelIdx=idx;renderFac();sgvVirtualIr(document.getElementById('fac-body'), idx, true);}
 }
 // Salta a una factura de la grilla; si está oculta por un filtro, lo avisa
 function _facIr(nro){
@@ -573,7 +573,7 @@ function _facIr(nro){
   const idx=list.findIndex(f=>f.fac_nro===nro);
   if(idx<0){ toast('La encontré, pero está oculta por un filtro (empresa, fecha, Pendientes de Entrega o Esperando Pagos)','err'); return false; }
   facSelIdx=idx; renderFac();
-  document.getElementById('fac-body')?.querySelector(`[data-idx="${idx}"]`)?.scrollIntoView({block:'center'});
+  sgvVirtualIr(document.getElementById('fac-body'), idx, true);
   return true;
 }
 const _facMasReciente=(a,b)=>(b.fac_fec||'').localeCompare(a.fac_fec||'')||(b.fac_nro||'').localeCompare(a.fac_nro||'');
@@ -620,7 +620,7 @@ function buscarFac() {
     if(idx<0) idx=list.findIndex(f=>(f.fac_fec||'')>=fi);
     if(idx<0) idx=list.length-1;
     facSelIdx=idx; renderFac();
-    document.getElementById('fac-body')?.querySelector(`[data-idx="${idx}"]`)?.scrollIntoView({block:'center'});
+    sgvVirtualIr(document.getElementById('fac-body'), idx, true);
     return;
   }
   const qn=q.replace(/[\s-]/g,'');
@@ -664,7 +664,9 @@ function renderFac() {
       <span style="cursor:pointer" onclick="toggleFacSort('fac_nro')">Comprobante${arr('fac_nro')}</span>
       <span style="cursor:pointer" onclick="toggleFacSort('fac_cli')">Cliente${arr('fac_cli')}</span>`;
   }
-  body.innerHTML=list.map((f,i)=>{
+  // GRILLA VIRTUAL (Ricardo, Dic 2026): se dibujan sólo los renglones que se ven
+  const _fila=(i)=>{
+    const f=list[i];
     const sel=facSelIdx===i?'sel':'';
     const fec=f.fac_fec?f.fac_fec.substring(0,10).split('-').reverse().join('/'):'—';
     const cli=facFindCli(f.fac_cli);
@@ -711,8 +713,10 @@ function renderFac() {
       <span title="${esc(nomCli)}" style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">${esc(nomCorto)}</span>
       <span style="text-align:right;font-size:13px;font-family:var(--mono);white-space:nowrap">${marcas}</span>
     </div>`;
-  }).join('');
-  body.querySelector('.tr-fac.sel')?.scrollIntoView({block:'nearest'});
+  };
+  body._vSucio=true;
+  sgvVirtual(body, list.length, _fila);
+  sgvVirtualIr(body, facSelIdx);
   const f=list[facSelIdx];
   if(f&&FAC_MODO===null) renderFacDetalle(f);
   document.onkeydown=function(e){
@@ -725,14 +729,14 @@ function renderFac() {
     let next=e.key==='ArrowDown'?(facSelIdx||0)+1:(facSelIdx||0)-1;
     next=Math.max(0,Math.min(next,total-1));
     selFac(next);
-    body.querySelector(`[data-idx="${next}"]`)?.scrollIntoView({block:'nearest'});
+    sgvVirtualIr(body, next);
   };
 }
 
 async function selFac(i) {
   if(FAC_MODO!==null) return;
   facSelIdx=i;
-  document.querySelectorAll('#fac-body .tr-fac').forEach((el,idx)=>el.classList.toggle('sel',idx===i));
+  document.querySelectorAll('#fac-body .tr-fac').forEach(el=>el.classList.toggle('sel',Number(el.dataset.idx)===i));
   const f=filtFacs()[i];
   if(f) await renderFacDetalle(f);
 }
