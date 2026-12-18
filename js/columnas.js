@@ -24,6 +24,7 @@ const COL_DEFS = {
     {field:'ART_MARCA', label:'Marca',         width:'70px',  active:false},
     {field:'ART_PROV',  label:'Prov',          width:'60px',  active:false},
     {field:'CODCASIO',  label:'Cód.Casio',     width:'90px',  active:false},
+    {field:'ART_UNIBULTO', label:'Bulto',      width:'60px',  align:'right', active:true, nuevo:true},   // Unid. x Bulto (Dic 2026)
   ],
   desp: [
     {field:'DEP_DESP',  label:'Despacho',    width:'130px', active:true},
@@ -134,8 +135,23 @@ function colsPermitidas(grid, defs){
   return defs.filter(d => !set.has(String(d.field||'').toLowerCase()));
 }
 
+// Una sola vez (Ricardo, Dic 2026): en Artículos, Sub-Rubro va ANTES que Grupo.
+// La configuración de columnas es común a todos; después se puede volver a
+// reordenar a mano sin que esto lo pise.
+function _artColsAjuste(cfg){
+  try{
+    if(localStorage.getItem('sgvArtColsSrubGrup')) return;
+    const o=(cfg && cfg.orden) || null; if(!o) return;      // config todavía no cargada: se intenta después
+    localStorage.setItem('sgvArtColsSrubGrup','1');
+    const iG=o.indexOf('ART_GRUP'), iS=o.indexOf('ART_SRUB');
+    if(iG<0 || iS<0 || iS<iG) return;
+    o.splice(iS,1); o.splice(iG,0,'ART_SRUB');
+    if(typeof saveConfigUI==='function') saveConfigUI('art', o, cfg.activas, cfg.labels, cfg.chars).catch(()=>{});
+  }catch(_){}
+}
 function getActiveCols(grid) {
   const cfg  = getConfigUI(grid);
+  if (grid === 'art') _artColsAjuste(cfg);
   const defs = colsPermitidas(grid, COL_DEFS[grid]);
   const userChars = (cfg && cfg.chars) || {};
   // Ancho FIJO por caracteres = chars × CHAR_PX (px). Prioridad: config del usuario > def.

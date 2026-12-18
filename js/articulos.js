@@ -181,6 +181,7 @@ function artRowHtml(a, cols, gridTpl){
       if(c.field==='ART_MARCA') return `<span class="col-sm">${esc(a.ART_MARCA||'')}</span>`;
       if(c.field==='ART_PROV')  return `<span class="col-sm">${esc(a.ART_PROV||'')}</span>`;
       if(c.field==='CODCASIO')  return `<span class="col-sm">${esc(a.CODCASIO||'')}</span>`;
+      if(c.field==='ART_UNIBULTO') return `<span class="col-num">${a.ART_UNIBULTO||''}</span>`;
       return `<span>${esc(String(a[c.field]||''))}</span>`;
     }).join('') +
   `</div>`;
