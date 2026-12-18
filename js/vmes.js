@@ -104,6 +104,22 @@ function vmesLimpiarCli(){
 // fac_items al navegador y se cruzaban en memoria: tardaba lo mismo con filtro
 // que sin él, porque el filtro se aplicaba al final. Ahora el server filtra las
 // facturas ANTES de traer los ítems, así que con un cliente es inmediato.
+// Parámetros del listado según lo que está elegido en pantalla (meses, marcas,
+// cliente, vendedor, rubro, subrubro)
+function _vmesQsActual(){
+  const n=parseInt(document.getElementById('vmes-meses').value)||6;
+  const marcas=[...document.querySelectorAll('#vmes-marcas input:checked')].map(c=>c.value);
+  const cli=vmesCliCod();
+  const vend=(document.getElementById('vmes-vend')?.value||'').trim();
+  const qs=['meses='+n, 'marcas='+encodeURIComponent(marcas.join(','))];
+  if(cli)  qs.push('cli='+encodeURIComponent(cli));
+  if(vend) qs.push('vend='+encodeURIComponent(vend));
+  const rub=(document.getElementById('vmes-rubro')?.value||'').trim(), srub=(document.getElementById('vmes-srub')?.value||'').trim();
+  if(rub)  qs.push('rubro='+encodeURIComponent(rub));
+  if(srub) qs.push('srub='+encodeURIComponent(srub));
+  return qs.join('&');
+}
+let _vmesQsUsado='';
 async function vmesGenerar(){
   const n=parseInt(document.getElementById('vmes-meses').value)||6;
   const marcas=[...document.querySelectorAll('#vmes-marcas input:checked')].map(c=>c.value);
@@ -122,6 +138,7 @@ async function vmesGenerar(){
     if(rub)  qs.push('rubro='+encodeURIComponent(rub));
     if(srub) qs.push('srub='+encodeURIComponent(srub));
     const r=await apiGet('/informes/vmes?'+qs.join('&'));
+    if(r.ok) _vmesQsUsado=_vmesQsActual();
     if(!r.ok){ toast(r.error||'Error al generar','err'); if(status) status.textContent=''; return; }
 
     _vmesRows=r.filas||[]; _vmesMonths=r.meses||[]; _vmesFiltrado=!!r.filtrado; _vmesCostoOculto=!!r.costoOculto;
@@ -225,7 +242,10 @@ function vmesLoadExcelJS(){
 }
 
 async function vmesExportar(){
-  if(!_vmesRows.length){ toast('Generá el listado primero','err'); return; }
+  // El Excel sale con lo que está FILTRADO en pantalla: si se cambió un filtro
+  // (rubro, marca, vendedor…) y no se volvió a Generar, se genera solo antes (Dic 2026)
+  if(!_vmesRows.length || _vmesQsActual()!==_vmesQsUsado) await vmesGenerar();
+  if(!_vmesRows.length){ toast('Sin artículos para exportar con esos filtros','err'); return; }
   const status=document.getElementById('vmes-status');
   try{
     if(status) status.textContent='Generando Excel…';
@@ -467,6 +487,8 @@ function vmesFiltrosCant(){
   const b=document.getElementById('vmes-fbtn'); if(!b) return;
   b.textContent = n ? `🔽 Filtros (${n}) ▾` : '🔽 Filtros ▾';
   b.classList.toggle('tb-act', !!n);
+  // Si ya hay un listado en pantalla, se actualiza solo con el filtro nuevo (Dic 2026)
+  if(_vmesRows.length && _vmesQsUsado && _vmesQsActual()!==_vmesQsUsado) vmesGenerar();
 }
 function vmesLimpiarFiltros(){
   ['vmes-vend','vmes-rubro','vmes-srub'].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=''; });
