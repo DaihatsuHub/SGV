@@ -15,13 +15,13 @@ function _anFecha(f){ const p=(f||'').substring(0,10).split('-'); return p.lengt
 function _anMonLabel(m){ return ({P:'Pesos',U:'Dólares',C:'Dólar Casio',T:'Dólar Tressa',D:'Dólares'})[m] || (m||'—'); }
 function _anMonSim(m){ return m==='P' ? '$' : 'u$s'; }
 function _anCliNom(cod){
-  const c=(CLIS||[]).find(x=>(x.CLI_CODIGO||'').trim()===(cod||'').trim());
+  const c=sgvCli(cod);
   return c ? (c.CLI_RAZON||'') : (cod||'');
 }
 // Vendedor: el del comprobante; si no vino (ej. filas de A/Cuenta), el de la ficha del cliente
 function _anVend(f){
   if(f.vendedor) return f.vendedor;
-  const c=(CLIS||[]).find(x=>(x.CLI_CODIGO||'').trim()===(f.cliente||'').trim());
+  const c=sgvCli(f.cliente);
   return c ? (c.CLI_VEND||'').trim() : '';
 }
 

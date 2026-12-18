@@ -704,3 +704,30 @@ document.addEventListener('scroll', e=>{
   if(h.style.overflow!=='hidden') h.style.overflow='hidden';
   h.scrollLeft=b.scrollLeft;
 }, true);
+
+// BÚSQUEDA RÁPIDA de cliente / artículo por código (Dic 2026, velocidad).
+// Antes cada pantalla recorría la lista entera por cada renglón (miles × miles).
+// El índice se rearma solo si la lista cambió (otra lista, otro largo, o el
+// renglón guardado ya no tiene ese código porque se reordenó o se reemplazó).
+const _sgvIdxC={ref:null,n:-1,m:null}, _sgvIdxA={ref:null,n:-1,m:null};
+function _sgvBuscarIdx(arr, campo, cache, cod){
+  if(!arr) return undefined;
+  const k=String(cod==null?'':cod).trim();
+  const armar=()=>{ cache.ref=arr; cache.n=arr.length; cache.m=new Map(); cache.t=Date.now();
+    for(let i=0;i<arr.length;i++){ const c=String((arr[i]&&arr[i][campo])||'').trim(); if(!cache.m.has(c)) cache.m.set(c,i); } };
+  if(cache.ref!==arr || cache.n!==arr.length || !cache.m) armar();
+  let i=cache.m.get(k);
+  if(i!==undefined){
+    const o=arr[i];
+    if(o && String(o[campo]||'').trim()===k) return o;
+    armar(); i=cache.m.get(k);
+    return i!==undefined ? arr[i] : undefined;
+  }
+  // No está en el índice: se confirma recorriendo la lista como antes (puede ser
+  // un código nuevo puesto en lugar de otro); si aparece, se rearma el índice
+  const o=arr.find(x=>String((x&&x[campo])||'').trim()===k);
+  if(o) armar();
+  return o;
+}
+function sgvCli(cod){ return _sgvBuscarIdx(typeof CLIS!=='undefined'?CLIS:null, 'CLI_CODIGO', _sgvIdxC, cod); }
+function sgvArt(cod){ return _sgvBuscarIdx(typeof ARTS!=='undefined'?ARTS:null, 'ART_COD', _sgvIdxA, cod); }

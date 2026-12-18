@@ -71,7 +71,7 @@ async function compConsultar(){
 }
 
 function _cpNombre(cod){
-  const c=(CLIS||[]).find(x=>(x.CLI_CODIGO||'').trim()===(cod||'').trim());
+  const c=sgvCli(cod);
   return c?(c.CLI_RAZON||''):(cod||'');
 }
 

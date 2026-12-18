@@ -212,7 +212,7 @@ function facEmpresaLabel(emp) {
 }
 function facFindCli(fac_cli) {
   const cod = (fac_cli||'').trim();
-  return CLIS.find(c => (c.CLI_CODIGO||'').trim() === cod);
+  return sgvCli(cod);
 }
 
 // Formato numérico con decimales y separador de miles
@@ -908,7 +908,7 @@ async function renderFacDetalle(f, vista) {
         </div>
         <div style="max-height:220px;overflow-y:auto">
         ${items.length?items.map(it=>{
-          const art=ARTS.find(a=>(a.ART_COD||'').trim()===(it.ite_art||'').trim());
+          const art=sgvArt(it.ite_art);
           const desArt=art?art.ART_DES:(it.ite_desp||'');
           return `<div style="display:grid;grid-template-columns:96px 230px 88px 44px minmax(100px,1fr) minmax(105px,1fr) 50px;gap:4px;padding:6px 10px;border-bottom:1px solid var(--b1);font-size:12px;align-items:center">
             <span style="font-family:var(--mono);color:var(--acc)">${esc(it.ite_art||'')}</span>
@@ -1409,7 +1409,7 @@ async function facImprimir(modo) {
     <tbody>
       ${f.fac_leyenda ? `<tr><td colspan="6" class="leyenda">${esc(f.fac_leyenda)}</td></tr>` : ''}
       ${items.map(it=>{
-        const art=ARTS.find(a=>(a.ART_COD||'').trim()===(it.ite_art||'').trim());
+        const art=sgvArt(it.ite_art);
         const desArt=art?art.ART_DES:(it.ite_desp||'');
         return `<tr>
           <td class="cod">${esc(it.ite_art||'')}</td>
@@ -1540,7 +1540,7 @@ async function facImprimirBorrador() {
   // (Ricardo, Sep 2026). Sólo los artículos que tienen estuche cargado.
   const _estu={};
   items.forEach(it=>{
-    const a=(ARTS||[]).find(x=>(x.ART_COD||'').trim()===(it.ite_art||'').trim());
+    const a=sgvArt(it.ite_art);
     const cod=(a?.ART_ESTU||'').trim(); if(!cod) return;
     _estu[cod]=(_estu[cod]||0)+(Number(it.ite_can)||0);
   });
@@ -1551,7 +1551,7 @@ async function facImprimirBorrador() {
   const _estuTot=Object.values(_estu).reduce((a,b)=>a+b,0);
 
   const filas = items.map((it,i)=>{
-    const art=ARTS.find(a=>(a.ART_COD||'').trim()===(it.ite_art||'').trim());
+    const art=sgvArt(it.ite_art);
     const desArt=art?art.ART_DES:(it.ite_desp||'');
     const punit=Number(it.ite_uni)||0;                 // precio c/IVA (real)
     const imp=punit*(Number(it.ite_can)||0);
@@ -3496,7 +3496,7 @@ async function nfGuardar() {
     if(res.stockDebug){
       res.stockDebug.forEach(d=>{
         if(d.updArt){
-          const a=ARTS.find(x=>(x.ART_COD||'').trim()===(d.art||'').trim());
+          const a=sgvArt(d.art);
           if(a){
             if('art_stk'  in d.updArt) a.ART_STK =d.updArt.art_stk;
             if('art_stkt' in d.updArt) a.ART_STKT=d.updArt.art_stkt;

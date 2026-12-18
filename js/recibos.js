@@ -310,7 +310,7 @@ async function _reciOpenEditor(){
   document.getElementById('rf-cot-casio').value=reciFmt(_reciHdr.cotCasio);
   document.getElementById('rf-cot-tressa').value=reciFmt(_reciHdr.cotTressa);
   reciFillClienteList();
-  const cli=CLIS.find(c=>(c.CLI_CODIGO||'').trim()===(rc.cliente||'').trim());
+  const cli=sgvCli(rc.cliente);
   document.getElementById('rf-cli').value=cli?`${(cli.CLI_RAZON||'').trim()} — ${(cli.CLI_CODIGO||'').trim()}`:rc.cliente; document.getElementById('rf-cli').disabled=true;
   if(cli){
     document.getElementById('rf-domic').textContent=cli.CLI_DOMIC||'—';
@@ -1173,7 +1173,7 @@ function reciImprimir(){
   const h=_reciHdr||{};
   if(!h.cliente){ toast('Abrí o cargá un recibo primero','err'); return; }
   const oficial = !_reciEsX();
-  const cli=(CLIS||[]).find(c=>(c.CLI_CODIGO||'').trim()===(h.cliente||'').trim());
+  const cli=sgvCli(h.cliente);
   const nro=`${h.empresa||''}${h.talonario||''} ${String(h.numero||'').padStart(6,'0')}`;
   const fmt=v=>(Number(v)||0).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
   const fec=d=>{ const p=(d||'').substring(0,10).split('-'); return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:(d||''); };

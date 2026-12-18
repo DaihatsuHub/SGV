@@ -79,7 +79,7 @@ function getCheqRows(){
   if(cheqFiltDesde) list=list.filter(c=>(c.fecha||'').substring(0,10) >= cheqFiltDesde);
   if(cheqFiltHasta) list=list.filter(c=>(c.fecha||'').substring(0,10) <= cheqFiltHasta);
   if(q) list=list.filter(c=>{
-    const cli=CLIS.find(k=>(k.CLI_CODIGO||'').trim()===(c.cliente||'').trim());
+    const cli=sgvCli(c.cliente);
     return String(c.numero||'').includes(q) ||
       (c.cliente||'').toLowerCase().includes(q) ||
       (cli && (cli.CLI_RAZON||'').toLowerCase().includes(q)) ||
@@ -87,7 +87,7 @@ function getCheqRows(){
   });
   const s=(typeof SORT_STATE!=='undefined' && SORT_STATE.cart) ? SORT_STATE.cart : {col:null,asc:true};
   if(s.col){
-    const razon=c=>{ const k=CLIS.find(x=>(x.CLI_CODIGO||'').trim()===(c.cliente||'').trim()); return (k?k.CLI_RAZON:c.cliente)||''; };
+    const razon=c=>{ const k=sgvCli(c.cliente); return (k?k.CLI_RAZON:c.cliente)||''; };
     list=list.slice().sort((a,b)=>{
       let va,vb;
       switch(s.col){
@@ -272,7 +272,7 @@ function cheqEdit(){
   if(cheqSelIdx===null){ toast('Seleccioná un cheque','err'); return; }
   const c=getCheqRows()[cheqSelIdx]; if(!c){ toast('Seleccioná un cheque','err'); return; }
   _cheqOrig=c;
-  const cli=CLIS.find(k=>(k.CLI_CODIGO||'').trim()===(c.cliente||'').trim());
+  const cli=sgvCli(c.cliente);
   document.getElementById('cf-info').textContent =
     `Nº ${c.numero||''} · ${reciFmt(c.importe||0)} · ${cheqFisLabel(c)} · ${_cartFecha(c.fecha)} · ${cli?cli.CLI_RAZON:(c.cliente||'')}`;
   document.getElementById('cf-estado').innerHTML =
@@ -319,7 +319,7 @@ async function cheqModificar(){
   try{ c=(await sbGet('cheques','id=eq.'+g.id))[0]; }catch(e){ console.error(e); }
   if(!c){ toast('No se pudo leer el cheque del servidor','err'); return; }
   _cheqMod=g;
-  const cli=CLIS.find(k=>(k.CLI_CODIGO||'').trim()===(c.cliente||'').trim());
+  const cli=sgvCli(c.cliente);
   document.getElementById('cm-tit').textContent=`Cheque Nº ${c.numero||''}`;
   document.getElementById('cm-info').textContent=`${reciFmt(c.importe||0)} · ${cli?cli.CLI_RAZON:(c.cliente||'')}`;
   document.getElementById('cm-fecha').value=(c.fecha||'').substring(0,10);
@@ -448,7 +448,7 @@ function cheqEstadoShort(e){ return CHEQ_ESTADOS_SHORT[e] || cheqEstadoLabel(e);
 // Filas visibles (respeta filtros y orden actuales), resueltas para exportar
 function _cartRowsExport(){
   return getCheqRows().map(c=>{
-    const cli=(typeof CLIS!=='undefined') ? CLIS.find(k=>(k.CLI_CODIGO||'').trim()===(c.cliente||'').trim()) : null;
+    const cli=(typeof CLIS!=='undefined') ? sgvCli(c.cliente) : null;
     return {
       fecha: _cartFecha(c.fecha),
       numero: _cartCheque(c),

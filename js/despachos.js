@@ -411,7 +411,7 @@ function despGastoModal(desp, items){
         </tr></thead>
         <tbody>
           ${items.map((it,i)=>{
-            const art=ARTS.find(a=>(a.ART_COD||'').trim()===(it.dep_art||'').trim());
+            const art=sgvArt(it.dep_art);
             const fobTot=(Number(it.dep_fob)||0)*(Number(it.dep_ent)||0);
             return `<tr style="${i%2?'background:rgba(128,128,128,.06)':''}">
               <td style="padding:5px 8px;font-family:var(--mono);color:var(--acc)">${esc(it.dep_art||'')}</td>

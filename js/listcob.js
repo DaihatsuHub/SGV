@@ -64,12 +64,12 @@ function _lcobFmt0(n){ return (Number(n)||0).toLocaleString('es-AR',{minimumFrac
 function _lcobRecNum(r){ return r._num || ((r.empresa||'')+(r.talonario||'')+String(r.numero||'').padStart(6,'0')); }
 function _lcobCliRazon(cod, fila){
   if(fila && fila._razon!==undefined) return fila._razon;
-  const c=(typeof CLIS!=='undefined')?CLIS.find(k=>(k.CLI_CODIGO||'').trim()===(cod||'').trim()):null;
+  const c=(typeof CLIS!=='undefined')?sgvCli(cod):null;
   return c ? (c.CLI_RAZON||'') : '';
 }
 function _lcobVend(cod, fila){
   if(fila && fila._vend!==undefined) return fila._vend;
-  const c=(typeof CLIS!=='undefined')?CLIS.find(k=>(k.CLI_CODIGO||'').trim()===(cod||'').trim()):null;
+  const c=(typeof CLIS!=='undefined')?sgvCli(cod):null;
   return c ? (c.CLI_VEND||'').trim() : '';
 }
 

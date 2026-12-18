@@ -153,7 +153,7 @@ async function remAbrir(facNro){
 
 async function remImprimir(f, items, o){
   const P = REM_POS, ax = o.ajuste.x || 0, ay = o.ajuste.y || 0;
-  const cli = (CLIS||[]).find(c => (c.CLI_CODIGO||'').trim() === (f.fac_cli||'').trim()) || {};
+  const cli = sgvCli(f.fac_cli) || {};
   const tr = (TABLAS['EXPR']||[]).find(e => e.CODIGO === (f.fac_transp||'').trim());
   const ivaTxt = (typeof IVA_DESC !== 'undefined' && IVA_DESC[(f.fac_tiva || cli.CLI_IVA || '').trim()]) || (f.fac_tiva || cli.CLI_IVA || '');
   const pcia = (typeof PCIA !== 'undefined' ? PCIA[cli.CLI_PROVIN] : '') || cli.CLI_PROVIN || '';
@@ -198,7 +198,7 @@ async function remImprimir(f, items, o){
     tr8.forEach((it, i) => {
       const y = P.items.y + i * P.items.alto;
       h += t({ x: P.items.can.x - 12, y }, it.ite_can, 'width:12mm;text-align:right');
-      const art = (ARTS||[]).find(x => (x.ART_COD||'').trim() === (it.ite_art||'').trim());
+      const art = sgvArt(it.ite_art);
       h += t({ x: P.items.des.x, y }, String(art ? art.ART_DES || '' : '').substring(0, P.items.desMax), COND);
       h += t({ x: P.items.cod.x, y }, (it.ite_art||'').trim());
       // Despacho sin la letra de empresa (T/H) adelante, condensado

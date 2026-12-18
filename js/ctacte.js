@@ -171,7 +171,7 @@ async function ctacteConsultar(){
 
 // Devuelve el nombre del cliente para encabezados
 function _ccCliNombre(cod){
-  const c=(CLIS||[]).find(x=>(x.CLI_CODIGO||'').trim()===(cod||'').trim());
+  const c=sgvCli(cod);
   return c ? (c.CLI_RAZON||'') : (cod||'');
 }
 
@@ -346,7 +346,7 @@ function ctactePrint(){ const o=_ccPrintOpt(); if(o) sgvPrint(o); }
 // Enviar la cuenta corriente en PDF por mail (lo mismo que se imprime) — Ricardo, Dic 2026
 function ctacteMail(){
   const o=_ccPrintOpt(); if(!o) return;
-  const cli=_ccData._cli, c=(CLIS||[]).find(x=>(x.CLI_CODIGO||'').trim()===(cli||'').trim());
+  const cli=_ccData._cli, c=sgvCli(cli);
   sgvMailListado({ empresas:['H','T'], empresa:'H', para:c?.CLI_EMAIL||'', vend:c?.CLI_VEND||'', titulo:'Cuenta Corriente', nro:'',
     razon:c?.CLI_RAZON||'', asunto:'Cuenta Corriente — '+(c?.CLI_RAZON||cli), referencia:'Cta Cte '+String(cli||'').trim(),
     archivo:'Cuenta_Corriente_'+String(cli||'').trim()+'.pdf', print:o });
