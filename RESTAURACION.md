@@ -29,7 +29,11 @@ Las pantallas hablan SÓLO con el servidor; el servidor habla con Supabase.
 ## 3. Backups a hacer
 
 1. **Código**: zip de los dos repos (pedírselo a Claude o en GitHub → Code → Download ZIP en cada repo).
-2. **Base de datos (estructura + datos)**: Supabase hace backups diarios según el plan
+2. **Datos desde SGV**: Utilidades → 🗄️ **Backup**. Baja un ZIP con un archivo por tabla
+   más `_esquema.sql` (funciones de la base, p. ej. `fac_mover_stock`) y un `_LEEME.txt`.
+   Hacerlo seguido y guardarlo FUERA de la nube. Si se crea una tabla nueva, agregarla a
+   `BACKUP_TABLES` en el server o no entra al respaldo.
+3. **Base de datos completa (estructura + datos)**: Supabase hace backups diarios según el plan
    (Supabase → Database → Backups). Además, cada tanto, un volcado propio:
    - Supabase → botón **Connect** → copiar la "connection string" (URI) de Postgres.
    - En una PC con PostgreSQL instalado:
