@@ -305,6 +305,7 @@ async function vmesExportar(){
       nar(cIibb,'OTROS'); nar(cComi,'COMI');
     }
     ws.mergeCells(1,cDFec,1,cDIng); nar(cDFec,'ULTIMO INGRESO');
+    b1.getCell(cDFec).font={bold:true,size:8,color:{argb:'FF000000'}};   // letra chica: no ensancha las columnas (Dic 2026)
   }
   // títulos: negrita + centrados + fondo naranja (col negra va negra)
   const hr=ws.addRow(headers);
@@ -434,7 +435,7 @@ async function vmesExportar(){
           : v.toLocaleString('es-AR',{minimumFractionDigits:nf.includes('.00')?2:0,maximumFractionDigits:nf.includes('.00')?2:0});
       }
       else t=String(v??'');
-      if(col.number===cDFec && rn===1) t='';           // el título unido de 2 columnas no cuenta
+      if(cell.isMerged) t='';                           // los títulos unidos de varias columnas no cuentan
       max=Math.max(max,t.length*(rn<=HR?1.1:1));
     });
     col.width=Math.max(3, Math.min(45, Math.ceil(max)+1.5));
