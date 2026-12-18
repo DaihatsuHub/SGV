@@ -309,6 +309,7 @@ async function psgvExcel(){
   ws.columns.forEach((col,i)=>{ const c=C[i]; const largo=Math.max(String(_psgvTitulo(c)).length,
     ...F.slice(0,200).map(r=>String(_psgvVer(r[c])).length)); col.width=Math.min(50,Math.max(10,largo+2)); });
   ws.views=[{state:'frozen', ySplit:4}];
+  if(typeof sgvXlsAnchos==='function') sgvXlsAnchos(wb);   // ancho mínimo (Dic 2026)
   const buf=await wb.xlsx.writeBuffer();
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));

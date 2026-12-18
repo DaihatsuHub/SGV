@@ -552,6 +552,55 @@ document.addEventListener('input', e=>{
   document.addEventListener('mousedown', volver, true);
 })();
 
+// ANCHO MÍNIMO EN TODOS LOS EXCEL (Ricardo, Dic 2026): como el doble clic de Excel
+// entre columnas. Cada columna queda con el ancho justo de lo que muestra.
+// No cuentan: celdas combinadas (títulos que ocupan varias columnas) y renglones
+// con un solo dato (título / subtítulo del informe). Las columnas finitas
+// (separadores negros, ancho ≤ 2) se respetan. Se llama antes de grabar.
+function _sgvXlsTexto(cell){
+  let v=cell.value;
+  if(v==null) return '';
+  if(typeof v==='object'){
+    if(v instanceof Date) return '00/00/00';
+    if(v.richText) return v.richText.map(x=>x.text).join('');
+    if(v.formula!==undefined || v.sharedFormula!==undefined){ v=v.result; if(v==null) return null; }
+    else if(v.text!==undefined) v=v.text;
+    else if(v.hyperlink) v=v.text||v.hyperlink;
+  }
+  if(typeof v==='number'){
+    const nf=String(cell.numFmt||'');
+    if(nf.includes('%')) return (v*100).toLocaleString('es-AR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
+    const dec=(/\.0+/.exec(nf)||[''])[0].length-1;
+    const lit=(nf.match(/"([^"]*)"/g)||[]).map(x=>x.slice(1,-1)).join('');
+    return lit+v.toLocaleString('es-AR',{minimumFractionDigits:Math.max(0,dec),maximumFractionDigits:Math.max(0,dec)});
+  }
+  return String(v);
+}
+function sgvXlsAnchos(wb){
+  try{
+    wb.eachSheet(ws=>{
+      if(ws._sgvAnchos) return;          // la hoja ya se acomodó sola (Ventas mensuales)
+      const max={}, solos=new Set();
+      ws.eachRow({includeEmpty:false},(row,rn)=>{ let n=0; row.eachCell({includeEmpty:false},()=>n++); if(n<=1) solos.add(rn); });
+      ws.eachRow({includeEmpty:false},(row,rn)=>{
+        if(solos.has(rn)) return;
+        row.eachCell({includeEmpty:false},(cell,cn)=>{
+          if(cell.isMerged) return;
+          const t=_sgvXlsTexto(cell); if(t==null) return;
+          const largo=Math.max(...String(t).split('\n').map(x=>x.length))*((row.font&&row.font.bold)||(cell.font&&cell.font.bold)?1.12:1);
+          max[cn]=Math.max(max[cn]||0, largo);
+        });
+      });
+      for(let cn=1; cn<=ws.columnCount; cn++){
+        const col=ws.getColumn(cn);
+        if(col.width && col.width<=2) continue;      // separadores finitos
+        if(max[cn]==null) continue;                  // sin datos medibles: queda como estaba
+        col.width=Math.max(4, Math.min(60, Math.ceil(max[cn])+2));
+      }
+    });
+  }catch(e){ console.warn('sgvXlsAnchos', e); }
+}
+
 // CLIENTES RECIENTES (Ricardo, Dic 2026): en cualquier buscador de clientes
 // (facturas, recibos, cta. cte., ficha…) arriba aparecen los últimos 6 que usó
 // ESE usuario. Se guarda en el navegador, por usuario.

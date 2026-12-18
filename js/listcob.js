@@ -235,6 +235,7 @@ async function lcobExcel(){
   tr.eachCell(c=>{c.border={top:{style:'double'}};});
   ws.columns=[{width:11},{width:14},{width:16},{width:9},{width:30},{width:7},{width:13},{width:13},{width:13},{width:13},
     ...RT.map(()=>({width:12})),{width:11},{width:15}];
+  if(typeof sgvXlsAnchos==='function') sgvXlsAnchos(wb);   // ancho mínimo (Dic 2026)
   const buf=await wb.xlsx.writeBuffer();
   const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   const url=URL.createObjectURL(blob); const a=document.createElement('a');

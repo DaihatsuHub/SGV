@@ -201,6 +201,7 @@ async function antExcel(){
     for(let i=4;i<=8;i++) fr.getCell(i).numFmt=NUM;
     ws.addRow([]);
   }
+  if(typeof sgvXlsAnchos==='function') sgvXlsAnchos(wb);   // ancho mínimo (Dic 2026)
   const buf=await wb.xlsx.writeBuffer();
   const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);

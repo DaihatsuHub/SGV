@@ -510,6 +510,7 @@ async function excelArt(){
   });
   ws.views=[{state:'frozen', ySplit:5}];
   ws.autoFilter={ from:{row:5,column:1}, to:{row:5,column:12} };
+  if(typeof sgvXlsAnchos==='function') sgvXlsAnchos(wb);   // ancho mínimo (Dic 2026)
   const buf=await wb.xlsx.writeBuffer();
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));

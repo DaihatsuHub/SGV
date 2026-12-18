@@ -494,6 +494,7 @@ async function cartExcel(){
   const tr=ws.addRow(['','','','','','','','','','','TOTAL',tot]);
   tr.font={bold:true}; tr.getCell(12).numFmt='#,##0.00'; tr.eachCell(c=>{c.border={top:{style:'double'}};});
   ws.columns=[{width:11},{width:12},{width:9},{width:28},{width:9},{width:8},{width:7},{width:20},{width:12},{width:9},{width:26},{width:13}];
+  if(typeof sgvXlsAnchos==='function') sgvXlsAnchos(wb);   // ancho mínimo (Dic 2026)
   const buf=await wb.xlsx.writeBuffer();
   const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   const url=URL.createObjectURL(blob); const a=document.createElement('a');

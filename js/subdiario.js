@@ -257,6 +257,7 @@ async function sdExcel(){
   const rt=ws2.addRow(['TOTAL FACTURADO', T.total||0]);
   rt.font={bold:true}; rt.getCell(2).numFmt=NUM; rt.eachCell(c=>{ c.border={top:{style:'double'}}; });
 
+  if(typeof sgvXlsAnchos==='function') sgvXlsAnchos(wb);   // ancho mínimo (Dic 2026)
   const buf=await wb.xlsx.writeBuffer();
   const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
@@ -345,6 +346,7 @@ async function sdResProvExcel(){
     for(let i=3;i<=head.length;i++) r.getCell(i).numFmt=NUM;
     if(tot){ r.font={bold:true}; r.eachCell(c=>{ c.border={top:{style:'double'}}; }); } };
   D.filas.forEach(x=>add(x)); add({...D.T,prov:'TOTAL'},true);
+  if(typeof sgvXlsAnchos==='function') sgvXlsAnchos(wb);   // ancho mínimo (Dic 2026)
   const buf=await wb.xlsx.writeBuffer();
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));

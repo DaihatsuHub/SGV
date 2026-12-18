@@ -299,6 +299,7 @@ async function nfiTrasGrabar(facNro){
     }
     if (!cols.fac) { cols.fac = (ws.columnCount || 0) + 1; ws.getRow(_nfi.hdrRow).getCell(cols.fac).value = 'FACTURA'; }
     _nfi.filasFacturadas.forEach(r => { ws.getRow(r).getCell(cols.fac).value = facNro; });
+    if(typeof sgvXlsAnchos==='function') sgvXlsAnchos(wb);   // ancho mínimo (Dic 2026)
     const buf = await wb.xlsx.writeBuffer();
     const blob = new Blob([buf], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob);

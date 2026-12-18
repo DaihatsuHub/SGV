@@ -133,6 +133,7 @@ async function sccExcel(){
   R.forEach(r=>fmt(w2.addRow([_sccCC(r.ccos),r.comprobantes,...C.map(c=>r[c.k])]),3));
   const r2=w2.addRow(['TOTAL GENERAL','',...C.map(c=>T[c.k])]); r2.font={bold:true}; fmt(r2,3);
   ws.views=[{state:'frozen', ySplit:4}];
+  if(typeof sgvXlsAnchos==='function') sgvXlsAnchos(wb);   // ancho mínimo (Dic 2026)
   const buf=await wb.xlsx.writeBuffer(), a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
   a.download=`SubdiarioIVA_CC_${(D.desde||'').replace(/-/g,'')}_${(D.hasta||'').replace(/-/g,'')}.xlsx`;

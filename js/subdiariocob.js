@@ -180,6 +180,7 @@ async function sdcExcel(){
   for(let i=6;i<=9+rets.length+1;i++) fr.getCell(i).numFmt=NUM;
 
   ws.views=[{state:'frozen', ySplit:4}];
+  if(typeof sgvXlsAnchos==='function') sgvXlsAnchos(wb);   // ancho mínimo (Dic 2026)
   const buf=await wb.xlsx.writeBuffer();
   const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);

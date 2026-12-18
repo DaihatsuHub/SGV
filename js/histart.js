@@ -261,6 +261,7 @@ async function excelHistArt(){
   [5,6,7].forEach(i=>tr.getCell(i).numFmt='#,##0');
 
   ws.views=[{state:'frozen', ySplit:4}];
+  if(typeof sgvXlsAnchos==='function') sgvXlsAnchos(wb);   // ancho mínimo (Dic 2026)
   const buf=await wb.xlsx.writeBuffer();
   const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);

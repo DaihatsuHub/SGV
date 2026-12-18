@@ -379,6 +379,7 @@ async function rkExcel(){
     fr.getCell(4).numFmt=ENT; fr.getCell(5).numFmt=NUM;
   }
 
+  if(typeof sgvXlsAnchos==='function') sgvXlsAnchos(wb);   // ancho mínimo (Dic 2026)
   const buf=await wb.xlsx.writeBuffer();
   const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);

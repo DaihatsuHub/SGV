@@ -135,6 +135,7 @@ async function ccbExcel(){
   CC.forEach(c=>{ const r=ws.addRow([_ccbCC(c),T.cc[c]||0,T.cobrado?(T.cc[c]||0)/T.cobrado:0]); r.getCell(2).numFmt=NUM; r.getCell(3).numFmt='0.00%'; });
   const rf=ws.addRow(['TOTAL',T.cobrado,1]); rf.font={bold:true}; rf.getCell(2).numFmt=NUM; rf.getCell(3).numFmt='0.00%';
   ws.views=[{state:'frozen', ySplit:4}];
+  if(typeof sgvXlsAnchos==='function') sgvXlsAnchos(wb);   // ancho mínimo (Dic 2026)
   const buf=await wb.xlsx.writeBuffer(), a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
   a.download=`CobranzasCC_${(D.desde||'').replace(/-/g,'')}_${(D.hasta||'').replace(/-/g,'')}.xlsx`;

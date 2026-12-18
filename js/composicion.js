@@ -244,6 +244,7 @@ async function compExcel(){
   ws.views=[{state:'frozen', ySplit:4}];
   ws.autoFilter={ from:{row:4,column:1}, to:{row:4,column:11} };
 
+  if(typeof sgvXlsAnchos==='function') sgvXlsAnchos(wb);   // ancho mínimo (Dic 2026)
   const buf=await wb.xlsx.writeBuffer();
   const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);

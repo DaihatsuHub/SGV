@@ -275,6 +275,7 @@ async function excelResumen(){
     {width:14},{width:16},{width:16},{width:8},{width:14},{width:32},{width:9},{width:11},{width:13}
   ];
 
+  if(typeof sgvXlsAnchos==='function') sgvXlsAnchos(wb);   // ancho mínimo (Dic 2026)
   const buf = await wb.xlsx.writeBuffer();
   const blob = new Blob([buf], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   const url = URL.createObjectURL(blob);

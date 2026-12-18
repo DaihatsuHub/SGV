@@ -315,6 +315,7 @@ async function rccDetExcel(i){
     f.detGastos.forEach(x=>{ const r=wg.addRow([_rcFecha(x.fecha),x.concepto+(x.impuesto?' (imp.)':''),x.detalle||'',x.importe]); r.getCell(4).numFmt=NUM; tg+=x.importe||0; });
     const r=wg.addRow(['','','Total',tg]); r.getCell(4).numFmt=NUM; r.eachCell(c=>{ c.font={bold:true}; });
   }
+  if(typeof sgvXlsAnchos==='function') sgvXlsAnchos(wb);   // ancho mínimo (Dic 2026)
   const buf=await wb.xlsx.writeBuffer();
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
@@ -365,6 +366,7 @@ async function rccExcel(){
   };
   (D.filas||[]).forEach(f=>add(f,false)); add(T,true);
   ws.views=[{state:'frozen', ySplit:4}];
+  if(typeof sgvXlsAnchos==='function') sgvXlsAnchos(wb);   // ancho mínimo (Dic 2026)
   const buf=await wb.xlsx.writeBuffer();
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));

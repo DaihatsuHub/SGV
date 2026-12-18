@@ -319,6 +319,7 @@ async function dashVentasExcel(){
   ws.columns=[{header:'Fecha',width:11},{header:'Comprobante',width:16},{header:'Cliente',width:8},{header:'Razón social',width:34},{header:'Vend.',width:7},{header:'Moneda',width:8},{header:'Total',width:15},{header:'Cotiz.',width:10},{header:'En pesos',width:16}];
   ws.getRow(1).font={bold:true};
   (_dashDet.detalle||[]).forEach(f=>{ const r=ws.addRow([_vcFec(f.fec),f.nro,f.cli,cliNom(f.cli),f.vend,_dSimb(f.moneda),f.total,f.cotiz,f.pesos]); [7,8,9].forEach(i=>r.getCell(i).numFmt='#,##0.00'); });
+  if(typeof sgvXlsAnchos==='function') sgvXlsAnchos(wb);   // ancho mínimo (Dic 2026)
   const buf=await wb.xlsx.writeBuffer();
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
   a.download=`Vendido_${_dashDet.desde}_${_dashDet.hasta}.xlsx`; a.click(); URL.revokeObjectURL(a.href);

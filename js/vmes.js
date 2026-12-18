@@ -259,10 +259,10 @@ async function vmesExportar(){
   const filt=_vmesFiltrado;
   const headers = filt
     ? ['Marca','Código', ...months.map(m=>m.label), 'Total','', 'Precio']
-    : ['Marca','Código', ...months.map(m=>m.label), 'Total','Stock','REPO','', 'Fecha','Cant.','Precio', ...(_vmesCostoOculto?[]:['FOB','Gasto2','Costo2','','Costo $','','IVA %',10,5,'Rentabilidad','',24,'IMPORTE','',24,'IMPORTE'])];
+    : ['Marca','Código', ...months.map(m=>m.label), 'Total','Stock','REPO','', 'Fecha','Cant.','Precio', ...(_vmesCostoOculto?[]:['FOB','Gasto2','Costo2','','Costo $','','IVA %',10,5,'Rentabilidad','',24,'IMPORTE','',24,'IMPORTE','','Importe Final','Márgen'])];
   const widths = filt
     ? [10,16, ...months.map(()=>8), 10, 1, 12]
-    : [10,16, ...months.map(()=>8), 10, 9, 9, 1, 10,9,12, ...(_vmesCostoOculto?[]:[10,9,11,1,15,1,7,15,11,13,1,12,14,1,13,14])];
+    : [10,16, ...months.map(()=>8), 10, 9, 9, 1, 10,9,12, ...(_vmesCostoOculto?[]:[10,9,11,1,15,1,7,15,11,13,1,12,14,1,13,14,1,15,11])];
 
   const wb=new ExcelJS.Workbook();
   const ws=wb.addWorksheet('Ventas mensuales');
@@ -281,13 +281,15 @@ async function vmesExportar(){
   const cBlack2=conPesos?11+nM+off:null, cPesos=conPesos?12+nM+off:null, cBlack3=conPesos?13+nM+off:null;
   const k=c=>conPesos?c+nM+off:null;
   const cIva=k(14), cIibb=k(15), cComi=k(16), cRent=k(17), cBlack4=k(18), cDto=k(19), cDtoImp=k(20),
-        cBlack5=k(21), cRem=k(22), cRemImp=k(23);
+        cBlack5=k(21), cRem=k(22), cRemImp=k(23),
+        cBlack6=k(24), cFinal=k(25), cMargen=k(26);   // Importe Final (lo escribe el usuario) y su márgen — Dic 2026
+  const CELESTE={type:'pattern',pattern:'solid',fgColor:{argb:'FFDDEBF7'}};
   const NARANJA={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFC000'}};
   // Datos del artículo para la rentabilidad: IVA % y moneda del precio de lista
   const _artDe={}; (typeof ARTS!=='undefined'?ARTS:[]).forEach(x=>{ _artDe[(x.ART_COD||'').trim()]=x; });
   const _cotMon=cod=>{ if(!cod||cod==='P') return 1; const m=((typeof TABLAS!=='undefined'&&TABLAS['MONE'])||[]).find(x=>x.CODIGO===cod); return m?(parseFloat(m.STRING2)||1):1; };
   const YELLOW={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFFF00'}};
-  const negras=[cBlack,cBlack2,cBlack3,cBlack4,cBlack5].filter(Boolean);
+  const negras=[cBlack,cBlack2,cBlack3,cBlack4,cBlack5,cBlack6].filter(Boolean);
   const totalCols=headers.length;
 
   // FILA 1 (sin filtro): dólares (azul) y títulos agrupados (naranja) — Ricardo, Dic 2026
@@ -313,12 +315,12 @@ async function vmesExportar(){
   hr.eachCell({includeEmpty:true},(cell,col)=>{
     cell.font={bold:true};
     cell.alignment={horizontal:'center',vertical:'middle'};
-    cell.fill = col===cTotal?GRIS:(negras.includes(col)||col===cRepo)?blackFill:((col===cRent||col===cDto||col===cDtoImp)?{type:'pattern',pattern:'solid',fgColor:{argb:'FFFFFF00'}}:(col===cRem||col===cRemImp)?{type:'pattern',pattern:'solid',fgColor:{argb:'FFFFC000'}}:orangeFill);
+    cell.fill = col===cTotal?GRIS:(negras.includes(col)||col===cRepo)?blackFill:((col===cRent||col===cDto||col===cDtoImp)?{type:'pattern',pattern:'solid',fgColor:{argb:'FFFFFF00'}}:(col===cRem||col===cRemImp)?{type:'pattern',pattern:'solid',fgColor:{argb:'FFFFC000'}}:col===cFinal?CELESTE:col===cMargen?{type:'pattern',pattern:'solid',fgColor:{argb:'FFFFFF00'}}:orangeFill);
     if(col===cRepo) cell.font={bold:true,color:{argb:'FFFFFFFF'}};
     cell.border=allB;
   });
 
-  let prevGrupo=null, _maxMonto=0;
+  let prevGrupo=null, _maxMonto=0, _maxPesos=0, _maxLista=0;
   rows.forEach(r=>{
     // separador entre marca/rubro: fila negra finita a todo el ancho
     const grupo=(r.marca||'')+'|'+rubro(r);
@@ -360,6 +362,7 @@ async function vmesExportar(){
       c.value={ formula:`${K}*${DOL}` };
       c.numFmt='#,##0.00'; c.alignment={horizontal:'right'}; c.font={bold:true}; c.fill=YELLOW;
       _maxMonto=Math.max(_maxMonto,(r.costo||0)*Math.max(cotCasio||0,cotAdu||0));
+      _maxPesos=Math.max(_maxPesos,(r.costo||0)*Math.max(cotCasio||0,cotAdu||0));
     }
     // RENTABILIDAD (Ricardo, Dic 2026) — todo con FÓRMULAS: los % de los títulos
     // (IIBB+OTROS 10, COMI 5, Dto 24, Remito 24) se cambian en el Excel y se recalcula.
@@ -373,6 +376,7 @@ async function vmesExportar(){
       const IB=abs(cIibb), CO=abs(cComi), DP=abs(cDto), RP=abs(cRem);
       const LISTA=`(${P}*${cm})`;                                   // precio de lista en pesos (con IVA)
       _maxMonto=Math.max(_maxMonto,(r.precio||0)*cm);
+      _maxLista=Math.max(_maxLista,(r.precio||0)*cm);
       const NETO=`(${LISTA}/(1+${I}/100))`;                          // neto gravado
       row.getCell(cIva).alignment={horizontal:'center'};
       const money=(c,f)=>{ const x=row.getCell(c); x.value={formula:f}; x.numFmt='#,##0.00'; x.alignment={horizontal:'right'}; return x; };
@@ -394,6 +398,11 @@ async function vmesExportar(){
       const IVF=`(${NF}*${I}/100)`;                                   // IVA facturado
       pct(cRem, `IF(${C}>0,(${IMPR}-${IVF}-${NF}*${IB}/100-${IMPR}*${CO}/100)/${C}-1,"")`, NARANJA);
       money(cRemImp, IMPR).fill=NARANJA;
+      // IMPORTE FINAL (lo escribe el usuario, con IVA) → MÁRGEN como la Rentabilidad
+      // pero sobre ese importe: (final sin IVA − OTROS − COMI) / costo − 1 (Ricardo, Dic 2026)
+      const fc=row.getCell(cFinal); fc.fill=CELESTE; fc.numFmt='#,##0.00'; fc.alignment={horizontal:'right'};
+      const FI=fc.address;
+      pct(cMargen, `IF(OR(${FI}="",${C}<=0),"",((${FI}/(1+${I}/100))*(1-${IB}/100-${CO}/100))/${C}-1)`, YELLOW);
       rc.numFmt='0.0%'; rc.font={bold:true}; rc.fill=YELLOW; rc.alignment={horizontal:'center'};
     }
     // borde simple en toda la fila
@@ -403,6 +412,11 @@ async function vmesExportar(){
   // ANCHO MÍNIMO (Ricardo, Dic 2026): cada columna con el ancho justo de su contenido;
   // las negras quedan finitas
   const _negras=new Set(typeof negras!=='undefined'?negras:[]);
+  // Monto máximo estimado POR COLUMNA para las que son fórmulas (Dic 2026)
+  const _maxCol={}; const _fmt=v=>Number(v||0).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  if(cPesos) _maxCol[cPesos]=_maxPesos;
+  if(cIibb){ _maxCol[cIibb]=_maxLista*0.15; _maxCol[cComi]=_maxLista*0.15; _maxCol[cDtoImp]=_maxLista; _maxCol[cRemImp]=_maxLista; }
+  ws._sgvAnchos=true;      // el ancho genérico no la toca
   ws.columns.forEach((col,i)=>{
     const ci=i+1;
     if(_negras.has(ci)){ col.width=1.5; return; }
@@ -411,7 +425,7 @@ async function vmesExportar(){
       let v=cell.value, t='';
       if(v && typeof v==='object' && v.formula!==undefined){
         // fórmulas: el ancho sale del monto más grande que puede dar (así no aparece "####")
-        t = (cell.numFmt||'').includes('%') ? '-1000,0%' : _maxMonto.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
+        t = (cell.numFmt||'').includes('%') ? '-100,0%' : _fmt(_maxCol[ci]!=null?_maxCol[ci]:_maxMonto);
       }
       else if(typeof v==='number'){
         const nf=cell.numFmt||'';
@@ -427,6 +441,7 @@ async function vmesExportar(){
   ws.views=[{state:'frozen', ySplit:HR}];
 
   try{
+    if(typeof sgvXlsAnchos==='function') sgvXlsAnchos(wb);   // ancho mínimo (Dic 2026)
     const buf=await wb.xlsx.writeBuffer();
     const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
     const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
@@ -631,6 +646,7 @@ async function vmesSugExcel(){
   const t=ws.addRow(['','','Total','','','','','','','',_vsug.reduce((s,x)=>s+x.sug,0),'',_vsug.reduce((s,x)=>s+x.impo,0)]);
   t.font={bold:true}; t.getCell(13).numFmt='#,##0.00';
   ws.views=[{state:'frozen', ySplit:3}];
+  if(typeof sgvXlsAnchos==='function') sgvXlsAnchos(wb);   // ancho mínimo (Dic 2026)
   const buf=await wb.xlsx.writeBuffer();
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));

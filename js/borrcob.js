@@ -104,6 +104,7 @@ async function bcExcel(){
     if(Number(f.facPend)>0.005) r.getCell(11).font={bold:true,color:{argb:'FFC0392B'}};
   }
   const rt=ws.addRow(['','','Total falta recibo oficial','','','','','','','',tot]); rt.font={bold:true}; rt.getCell(11).numFmt='#,##0.00';
+  if(typeof sgvXlsAnchos==='function') sgvXlsAnchos(wb);   // ancho mínimo (Dic 2026)
   const buf=await wb.xlsx.writeBuffer(), a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
   a.download='Facturas_Terceros_Recibos_'+new Date().toISOString().substring(0,10)+'.xlsx'; a.click(); URL.revokeObjectURL(a.href);

@@ -371,6 +371,7 @@ async function gastResExcel(){
   R.lista.forEach(x=>{ const r=ws.addRow([_gFechaTxt(x.fecha), x.ccos, _gDesc('CCOS',x.ccos), x.concepto, _gDesc('CGAS',x.concepto), x.detalle||'', Number(x.importe)||0]); r.getCell(7).numFmt=NUM; });
   const fr=ws.addRow(['','','','','','Total',R.tot]); fr.font={bold:true}; fr.getCell(7).numFmt=NUM;
   ws.views=[{state:'frozen', ySplit:1}];
+  if(typeof sgvXlsAnchos==='function') sgvXlsAnchos(wb);   // ancho mínimo (Dic 2026)
   const buf=await wb.xlsx.writeBuffer();
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
