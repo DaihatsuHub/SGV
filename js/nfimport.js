@@ -24,7 +24,20 @@ function nfiReset(){ _nfi = null; document.getElementById('nfi-modal')?.remove()
 const _nfiNorm = v => String(v ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').trim().toUpperCase();
 const _nfiVal  = c => { const v = c && c.value; if (v && typeof v === 'object') return v.result ?? v.text ?? (v.richText ? v.richText.map(t=>t.text).join('') : ''); return v ?? ''; };
 const _nfiNum  = v => { if (typeof v === 'number') return v; let s = String(v||'').trim().replace(/[$\s]/g,''); if (/,\d{1,2}$/.test(s)) s = s.replace(/\./g,'').replace(',','.'); else s = s.replace(/,/g,''); const n = parseFloat(s); return isNaN(n) ? 0 : n; };
-const _nfiArt  = cod => { const c = _nfiNorm(cod); return c ? (ARTS||[]).find(a => _nfiNorm(a.ART_COD) === c) : null; };
+// Busca por código de SGV y, si no está, por el SKU VIEJO DEL DOS (art_skudos):
+// MELI todavía tiene los SKU del DOS (ej. AE1500WH2A) y en SGV el código pasó a
+// ser el CODCASIO (AE-1500WH-2A). Provisorio hasta que se cambien en MELI (Dic 2026).
+let _nfiIdx = null;
+function _nfiIndice(){
+  if (_nfiIdx && _nfiIdx.ref === ARTS && _nfiIdx.n === (ARTS||[]).length) return _nfiIdx;
+  const cod = new Map(), dos = new Map();
+  (ARTS||[]).forEach(a => {
+    const c = _nfiNorm(a.ART_COD); if (c && !cod.has(c)) cod.set(c, a);
+    String(a.ART_SKUDOS||'').split(/\s+/).map(_nfiNorm).filter(Boolean).forEach(k => { if (!dos.has(k)) dos.set(k, a); });
+  });
+  return (_nfiIdx = { ref: ARTS, n: (ARTS||[]).length, cod, dos });
+}
+const _nfiArt  = cod => { const c = _nfiNorm(cod); if (!c) return null; const I = _nfiIndice(); return I.cod.get(c) || I.dos.get(c) || null; };
 
 function nfiAbrir(){
   const ct = nfCtipActual();
