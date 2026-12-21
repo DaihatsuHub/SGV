@@ -72,6 +72,12 @@ const _r2MenuOc  = id => (_r2Data?.grupo||[]).some(r=>r.grupo===_r2Grupo&&(r.tip
 const _r2CampoOc = (t,c) => (_r2Data?.grupo||[]).some(r=>r.grupo===_r2Grupo&&r.tabla===t&&(r.tipo||'campo')==='campo'&&r.campo===c);
 // Todo lo de una pantalla: ella, sus campos y sus botones
 const _r2Todo = p => [{ k:'m', id:p.sub }, ...p.botones.map(b=>({ k:'m', id:b.id })), ...p.campos.map(c=>({ k:'c', t:c.tabla, id:c.campo }))];
+// Para APAGAR una pantalla o un menú: la entrada y sus botones, SIN los campos.
+// Los campos son de la TABLA y los usan otras pantallas: apagar, por ejemplo, un
+// listado de Cobranzas dejaba Recibos sin columnas, y apagar Tipos de Comprobante
+// dejaba Facturación sin tipos (grupo FAC, Ricardo, Dic 2026). Los campos se
+// ocultan sólo destildándolos uno por uno.
+const _r2Entrada = p => [{ k:'m', id:p.sub }, ...p.botones.map(b=>({ k:'m', id:b.id }))];
 const _r2Oc = x => x.k==='m' ? _r2MenuOc(x.id) : _r2CampoOc(x.t, x.id);
 function _r2Estado(lista){ const n=lista.filter(_r2Oc).length; return n===0?'no':(n===lista.length?'si':'parcial'); }
 // Una pantalla: si la ENTRADA está apagada, no la ve (aunque tenga cosas tildadas adentro)
@@ -111,7 +117,7 @@ async function r2ModoMenu(i, modo){
   const m=_R2[i]; if(!m) return;
   try{ localStorage.setItem(_r2ModoKey(m.menu), modo); }catch(_){}
   if(modo==='si'){
-    const todo=m.pants.flatMap(_r2Todo);
+    const todo=m.pants.flatMap(_r2Entrada);
     if(todo.some(x=>!_r2Oc(x)) && confirm(`${m.menu}: ¿ocultar todo y marcar después lo que SÍ ve?`)) { await _r2Set(todo, true); return; }
   }
   r2Pintar();
@@ -120,15 +126,15 @@ async function r2ModoMenu(i, modo){
 // Criterio ÚNICO (Ricardo, Nov 2026): tildado = LO VE (permitido); destildado = no lo ve.
 const _r2OcultarEn = (modo, checked) => !checked;
 let _R2 = [];   // árbol pintado (para los onclick)
-function r2Menu(i, on){ _r2Set([..._R2[i].pants.flatMap(_r2Todo), ..._r2MenuKey(_R2[i])], _r2OcultarEn(_r2ModoDe(_R2[i].menu), on)); }
-function r2Pant(i, j, on){ _r2Set([..._r2Todo(_R2[i].pants[j]), ...(on?_r2MenuKey(_R2[i]):[])], _r2OcultarEn(_r2ModoDe(_R2[i].menu), on)); }
+function r2Menu(i, on){ _r2Set([..._R2[i].pants.flatMap(on ? _r2Todo : _r2Entrada), ..._r2MenuKey(_R2[i])], _r2OcultarEn(_r2ModoDe(_R2[i].menu), on)); }
+function r2Pant(i, j, on){ _r2Set([...(on ? _r2Todo : _r2Entrada)(_R2[i].pants[j]), ...(on?_r2MenuKey(_R2[i]):[])], _r2OcultarEn(_r2ModoDe(_R2[i].menu), on)); }
 function r2Item(i, j, k, on){
   const p=_R2[i].pants[j], it=_r2Todo(p).slice(1)[k];
   // Habilitar un campo o botón habilita también ENTRAR a la pantalla (si no, no serviría)
   _r2Set(on ? [it, ...(_r2MenuOc(p.sub)?[{ k:'m', id:p.sub }]:[]), ..._r2MenuKey(_R2[i])] : [it], !on);
 }
 // Apagar la entrada apaga todo lo de adentro; prenderla sólo habilita entrar
-function r2Entrar(i, j, on){ const p=_R2[i].pants[j]; _r2Set(on ? [{ k:'m', id:p.sub }, ..._r2MenuKey(_R2[i])] : _r2Todo(p), !on); }
+function r2Entrar(i, j, on){ const p=_R2[i].pants[j]; _r2Set(on ? [{ k:'m', id:p.sub }, ..._r2MenuKey(_R2[i])] : _r2Entrada(p), !on); }
 
 // "EN PARTE" = ENTRA y sólo no ve lo destildado (Ricardo, Nov 2026). Si una
 // pantalla tiene algo habilitado adentro pero la entrada apagada (quedó así de
