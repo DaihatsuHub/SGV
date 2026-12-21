@@ -3,6 +3,22 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>
+// TABLETS Y CELULARES (Ricardo, Dic 2026: en el iPad no se ajustaba la pantalla).
+// SGV está pensado para 1400 px de ancho: en pantallas táctiles más chicas se
+// muestra como en una PC de 1400 px, achicado para que entre entero (se puede
+// agrandar con dos dedos). Las PC no cambian: ignoran el viewport.
+(function(){
+  try{
+    var tactil = /iPad|iPhone|Android|Mobi/i.test(navigator.userAgent) ||
+                 (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);   // iPad con iPadOS se presenta como Mac
+    var ancho = Math.max(screen.width || 0, screen.height || 0);
+    if (tactil && Math.min(window.innerWidth || ancho, ancho) < 1400) {
+      document.querySelector('meta[name=viewport]').setAttribute('content', 'width=1400');
+    }
+  }catch(e){}
+})();
+</script>
 <!-- Ícono SGV para el celular y la pestaña (Ricardo, Dic 2026) -->
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
