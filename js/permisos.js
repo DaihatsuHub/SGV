@@ -179,6 +179,7 @@ const MENU_DEF = [
     { id:'ddi-desp', mod:'desp', label:'🚢 Despachos' },
     { id:'ddi-gast', mod:'gast', label:'💸 Gastos Generales' },
     { id:'ddi-regc', mod:'regc', label:'📒 Registro de Compras (IVA)', tabla:true },
+    { id:'ddi-cret', mod:'cret', label:'🧾 Certificados de Retenciones', tabla:true },
     { id:'ddi-cgas', mod:'cgas', label:'🏷 Conceptos de Gasto', tabla:true },
   ]},
   { grupo:'🧾 Ventas', tnav:'tnav-ven', items:[

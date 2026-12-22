@@ -165,6 +165,7 @@
         <button class="dd-item" id="ddi-desp" onclick="showSubPage('cmp','desp')">🚢 Despachos</button>
         <button class="dd-item" id="ddi-gast" onclick="showSubPage('cmp','gast')">💸 Gastos Generales</button>
         <button class="dd-item" id="ddi-regc" onclick="showSubPage('cmp','regc')">📒 Registro de Compras (IVA)</button>
+        <button class="dd-item" id="ddi-cret" onclick="showSubPage('cmp','cret')">🧾 Certificados de Retenciones</button>
         <div style="height:1px;background:rgba(255,255,255,0.15);margin:6px 12px"></div>
         <button class="dd-item" id="ddi-cgas" onclick="showSubPage('cmp','cgas')">🏷 Conceptos de Gasto</button>
       </div>
@@ -420,6 +421,29 @@
 <div class="page" id="page-meli">
   <div class="toolbar"><span style="font-weight:600;font-size:14px;color:var(--acc)">🟡 Mercado Libre — conexión</span></div>
   <div class="tbl-wrap" style="padding:16px 20px"><div id="mli-body"></div></div>
+</div>
+
+<div class="page" id="page-cret">
+  <div class="toolbar">
+    <button class="btn pri" id="btn-cret-alta" onclick="crtAlta()">＋ Nuevo</button>
+    <button class="btn" id="btn-cret-modif" onclick="crtModif()">✏️ Modificar</button>
+    <button class="btn" onclick="crtDuplicar()" title="Copia contribuyente, régimen y comprobante: sólo cambiás número e importes">⧉ Duplicar</button>
+    <button class="btn" onclick="crtImprimir()">🖨 Imprimir</button>
+    <button class="btn dng" id="btn-cret-baja" onclick="crtBorrar()">✕ Baja</button>
+    <span class="tb-sep"></span>
+    <select class="fsel" id="crt-emp" onchange="crtConsultar()"><option value="H">Hatsu</option><option value="T">Tressa</option></select>
+    <label style="font-size:12px;color:var(--t2)">Desde</label><input type="date" class="finp" id="crt-desde" style="width:140px" onchange="crtConsultar()">
+    <label style="font-size:12px;color:var(--t2)">Hasta</label><input type="date" class="finp" id="crt-hasta" style="width:140px" onchange="crtConsultar()">
+    <div class="srch-wrap"><span class="srch-ico">⌕</span>
+      <input class="srch" onfocus="this.select()" onclick="this.select()" id="crt-q" placeholder="Razón social, CUIT, N°…" onkeydown="if(event.key==='Enter')crtConsultar()">
+      <button class="srch-clr" onclick="clrSrch('crt-q',function(){crtConsultar()})" title="Limpiar">✕</button>
+    </div>
+  </div>
+  <div class="tbl-wrap">
+    <div id="crt-head"><span>Certificado</span><span>Fecha</span><span>CUIT</span><span>Razón social</span><span>Rég.</span><span>Comprobante</span><span class="r">Total comp.</span><span class="r">Sujeto a ret.</span><span class="r">Alíc.</span><span class="r">Retención</span></div>
+    <div id="crt-body" class="tbl-body"></div>
+  </div>
+  <div id="crt-tot" style="padding:6px 12px;font-size:12px;font-family:var(--mono)"></div>
 </div>
 
 <div class="page" id="page-regc">
@@ -2148,6 +2172,16 @@
         <div class="fgrp"><label class="flbl2">Usuario de la casilla</label><input class="finp" id="ef-user" autocomplete="off"></div>
         <div class="fgrp"><label class="flbl2">Contraseña</label><input class="finp" id="ef-pass" type="password" autocomplete="new-password"></div>
       </div>
+      <div style="font-family:var(--mono);font-size:10px;letter-spacing:1px;color:var(--acc);border-bottom:1px solid var(--b1);margin:12px 0 6px">AGENTE DE RETENCIÓN (para los certificados)</div>
+      <div class="fg">
+        <div class="fgrp full"><label class="flbl2">Razón social</label><input class="finp" id="ef-razon" style="text-transform:uppercase"></div>
+        <div class="fgrp"><label class="flbl2">CUIT</label><input class="finp" id="ef-cuit" placeholder="30-00000000-0"></div>
+        <div class="fgrp"><label class="flbl2">N° de agente de retención</label><input class="finp" id="ef-agret"></div>
+        <div class="fgrp"><label class="flbl2">N° inscripción IIBB</label><input class="finp" id="ef-iibb"></div>
+        <div class="fgrp"><label class="flbl2">Dirección</label><input class="finp" id="ef-dir" style="text-transform:uppercase"></div>
+        <div class="fgrp"><label class="flbl2">Localidad</label><input class="finp" id="ef-loc" style="text-transform:uppercase"></div>
+        <div class="fgrp"><label class="flbl2">Provincia</label><input class="finp" id="ef-prov" style="text-transform:uppercase"></div>
+      </div>
       <div style="font-size:12px;color:var(--t3);margin-top:10px;line-height:1.5">Con Gmail o Google Workspace va una <b>contraseña de aplicación</b> (no la contraseña normal). La contraseña se graba en el servidor y no vuelve a mostrarse.</div>
     </div>
     <div class="mft">
@@ -2791,17 +2825,17 @@
 <script src="js/ui.js?v=20"></script>
 <script src="js/listamovil.js?v=1"></script>
 <script src="js/columnas.js?v=6"></script>
-<script src="js/nav.js?v=10"></script>
+<script src="js/nav.js?v=11"></script>
 <script src="js/articulos.js?v=9"></script>
 <script src="js/clientes.js?v=3"></script>
 <script src="js/tablas.js?v=4"></script>
 <script src="js/usuarios.js?v=13"></script>
-<script src="js/empresas.js?v=1"></script>
+<script src="js/empresas.js?v=2"></script>
 <script src="js/casillas.js?v=1"></script>
 <script src="js/buscamail.js?v=2"></script>
 <script src="js/reglas.js?v=2"></script>
 <script src="js/reglas2.js?v=3"></script>
-<script src="js/permisos.js?v=12"></script>
+<script src="js/permisos.js?v=13"></script>
 <script src="js/facturacion.js?v=11"></script>
 <script src="js/mailpdf.js?v=4"></script>
 <script src="js/despachos.js?v=3"></script>
@@ -2843,6 +2877,7 @@
 <script src="js/subdcc.js?v=2"></script>
 <script src="js/subdctrl.js?v=2"></script>
 <script src="js/compras.js?v=1"></script>
+<script src="js/certret.js?v=1"></script>
 <script src="js/meli.js?v=1"></script>
 <script src="js/calc.js?v=2"></script>
 <script src="js/vmes.js?v=24"></script>

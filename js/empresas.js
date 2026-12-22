@@ -28,12 +28,13 @@ function empModif(){
   v('ef-cod',e.codigo); document.getElementById('ef-cod').disabled=true;
   v('ef-det',e.detalle); v('ef-mail',e.mail); v('ef-rte',e.nombre_rte); v('ef-resp',e.responder_a);
   v('ef-host',e.smtp_host); v('ef-port',e.smtp_port||465); v('ef-user',e.smtp_user); v('ef-pass','');
+  v('ef-razon',e.razon); v('ef-cuit',e.cuit); v('ef-agret',e.agente_ret); v('ef-iibb',e.iibb); v('ef-dir',e.direccion); v('ef-loc',e.localidad); v('ef-prov',e.provincia);
   document.getElementById('ef-pass').placeholder = e.tiene_pass ? '•••••••• (dejar vacío para no cambiarla)' : 'contraseña de la casilla';
   document.getElementById('ov-emp').classList.add('open');
 }
 function empAlta(){
   _empSel=null;
-  ['ef-cod','ef-det','ef-mail','ef-rte','ef-resp','ef-host','ef-user','ef-pass'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+  ['ef-cod','ef-det','ef-mail','ef-rte','ef-resp','ef-host','ef-user','ef-pass','ef-razon','ef-cuit','ef-agret','ef-iibb','ef-dir','ef-loc','ef-prov'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
   document.getElementById('ef-port').value=465;
   document.getElementById('ef-cod').disabled=false;
   document.getElementById('ef-pass').placeholder='contraseña de la casilla';
@@ -50,7 +51,9 @@ function empAutoServidor(){
 async function empGuardar(){
   const g=id=>(document.getElementById(id)?.value||'').trim();
   const body={ codigo:g('ef-cod').toUpperCase(), detalle:g('ef-det'), mail:g('ef-mail'), nombre_rte:g('ef-rte'), responder_a:g('ef-resp'),
-    smtp_host:g('ef-host'), smtp_port:g('ef-port'), smtp_user:g('ef-user') };
+    smtp_host:g('ef-host'), smtp_port:g('ef-port'), smtp_user:g('ef-user'),
+    razon:g('ef-razon').toUpperCase(), cuit:g('ef-cuit'), agente_ret:g('ef-agret'), iibb:g('ef-iibb'),
+    direccion:g('ef-dir').toUpperCase(), localidad:g('ef-loc').toUpperCase(), provincia:g('ef-prov').toUpperCase() };
   const pass=document.getElementById('ef-pass').value; if(pass) body.smtp_pass=pass;
   if(!body.codigo){ toast('Falta el código','err'); return; }
   if(body.mail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.mail)){ toast('El mail no es válido','err'); return; }

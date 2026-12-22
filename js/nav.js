@@ -101,6 +101,7 @@ function showSubPage(menu, sub) {
   else if (sub==='subd') { if(typeof renderSubdiario==='function') renderSubdiario(); }
   else if (sub==='subdctrl') { if(typeof renderSubdCtrl==='function') renderSubdCtrl(); }
   else if (sub==='regc') { if(typeof renderRegCompras==='function') renderRegCompras(); }
+  else if (sub==='cret') { if(typeof renderCertRet==='function') renderCertRet(); }
   else if (sub==='meli') { if(typeof renderMeli==='function') renderMeli(); }
   else if (sub==='antig') { if(typeof renderAntiguedad==='function') renderAntiguedad(); }
   else if (sub==='ctip') renderCtip();
