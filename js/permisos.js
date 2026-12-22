@@ -219,6 +219,7 @@ const MENU_DEF = [
     { id:'ddi-emp',    nivelMin:88,    label:'🏢 Empresas' },
     { id:'ddi-casc',   nivelMin:88,    label:'📮 Casillas de correo' },
     { id:'ddi-bmail',  nivelMin:88,    label:'🔎 Buscar en mails' },
+    { id:'ddi-meli',   nivelMin:99,    label:'🟡 Mercado Libre' },
     { id:'ddi-backup', mod:'backup',   label:'🗄️ Backup' },
     { id:'ddi-edd',    nivelMin:99,    label:'🧮 Editor de datos' },
   ]},
