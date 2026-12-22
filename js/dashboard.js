@@ -208,8 +208,28 @@ function pintarDash(){
           ${alertas}
         </div>
       </div>
+      ${_dashStockPanel(D.stock)}
     </div>`;
   _dashStyle();
+}
+
+// STOCK POR CENTRO DE COSTOS (Ricardo, Dic 2026): unidades (Hatsu + Tressa) y
+// costo con el mismo criterio que el Resumen de stock (último costo de despacho,
+// en dólares). Es la foto de HOY: no depende de las fechas del filtro.
+function _dashStockPanel(S){
+  if(!S || !(S.filas||[]).length) return '';
+  const oc=S.costoOculto, tot=S.costo||0, n=v=>(Number(v)||0).toLocaleString('es-AR');
+  const filas=S.filas.map(f=>{
+    const pct = !oc && tot>0 ? Math.round((f.costo||0)/tot*1000)/10 : null;
+    return `<tr><td><b>${_dEsc(f.ccos)}</b></td><td>${_dEsc(f.detalle||'')}</td><td class="r">${n(f.arts)}</td><td class="r">${n(f.unid)}</td>`+
+      (oc?'':`<td class="r">U$S ${_dFmt(f.costo)}</td><td style="width:150px"><div class="dash-sbar"><i style="width:${pct||0}%"></i></div></td><td class="r" style="width:52px">${pct==null?'':pct.toString().replace('.',',')+'%'}</td>`)+`</tr>`;
+  }).join('');
+  return `<div class="dash-panel" style="margin-top:10px">
+    <div class="dash-tit"><span><i class="ti ti-packages" aria-hidden="true"></i> Stock por centro de costos <span style="font-weight:400;color:var(--t3);font-size:11px">· hoy · costo = último costo de despacho</span></span></div>
+    <table class="dash-stk"><thead><tr><th>Centro</th><th>Descripción</th><th class="r">Artículos</th><th class="r">Unidades</th>${oc?'':'<th class="r">Costo</th><th></th><th></th>'}</tr></thead>
+    <tbody>${filas}</tbody>
+    <tfoot><tr><td colspan="2"><b>TOTAL</b></td><td class="r"><b>${n(S.filas.reduce((t,f)=>t+f.arts,0))}</b></td><td class="r"><b>${n(S.unid)}</b></td>${oc?'':`<td class="r"><b>U$S ${_dFmt(tot)}</b></td><td></td><td></td>`}</tr></tfoot></table>
+  </div>`;
 }
 
 function _dashStyle(){
@@ -224,6 +244,11 @@ function _dashStyle(){
   const st=document.createElement('style'); st.id='dash-style';
   st.textContent=`
     #dash-body{padding:0 0 16px;overflow:auto}
+    .dash-stk{width:100%;border-collapse:collapse;font-size:12.5px}
+    .dash-stk th{text-align:left;font-size:11px;color:var(--t3);font-weight:600;padding:4px 8px;border-bottom:1px solid var(--b1)}
+    .dash-stk td{padding:4px 8px;border-bottom:1px solid var(--b1)} .dash-stk .r{text-align:right;font-family:var(--mono)}
+    .dash-stk tfoot td{border-top:2px solid var(--b2,#94a3b8);border-bottom:none}
+    .dash-sbar{height:8px;background:rgba(127,119,221,.15);border-radius:4px;overflow:hidden} .dash-sbar i{display:block;height:100%;background:#7F77DD}
     #page-dash .toolbar{flex-wrap:wrap;row-gap:6px}
     #page-dash .toolbar select{min-width:0 !important;width:140px}
     #page-dash .toolbar input[type=date]{width:136px !important}
