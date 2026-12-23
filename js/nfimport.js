@@ -190,7 +190,7 @@ function nfiArmar(){
     if (!a) destino[k] = { col:'E', motivo:'No existe en el maestro' };
     // Factura en otra moneda: sólo artículos de esa misma moneda (igual que por grupo)
     else if (_nfi.mon !== 'P' && (a.ART_MONEDA||'P') !== _nfi.mon) destino[k] = { col:'E', motivo:`El artículo es en ${a.ART_MONEDA||'P'}, la factura en ${_nfi.mon}` };
-    else if (cargados.has(k)) destino[k] = { col:'E', motivo:'Ya está cargado en la factura' };
+    else if (cargados.has(_nfiNorm(a.ART_COD))) destino[k] = { col:'E', motivo:'Ya está cargado en la factura' };
     else if (_nfiDispArt(a, emp, ct) >= tot) destino[k] = { col:emp };
     else if (_nfiDispArt(a, otra, ct) >= tot) destino[k] = { col:otra, motivo:`No alcanza el stock de ${emp==='T'?'Tressa':'Hatsu'}` };
     else destino[k] = { col:'E', motivo:`No alcanza el stock (pide ${tot}; ${emp==='T'?'Tressa':'Hatsu'} ${_nfiDispArt(a,emp,ct)}, ${otra==='T'?'Tressa':'Hatsu'} ${_nfiDispArt(a,otra,ct)})` };
@@ -264,7 +264,10 @@ async function nfiConfirmar(){
   const esA = nfEsFacturaA(), nuevos = [], faltan = [];
   for (const x of G) {
     const a = _nfiArt(x.cod);
-    const ds = (desps[x.art] || []).filter(d => d._libre > 0);
+    // Los despachos se buscan con el código de SGV (x.cod), no con el SKU del
+    // Excel: si MELI trae el SKU viejo del DOS no los encontraba (Dic 2026)
+    const dk = _nfiNorm(x.cod);
+    const ds = (desps[dk] || []).filter(d => d._libre > 0);
     let resta = x.can;
     const iva = (a.ART_IVA!==null && a.ART_IVA!==undefined) ? Number(a.ART_IVA) : 21;
     const renglon = (d, can) => {
@@ -276,9 +279,9 @@ async function nfiConfirmar(){
         ite_imp:Math.round(neto*can*100)/100, ite_iva_imp: esA ? Math.round((x.pre-neto)*can*100)/100 : 0,
         _artReal: emp==='T' ? (a.ART_STKT||0) : (a.ART_STK||0), _artPfac: emp==='T' ? (a.ART_DEPT||0) : (a.ART_DEPH||0),
         _depStk:dStk, _depCostk: d ? ((d.dep_costk!=null) ? d.dep_costk : dStk) : null,
-        _desps: (desps[x.art]||[]).slice().reverse(), _desp_id: d ? d.dep_id : null, ite_disp: d ? dispDesp(d) : null };
+        _desps: (desps[dk]||[]).slice().reverse(), _desp_id: d ? d.dep_id : null, ite_disp: d ? dispDesp(d) : null };
     };
-    if (!ms && !pf) { nuevos.push(renglon(ds[0] || (desps[x.art]||[])[0] || null, resta)); continue; }
+    if (!ms && !pf) { nuevos.push(renglon(ds[0] || (desps[dk]||[])[0] || null, resta)); continue; }
     for (const d of ds) {
       if (resta <= 0) break;
       const usa = Math.min(resta, d._libre);
