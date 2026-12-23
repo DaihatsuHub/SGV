@@ -197,7 +197,7 @@ function pintarDash(){
 
   body.innerHTML=`
     <div class="dash-wrap">
-      ${cards}
+      <div class="dash-top">${cards}${_dashOCPanel(D.oc)}</div>
       <div class="dash-fila">
         <div class="dash-panel">
           <div class="dash-tit"><span>Últimos 7 días</span>${refer}</div>
@@ -232,6 +232,23 @@ function _dashStockPanel(S){
   </div>`;
 }
 
+// ÓRDENES DE COMPRA (Ricardo, Dic 2026): lo adeudado por concepto, según los
+// días que faltan para el vencimiento. Lo vencido cuenta en 0/7; sin fecha, en +30.
+function _dashOCPanel(O){
+  if(!O) return '';
+  const f=v=>(Math.abs(v||0)>0.005?_dFmt(v):'<span style="color:var(--t3)">—</span>');
+  const filas=[['ANT','Anticipos'],['SAL','Saldos'],['DER','Derechos']];
+  const T={d7:0,d15:0,d30:0,mas:0,total:0};
+  const tr=filas.map(([k,lbl])=>{ const r=O[k]||{}; Object.keys(T).forEach(c=>T[c]+=r[c]||0);
+    return `<tr><td>${lbl}</td><td class="r">${f(r.d7)}</td><td class="r">${f(r.d15)}</td><td class="r">${f(r.d30)}</td><td class="r">${f(r.mas)}</td><td class="r"><b>${f(r.total)}</b></td></tr>`; }).join('');
+  return `<div class="dash-panel dash-oc" onclick="showSubPage('cmp','oc');renderOC()" title="Ir a Órdenes de Compra" style="cursor:pointer">
+    <div class="dash-tit" style="margin-bottom:6px"><span><i class="ti ti-truck-delivery" aria-hidden="true"></i> Órdenes de Compra <span style="font-weight:400;color:var(--t3);font-size:11px">· adeudado por días al vencimiento</span></span></div>
+    <table class="dash-stk"><thead><tr><th></th><th class="r">0/7</th><th class="r">7/15</th><th class="r">15/30</th><th class="r">+30</th><th class="r">Total</th></tr></thead>
+    <tbody>${tr}</tbody>
+    <tfoot><tr><td><b>TOTAL</b></td><td class="r"><b>${f(T.d7)}</b></td><td class="r"><b>${f(T.d15)}</b></td><td class="r"><b>${f(T.d30)}</b></td><td class="r"><b>${f(T.mas)}</b></td><td class="r"><b>${f(T.total)}</b></td></tr></tfoot></table>
+  </div>`;
+}
+
 function _dashStyle(){
   // Íconos: el juego Tabler, un solo estilo en toda la pantalla (en vez de
   // emojis, que se ven distinto en cada computadora)
@@ -253,11 +270,15 @@ function _dashStyle(){
     #page-dash .toolbar select{min-width:0 !important;width:140px}
     #page-dash .toolbar input[type=date]{width:136px !important}
     .dash-wrap{margin:12px 14px 0}
-    .dash-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:12px}
-    .dash-card{border-radius:12px;padding:12px 14px;min-width:0}
+    /* Tarjetas comprimidas + Órdenes de Compra a la derecha (Ricardo, Dic 2026) */
+    .dash-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-bottom:12px;align-items:stretch}
+    .dash-top>.dash-cards{margin-bottom:0}
+    .dash-oc{padding:10px 12px} .dash-oc .dash-stk{font-size:12px} .dash-oc .dash-stk td,.dash-oc .dash-stk th{padding:3px 6px;white-space:nowrap}
+    .dash-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px}
+    .dash-card{border-radius:12px;padding:10px 12px;min-width:0}
     .dash-lbl{display:flex;align-items:center;gap:7px;font-size:13px;margin-bottom:6px}
     .dash-lbl i{font-size:18px}
-    .dash-val{font-size:24px;font-weight:600;color:var(--txt);font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .dash-val{font-size:21px;font-weight:600;color:var(--txt);font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .dash-pie{font-size:12px;margin-top:4px}
     .dash-mon{display:flex;flex-wrap:wrap;gap:1px 12px;margin-top:4px;font-size:11px;color:var(--t2);font-family:var(--mono)}
     .dash-mon i{color:var(--t3);font-style:normal;margin-right:2px}
@@ -284,6 +305,7 @@ function _dashStyle(){
     .dash-badge.aviso{background:rgba(239,159,39,.18);color:#854F0B}
     .dash-chev{color:var(--t3);font-size:16px}
     @media(max-width:900px){ .dash-fila{grid-template-columns:1fr} }
+    @media(max-width:1300px){ .dash-top{grid-template-columns:1fr} }
   `;
   document.head.appendChild(st);
 }
