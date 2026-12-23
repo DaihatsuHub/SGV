@@ -2662,13 +2662,62 @@ function nfItemDespChange(idx,depId) {
   nfCalcTotales();
 }
 
+// Disponible de un despacho para ESTE comprobante, descontando lo que ya usan
+// los OTROS renglones del mismo artículo con ese mismo despacho
+function _nfDispLibre(d, idxExcluir){
+  const ct=nfCtipActual(), ms=!!(ct&&ct.tab_stk), pf=!!(ct&&ct.tab_fact);
+  const stk=(d.dep_stk!=null)?d.dep_stk:((d.dep_ent||0)-(d.dep_sal||0)), co=(d.dep_costk!=null)?d.dep_costk:stk;
+  const base=(pf&&!ms)?co:stk;
+  const usado=FAC_ITEMS_NUEVA.reduce((t,x,i)=>t+((i!==idxExcluir&&String(x._desp_id)===String(d.dep_id))?(Number(x.ite_can)||0):0),0);
+  return Math.max(0,(Number(base)||0)-usado);
+}
+// Pone en el renglón los datos de ese despacho
+function _nfSetDesp(it,d){
+  const esNC=nfEsNC();
+  const dStk=(d.dep_stk!=null)?d.dep_stk:((d.dep_ent||0)-(d.dep_sal||0));
+  it.ite_desp_nro=d.dep_desp+(d.dep_sub||''); it.ite_desp_fec=d.dep_fec||'';
+  it._depStk=dStk; it._depCostk=(d.dep_costk!=null)?d.dep_costk:dStk;
+  it.ite_disp=esNC?null:nfDispDesp(d); it._desp_id=d.dep_id;
+}
 function nfItemChange(idx,campo,valor) {
   const it=FAC_ITEMS_NUEVA[idx];
   if(campo==='ite_can'){
     const _max=nfItemMax(it);
     if(_max!==null&&valor>_max){
-      FAC_ITEMS_NUEVA[idx].ite_can=0;
-      toast(`Cantidad máxima para ese despacho: ${_max}. La dejé en 0.`,'err');
+      // Más de lo que tiene el despacho: se completa con los OTROS despachos del
+      // artículo, del más viejo al más nuevo, en renglones nuevos (Ricardo, Dic 2026)
+      const desps=(it._desps||[]).slice().reverse();   // vienen del más nuevo al más viejo
+      const actual=desps.find(d=>String(d.dep_id)===String(it._desp_id));
+      const enEste=actual?Math.min(valor,_nfDispLibre(actual,idx)):Math.min(valor,_max);
+      let resta=valor-enEste; const extra=[];
+      for(const d of desps){
+        if(resta<=0) break;
+        if(String(d.dep_id)===String(it._desp_id)) continue;
+        const libre=_nfDispLibre(d,-1)-extra.filter(e=>e.d===d).reduce((t,e)=>t+e.can,0);
+        if(libre<=0) continue;
+        const usa=Math.min(resta,libre); extra.push({d,can:usa}); resta-=usa;
+      }
+      if(resta>0){
+        const total=enEste+extra.reduce((t,e)=>t+e.can,0);
+        FAC_ITEMS_NUEVA[idx].ite_can=0;
+        toast(`No alcanza: entre todos los despachos hay ${total}. La dejé en 0.`,'err');
+        nfRenderItems(); nfCalcTotales();
+        return;
+      }
+      it.ite_can=enEste;
+      extra.forEach((e,k)=>{
+        const nuevo={...it, ite_can:e.can};
+        _nfSetDesp(nuevo,e.d);
+        FAC_ITEMS_NUEVA.splice(idx+1+k,0,nuevo);
+      });
+      // Importes de los renglones tocados (mismo cálculo que abajo)
+      const _esA=nfEsFacturaA();
+      for(let k=idx;k<=idx+extra.length;k++){
+        const x=FAC_ITEMS_NUEVA[k], dv=1+(x.ite_iva_porc||0)/100, nt=_esA?x.ite_uni/dv:x.ite_uni;
+        x.ite_imp=Math.round(nt*(x.ite_can||0)*100)/100;
+        x.ite_iva_imp=_esA?Math.round((x.ite_uni-nt)*(x.ite_can||0)*100)/100:0;
+      }
+      toast(`Repartido en ${extra.length+1} despachos`,'ok');
       nfRenderItems(); nfCalcTotales();
       return;
     }
@@ -2783,13 +2832,14 @@ function nfRenderItems() {
     const des30=(it.ite_desp_art||'').substring(0,40);
     const desps=it._desps||[];
     let despHtml='';
-    if(desps.length>1&&!it._desp_id){
+    if(desps.length>1){
+      // Siempre se puede cambiar el despacho (antes, una vez elegido, desaparecía el combo)
       despHtml=`<select class="finp" style="font-size:10px;width:100%;padding:2px 4px" onchange="nfItemDespChange(${i},this.value)">
-        <option value="">— Elegir —</option>
+        ${it._desp_id?'':'<option value="">— Elegir —</option>'}
         ${desps.map(d=>{
           const disp=nfDispDesp(d);
           const fec=d.dep_fec?d.dep_fec.substring(0,10).split('-').reverse().join('/'):'';
-          return `<option value="${d.dep_id}">${d.dep_desp}${d.dep_sub||''} ${fec} (${disp})</option>`;
+          return `<option value="${d.dep_id}"${String(d.dep_id)===String(it._desp_id)?' selected':''}>${d.dep_desp}${d.dep_sub||''} ${fec} (${disp})</option>`;
         }).join('')}
       </select>`;
     } else {
