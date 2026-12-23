@@ -233,19 +233,19 @@ function _dashStockPanel(S){
 }
 
 // ÓRDENES DE COMPRA (Ricardo, Dic 2026): lo adeudado por concepto, según los
-// días que faltan para el vencimiento. Lo vencido cuenta en 0/7; sin fecha, en +30.
+// días que faltan para el vencimiento. Lo vencido va en URGENTE; sin fecha, en +30.
 function _dashOCPanel(O){
   if(!O) return '';
   const f=v=>(Math.abs(v||0)>0.005?_dFmt(v):'<span style="color:var(--t3)">—</span>');
   const filas=[['ANT','Anticipos'],['SAL','Saldos'],['DER','Derechos']];
-  const T={d7:0,d15:0,d30:0,mas:0,total:0};
+  const T={urg:0,d7:0,d15:0,d30:0,mas:0,total:0};
   const tr=filas.map(([k,lbl])=>{ const r=O[k]||{}; Object.keys(T).forEach(c=>T[c]+=r[c]||0);
-    return `<tr><td>${lbl}</td><td class="r">${f(r.d7)}</td><td class="r">${f(r.d15)}</td><td class="r">${f(r.d30)}</td><td class="r">${f(r.mas)}</td><td class="r"><b>${f(r.total)}</b></td></tr>`; }).join('');
+    return `<tr><td>${lbl}</td><td class="r" style="color:#A32D2D">${f(r.urg)}</td><td class="r">${f(r.d7)}</td><td class="r">${f(r.d15)}</td><td class="r">${f(r.d30)}</td><td class="r">${f(r.mas)}</td><td class="r"><b>${f(r.total)}</b></td></tr>`; }).join('');
   return `<div class="dash-panel dash-oc" onclick="showSubPage('cmp','oc');renderOC()" title="Ir a Órdenes de Compra" style="cursor:pointer">
     <div class="dash-tit" style="margin-bottom:6px"><span><i class="ti ti-truck-delivery" aria-hidden="true"></i> Órdenes de Compra <span style="font-weight:400;color:var(--t3);font-size:11px">· adeudado por días al vencimiento</span></span></div>
-    <table class="dash-stk"><thead><tr><th></th><th class="r">0/7</th><th class="r">7/15</th><th class="r">15/30</th><th class="r">+30</th><th class="r">Total</th></tr></thead>
+    <table class="dash-stk"><thead><tr><th></th><th class="r" style="color:#A32D2D">Urgente</th><th class="r">0/7</th><th class="r">7/15</th><th class="r">15/30</th><th class="r">+30</th><th class="r">Total</th></tr></thead>
     <tbody>${tr}</tbody>
-    <tfoot><tr><td><b>TOTAL</b></td><td class="r"><b>${f(T.d7)}</b></td><td class="r"><b>${f(T.d15)}</b></td><td class="r"><b>${f(T.d30)}</b></td><td class="r"><b>${f(T.mas)}</b></td><td class="r"><b>${f(T.total)}</b></td></tr></tfoot></table>
+    <tfoot><tr><td><b>TOTAL</b></td><td class="r" style="color:#A32D2D"><b>${f(T.urg)}</b></td><td class="r"><b>${f(T.d7)}</b></td><td class="r"><b>${f(T.d15)}</b></td><td class="r"><b>${f(T.d30)}</b></td><td class="r"><b>${f(T.mas)}</b></td><td class="r"><b>${f(T.total)}</b></td></tr></tfoot></table>
   </div>`;
 }
 
