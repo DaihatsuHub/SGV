@@ -233,20 +233,55 @@ function _dashStockPanel(S){
 }
 
 // ÓRDENES DE COMPRA (Ricardo, Dic 2026): lo adeudado por concepto, según los
-// días que faltan para el vencimiento. Lo vencido va en URGENTE; sin fecha, en +30.
+// días que faltan para el vencimiento. URGENTE = vencido + vence en 7 días;
+// sin fecha, en +30. Clic en un importe → popup sólo con esas órdenes.
+const _DOC_COL=[['urg','Urgente'],['d15','7/15'],['d30','15/30'],['mas','+30'],['total','Total']];
+const _DOC_FIL=[['ANT','Anticipos'],['SAL','Saldos'],['DER','Derechos']];
 function _dashOCPanel(O){
   if(!O) return '';
-  const f=v=>(Math.abs(v||0)>0.005?_dFmt(v):'<span style="color:var(--t3)">—</span>');
-  const filas=[['ANT','Anticipos'],['SAL','Saldos'],['DER','Derechos']];
-  const T={urg:0,d7:0,d15:0,d30:0,mas:0,total:0};
-  const tr=filas.map(([k,lbl])=>{ const r=O[k]||{}; Object.keys(T).forEach(c=>T[c]+=r[c]||0);
-    return `<tr><td>${lbl}</td><td class="r" style="color:#A32D2D">${f(r.urg)}</td><td class="r">${f(r.d7)}</td><td class="r">${f(r.d15)}</td><td class="r">${f(r.d30)}</td><td class="r">${f(r.mas)}</td><td class="r"><b>${f(r.total)}</b></td></tr>`; }).join('');
-  return `<div class="dash-panel dash-oc" onclick="showSubPage('cmp','oc');renderOC()" title="Ir a Órdenes de Compra" style="cursor:pointer">
-    <div class="dash-tit" style="margin-bottom:6px"><span><i class="ti ti-truck-delivery" aria-hidden="true"></i> Órdenes de Compra <span style="font-weight:400;color:var(--t3);font-size:11px">· adeudado por días al vencimiento</span></span></div>
-    <table class="dash-stk"><thead><tr><th></th><th class="r" style="color:#A32D2D">Urgente</th><th class="r">0/7</th><th class="r">7/15</th><th class="r">15/30</th><th class="r">+30</th><th class="r">Total</th></tr></thead>
+  const T={urg:0,d15:0,d30:0,mas:0,total:0};
+  const celda=(v,c,b,neg)=>{
+    const st=(b==='urg'?'color:#A32D2D;':'')+(Math.abs(v||0)>0.005?'cursor:pointer':'');
+    const txt=Math.abs(v||0)>0.005?_dFmt(v):'<span style="color:var(--t3)">—</span>';
+    const clk=Math.abs(v||0)>0.005?` onclick="dashOCDet('${c}','${b}')" title="Ver el detalle"`:'';
+    return `<td class="r doc-c" style="${st}"${clk}>${neg?'<b>'+txt+'</b>':txt}</td>`;
+  };
+  const tr=_DOC_FIL.map(([k,lbl])=>{ const r=O[k]||{}; Object.keys(T).forEach(c=>T[c]+=r[c]||0);
+    return `<tr><td>${lbl}</td>`+_DOC_COL.map(([b])=>celda(r[b],k,b,b==='total')).join('')+`</tr>`; }).join('');
+  return `<div class="dash-panel dash-oc">
+    <div class="dash-tit" style="margin-bottom:6px"><span style="cursor:pointer" onclick="showSubPage('cmp','oc');renderOC()" title="Ir a Órdenes de Compra"><i class="ti ti-truck-delivery" aria-hidden="true"></i> Órdenes de Compra <span style="font-weight:400;color:var(--t3);font-size:11px">· adeudado por días al vencimiento</span></span></div>
+    <table class="dash-stk"><thead><tr><th></th>${_DOC_COL.map(([b,l])=>`<th class="r"${b==='urg'?' style="color:#A32D2D"':''}>${l}</th>`).join('')}</tr></thead>
     <tbody>${tr}</tbody>
-    <tfoot><tr><td><b>TOTAL</b></td><td class="r" style="color:#A32D2D"><b>${f(T.urg)}</b></td><td class="r"><b>${f(T.d7)}</b></td><td class="r"><b>${f(T.d15)}</b></td><td class="r"><b>${f(T.d30)}</b></td><td class="r"><b>${f(T.mas)}</b></td><td class="r"><b>${f(T.total)}</b></td></tr></tfoot></table>
+    <tfoot><tr><td><b>TOTAL</b></td>${_DOC_COL.map(([b])=>celda(T[b],'*',b,true)).join('')}</tr></tfoot></table>
   </div>`;
+}
+// Popup: c = ANT/SAL/DER o '*' (todos), b = columna o 'total' (todas)
+function dashOCDet(c,b){
+  const O=(_dashData||{}).oc; if(!O) return;
+  const L=(O.det||[]).filter(x=>(c==='*'||x.c===c)&&(b==='total'||x.b===b));
+  const nomC=Object.fromEntries(_DOC_FIL), nomB=Object.fromEntries(_DOC_COL);
+  const tit=(c==='*'?'Órdenes de Compra':nomC[c])+(b==='total'?'':' · '+nomB[b]);
+  const G='70px 60px minmax(0,1fr) 120px'+(c==='*'?' 80px':'')+' 110px';
+  let tot=0;
+  let h=`<div style="border:1px solid var(--b1);border-radius:8px;overflow:hidden">
+    <div style="display:grid;grid-template-columns:${G};gap:8px;padding:5px 8px;background:var(--s2);font-size:11px;font-weight:700;color:var(--t2)">
+      <span>Vence</span><span>Pedido</span><span>Proveedor</span><span>Orden</span>${c==='*'?'<span>Concepto</span>':''}<span style="text-align:right">Importe</span></div>`;
+  for(const x of L){ tot+=x.importe;
+    const venc=x.dias!=null&&x.dias<0;
+    h+=`<div style="display:grid;grid-template-columns:${G};gap:8px;padding:3px 8px;border-top:1px solid var(--b1);font-size:12px">
+      <span style="${venc?'color:#A32D2D;font-weight:600':''}" title="${x.dias==null?'Sin fecha':venc?'Vencido hace '+(-x.dias)+' días':'Faltan '+x.dias+' días'}">${x.fecha?_dFecha(x.fecha):'—'}</span>
+      <span style="font-family:var(--mono)">${_dEsc(String(x.pedido))}</span>
+      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${_dEsc(x.proveedor)}</span>
+      <span style="font-family:var(--mono);font-size:11px">${_dEsc(x.orden)}</span>${c==='*'?`<span>${_dEsc(nomC[x.c])}</span>`:''}
+      <span style="text-align:right;font-family:var(--mono)">${_dFmt(x.importe)}</span></div>`;
+  }
+  h+=`<div style="display:flex;justify-content:flex-end;gap:20px;padding:6px 8px;border-top:2px solid var(--acc);font-weight:700"><span>TOTAL · ${L.length} pago${L.length===1?'':'s'}</span><span style="font-family:var(--mono)">${_dFmt(tot)}</span></div></div>`;
+  const ov=_vcVentana(); ov.style.display='flex';
+  document.getElementById('vc-tit').textContent=tit;
+  document.getElementById('vc-body').innerHTML=h;
+  const xls=document.getElementById('vc-xls'); if(xls) xls.style.display='none';
+  const pr=document.getElementById('vc-print');
+  pr.onclick=()=>sgvPrint({ titulo:tit, subtitulo:'Órdenes de Compra · adeudado', cuerpo:document.getElementById('vc-body').innerHTML });
 }
 
 function _dashStyle(){
@@ -273,7 +308,7 @@ function _dashStyle(){
     /* Tarjetas comprimidas + Órdenes de Compra a la derecha (Ricardo, Dic 2026) */
     .dash-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-bottom:12px;align-items:stretch}
     .dash-top>.dash-cards{margin-bottom:0}
-    .dash-oc{padding:10px 12px} .dash-oc .dash-stk{font-size:12px} .dash-oc .dash-stk td,.dash-oc .dash-stk th{padding:3px 6px;white-space:nowrap}
+    .dash-oc{padding:10px 12px} .dash-oc .dash-stk{font-size:12px} .dash-oc .dash-stk td,.dash-oc .dash-stk th{padding:3px 6px;white-space:nowrap} .dash-oc .doc-c[onclick]:hover{background:var(--s3);text-decoration:underline}
     .dash-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px}
     .dash-card{border-radius:12px;padding:10px 12px;min-width:0}
     .dash-lbl{display:flex;align-items:center;gap:7px;font-size:13px;margin-bottom:6px}
