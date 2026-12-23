@@ -197,16 +197,14 @@ function pintarDash(){
 
   // ORDEN (Ricardo, Dic 2026): VENTAS (hoy · mes · últimos 7 días) y
   // CAJA Y COBRANZAS (cobrado · por cobrar · cheques), cada globo de un color;
-  // abajo Órdenes de Compra y Stock a todo el ancho. "Requiere atención" va
-  // arriba como una franja, sólo si hay algo.
+  // abajo Órdenes de Compra y Stock a todo el ancho. "Requiere atención" se
+  // sacó del panel (Ricardo, Dic 2026).
   const T7=_DASH_TEMA.semana;
   const cSemana=`<div class="dash-card" style="background:${T7.bg}">
       <div class="dash-lbl" style="color:${T7.tx}"><i class="ti ti-calendar-week" aria-hidden="true"></i>Últimos 7 días ${refer}</div>
       <div class="dash-bars">${barras}</div></div>`;
-  const hayAlertas=!!(A.sinCae||A.sinEntrega||CH.vencenPronto||C.vencida>0);
   body.innerHTML=`
     <div class="dash-wrap">
-      ${hayAlertas?`<div class="dash-panel dash-aten" style="border-left:4px solid #E24B4A"><div class="dash-tit"><span><i class="ti ti-alert-triangle" aria-hidden="true"></i> Requiere atención</span></div><div class="dash-aten-l">${alertas}</div></div>`:''}
       <div class="dash-sec">Ventas</div>
       <div class="dash-cards3">${cVenHoy}${cVenMes}${cSemana}</div>
       <div class="dash-sec">Caja y cobranzas</div>
