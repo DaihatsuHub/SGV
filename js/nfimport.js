@@ -43,7 +43,6 @@ const _nfiArt  = cod => { const c = _nfiNorm(cod); if (!c) return null; const I 
 function nfiAbrir(){
   const ct = nfCtipActual();
   if (!ct) { toast('Elegí primero la empresa y el tipo de comprobante','err'); return; }
-  if (nfEsNC()) { toast('La importación es para facturas, no para notas de crédito','err'); return; }
   const inp = document.createElement('input');
   inp.type = 'file'; inp.accept = '.xlsx,.xls,.ods,.csv';
   inp.onchange = () => { if (inp.files[0]) nfiLeer(inp.files[0]); };
@@ -191,6 +190,8 @@ function nfiArmar(){
     // Factura en otra moneda: sólo artículos de esa misma moneda (igual que por grupo)
     else if (_nfi.mon !== 'P' && (a.ART_MONEDA||'P') !== _nfi.mon) destino[k] = { col:'E', motivo:`El artículo es en ${a.ART_MONEDA||'P'}, la factura en ${_nfi.mon}` };
     else if (cargados.has(_nfiNorm(a.ART_COD))) destino[k] = { col:'E', motivo:'Ya está cargado en la factura' };
+    // NOTA DE CRÉDITO: es una devolución, no controla stock (Ricardo, Dic 2026)
+    else if (nfEsNC()) destino[k] = { col:emp };
     else if (_nfiDispArt(a, emp, ct) >= tot) destino[k] = { col:emp };
     else if (_nfiDispArt(a, otra, ct) >= tot) destino[k] = { col:otra, motivo:`No alcanza el stock de ${emp==='T'?'Tressa':'Hatsu'}` };
     else destino[k] = { col:'E', motivo:`No alcanza el stock (pide ${tot}; ${emp==='T'?'Tressa':'Hatsu'} ${_nfiDispArt(a,emp,ct)}, ${otra==='T'?'Tressa':'Hatsu'} ${_nfiDispArt(a,otra,ct)})` };
@@ -261,7 +262,8 @@ async function nfiConfirmar(){
     }
   } catch (e) { nfiMostrar(); sgvAviso({ titulo:'No se pudieron traer los despachos', texto:e.message, tipo:'err' }); return; }
 
-  const esA = nfEsFacturaA(), nuevos = [], faltan = [];
+  const esA = nfEsFacturaA(), nuevos = [], faltan = [], esNC = nfEsNC();
+  let aElegir = 0;
   for (const x of G) {
     const a = _nfiArt(x.cod);
     // Los despachos se buscan con el código de SGV (x.cod), no con el SKU del
@@ -281,6 +283,17 @@ async function nfiConfirmar(){
         _depStk:dStk, _depCostk: d ? ((d.dep_costk!=null) ? d.dep_costk : dStk) : null,
         _desps: (desps[dk]||[]).slice().reverse(), _desp_id: d ? d.dep_id : null, ite_disp: d ? dispDesp(d) : null };
     };
+    // NOTA DE CRÉDITO: sin control de stock, pero el renglón tiene que ir a un
+    // despacho EXISTENTE (al que vuelve el stock): con uno solo lo toma; con
+    // varios queda para elegir en el combo del renglón
+    if (esNC) {
+      const todos = desps[dk] || [];
+      if (!todos.length) { faltan.push(`${x.cod}: no tiene despachos (la NC tiene que volver a uno)`); continue; }
+      const r = renglon(todos.length === 1 ? todos[0] : null, x.can);
+      r.ite_disp = null;
+      if (todos.length > 1) aElegir++;
+      nuevos.push(r); continue;
+    }
     if (!ms && !pf) { nuevos.push(renglon(ds[0] || (desps[dk]||[])[0] || null, resta)); continue; }
     for (const d of ds) {
       if (resta <= 0) break;
@@ -292,14 +305,17 @@ async function nfiConfirmar(){
   }
   if (faltan.length) {
     nfiMostrar();
-    sgvAviso({ titulo:'Los despachos no alcanzan', texto:'El stock del artículo alcanza pero el de sus despachos no:\n\n' + faltan.join('\n'), tipo:'err' });
+    sgvAviso(esNC
+      ? { titulo:'Artículos sin despacho', texto:'Estos artículos no tienen ningún despacho al que devolver el stock:\n\n' + faltan.join('\n'), tipo:'err' }
+      : { titulo:'Los despachos no alcanzan', texto:'El stock del artículo alcanza pero el de sus despachos no:\n\n' + faltan.join('\n'), tipo:'err' });
     return;
   }
   FAC_ITEMS_NUEVA.push(...nuevos);
   _nfi.filasFacturadas = G.flatMap(x => x.rows);
   document.getElementById('nfi-modal')?.remove();
   nfRenderItems(); nfCalcTotales();
-  toast(`${nuevos.length} renglón(es) importados`,'scs');
+  if (aElegir) sgvAviso({ titulo:'Elegí el despacho', texto:`${aElegir} renglón(es) tienen varios despachos posibles: elegí en cada uno a cuál vuelve el stock (combo "— Elegir —"). Sin despacho no se puede grabar.`, tipo:'adv' });
+  else toast(`${nuevos.length} renglón(es) importados`,'scs');
 }
 
 // Después de grabar la factura: copia del Excel con la columna FACTURA llena
