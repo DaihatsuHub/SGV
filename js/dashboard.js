@@ -35,7 +35,9 @@ const _DASH_COLORES={ P:'#378ADD', C:'#1D9E75', T:'#EF9F27', K:'#7F77DD', A:'#D4
 // Un color por TEMA para las tarjetas: fondo suave + texto oscuro del mismo tono.
 // Siempre el mismo: ventas azul, cobranzas verde, deuda ámbar, cartera violeta.
 const _DASH_TEMA={
-  ventas:  { bg:'rgba(55,138,221,.13)',  tx:'#185FA5' },
+  hoy:     { bg:'rgba(55,138,221,.13)',  tx:'#185FA5' },
+  ventas:  { bg:'rgba(212,83,126,.12)',  tx:'#993556' },
+  semana:  { bg:'rgba(20,160,190,.12)',  tx:'#0B6E85' },
   cobro:   { bg:'rgba(29,158,117,.13)',  tx:'#0F6E56' },
   deuda:   { bg:'rgba(239,159,39,.16)',  tx:'#854F0B' },
   cartera: { bg:'rgba(127,119,221,.15)', tx:'#534AB7' }
@@ -122,7 +124,7 @@ function pintarDash(){
 
   const tarjeta=(tema,icono,titulo,importe,pie,extra,colorPie)=>{
     const T=_DASH_TEMA[tema];
-    const clic = tema==='ventas' ? ` onclick="dashVentasDetalle()" title="Ver el detalle" style="background:${T.bg};cursor:pointer"` : ` style="background:${T.bg}"`;
+    const clic = (tema==='ventas'||tema==='hoy') ? ` onclick="dashVentasDetalle()" title="Ver el detalle" style="background:${T.bg};cursor:pointer"` : ` style="background:${T.bg}"`;
     return `<div class="dash-card"${clic}>
       <div class="dash-lbl" style="color:${T.tx}"><i class="ti ti-${icono}" aria-hidden="true"></i>${titulo}</div>
       <div class="dash-val" title="$ ${_dFmt(importe)}">${_dAbrev(importe)}</div>
@@ -142,12 +144,11 @@ function pintarDash(){
   const nomMes=(()=>{ const f=(D.hasta||'').split('-'); const ms=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
     return (D.desde||'').substring(0,7)===(D.hasta||'').substring(0,7) && f[1] ? ms[+f[1]-1] : 'el período'; })();
 
-  const cards=`<div class="dash-cards">
-    ${tarjeta('ventas','shopping-cart','Vendido hoy',V.hoy,`${V.compHoy||0} comprobante${V.compHoy===1?'':'s'}`,_dPorMoneda(V.monHoy))}
-    ${tarjeta('ventas','chart-bar','Vendido en '+nomMes,V.periodo,`${V.compPeriodo||0} comprobante${V.compPeriodo===1?'':'s'}`,_dPorMoneda(V.monPeriodo)+barVend)}
-    ${tarjeta('cobro','cash','Cobrado hoy',CO.hoy,`${_dAbrev(CO.periodo)} en ${nomMes==='el período'?'el período':'el mes'}`)}
-    ${tarjeta('deuda','receipt','Por cobrar',C.deuda, C.vencida>0?`${_dAbrev(C.vencida)} con +90 días`:'sin deuda vencida', _dPorMoneda(C.porMoneda)+barDeuda, C.vencida>0?'#A32D2D':null)}
-    ${tarjeta('cartera','wallet','Cheques en cartera',CH.cartera,
+  const cVenHoy=tarjeta('hoy','shopping-cart','Vendido hoy',V.hoy,`${V.compHoy||0} comprobante${V.compHoy===1?'':'s'}`,_dPorMoneda(V.monHoy));
+  const cVenMes=tarjeta('ventas','chart-bar','Vendido en '+nomMes,V.periodo,`${V.compPeriodo||0} comprobante${V.compPeriodo===1?'':'s'}`,_dPorMoneda(V.monPeriodo)+barVend);
+  const cCobHoy=tarjeta('cobro','cash','Cobrado hoy',CO.hoy,`${_dAbrev(CO.periodo)} en ${nomMes==='el período'?'el período':'el mes'}`);
+  const cDeuda=tarjeta('deuda','receipt','Por cobrar',C.deuda, C.vencida>0?`${_dAbrev(C.vencida)} con +90 días`:'sin deuda vencida', _dPorMoneda(C.porMoneda)+barDeuda, C.vencida>0?'#A32D2D':null);
+  const cCheq=tarjeta('cartera','wallet','Cheques en cartera',CH.cartera,
         // Pie: cantidad e importe de Físicos y de E-Cheq por separado (Ricardo, Nov 2026).
         // Los que vencen esta semana siguen en las alertas.
         // Pie: los que VENCEN ESTA SEMANA, con cantidad e importe de Físicos y
@@ -159,8 +160,7 @@ function pintarDash(){
           ? `<div class="dash-mon" style="flex-direction:column"><span><i>Físicos · ${CH.cantF||0}</i> <b class="dash-imp">$ ${_dFmt(CH.fisicos)}</b></span><span><i>E-Cheq · ${CH.cantE||0}</i> <b class="dash-imp">$ ${_dFmt(CH.echeq)}</b></span></div>`
             + _dBarra([{v:CH.fisicos||0,c:'#7F77DD',t:'Físicos'},{v:CH.echeq||0,c:'#AFA9EC',t:'E-Cheq'}])
           : '',
-        CH.vencenPronto?'#854F0B':null)}
-  </div>`;
+        CH.vencenPronto?'#854F0B':null);
 
   // Gráfico: barras apiladas por moneda, con el total arriba de cada día
   const serie=D.serie||[];
@@ -169,7 +169,7 @@ function pintarDash(){
     .sort((a,b)=>(a==='P'?-1:b==='P'?1:0)||a.localeCompare(b));
   const barras=serie.map(x=>{
     const esHoy=x.fecha===D.hoy, pm=x.porMoneda||{}, total=Math.abs(x.importe);
-    const alto=total>0.005?Math.max(3,Math.round(total/max*104)):0;
+    const alto=total>0.005?Math.max(3,Math.round(total/max*56)):0;
     const franjas=total>0.005 ? monsSerie.filter(m=>Math.abs(pm[m]||0)>0.005).map(m=>
       `<div style="height:${Math.max(1,Math.round(Math.abs(pm[m])/total*alto))}px;background:${_dColorMon(m)}" title="${_dEsc(_dSimb(m))} $ ${_dFmt(pm[m])}"></div>`).join('') : '';
     const etiq = total>0.005 ? `<div class="dash-bar-v" style="${esHoy?'font-weight:600;color:var(--txt)':''}">${_dCorto(x.importe)}</div>` : '';
@@ -195,19 +195,23 @@ function pintarDash(){
   if(C.vencida>0)     alertas+=alerta('$', `${_dAbrev(C.vencida)} vencido a +90 días`, true, "showSubPage('cob','antig')");
   if(!alertas) alertas='<div class="dash-alert" style="cursor:default;color:var(--grn)">✓ Nada pendiente de atención</div>';
 
+  // ORDEN (Ricardo, Dic 2026): VENTAS (hoy · mes · últimos 7 días) y
+  // CAJA Y COBRANZAS (cobrado · por cobrar · cheques), cada globo de un color;
+  // abajo Órdenes de Compra y Stock a todo el ancho. "Requiere atención" va
+  // arriba como una franja, sólo si hay algo.
+  const T7=_DASH_TEMA.semana;
+  const cSemana=`<div class="dash-card" style="background:${T7.bg}">
+      <div class="dash-lbl" style="color:${T7.tx}"><i class="ti ti-calendar-week" aria-hidden="true"></i>Últimos 7 días ${refer}</div>
+      <div class="dash-bars">${barras}</div></div>`;
+  const hayAlertas=!!(A.sinCae||A.sinEntrega||CH.vencenPronto||C.vencida>0);
   body.innerHTML=`
     <div class="dash-wrap">
-      <div class="dash-top">${cards}${_dashOCPanel(D.oc)}</div>
-      <div class="dash-fila">
-        <div class="dash-panel">
-          <div class="dash-tit"><span>Últimos 7 días</span>${refer}</div>
-          <div class="dash-bars">${barras}</div>
-        </div>
-        <div class="dash-panel">
-          <div class="dash-tit"><span>Requiere atención</span></div>
-          ${alertas}
-        </div>
-      </div>
+      ${hayAlertas?`<div class="dash-panel dash-aten" style="border-left:4px solid #E24B4A"><div class="dash-tit"><span><i class="ti ti-alert-triangle" aria-hidden="true"></i> Requiere atención</span></div><div class="dash-aten-l">${alertas}</div></div>`:''}
+      <div class="dash-sec">Ventas</div>
+      <div class="dash-cards3">${cVenHoy}${cVenMes}${cSemana}</div>
+      <div class="dash-sec">Caja y cobranzas</div>
+      <div class="dash-cards3">${cCobHoy}${cDeuda}${cCheq}</div>
+      ${_dashOCPanel(D.oc)}
       ${_dashStockPanel(D.stock)}
     </div>`;
   _dashStyle();
@@ -224,7 +228,7 @@ function _dashStockPanel(S){
     return `<tr><td><b>${_dEsc(f.ccos)}</b></td><td>${_dEsc(f.detalle||'')}</td><td class="r">${n(f.arts)}</td><td class="r">${n(f.unid)}</td>`+
       (oc?'':`<td class="r">U$S ${_dFmt(f.costo)}</td><td style="width:150px"><div class="dash-sbar"><i style="width:${pct||0}%"></i></div></td><td class="r" style="width:52px">${pct==null?'':pct.toString().replace('.',',')+'%'}</td>`)+`</tr>`;
   }).join('');
-  return `<div class="dash-panel" style="margin-top:10px">
+  return `<div class="dash-panel" style="margin-top:12px;border-left:4px solid #0B6E85">
     <div class="dash-tit"><span><i class="ti ti-packages" aria-hidden="true"></i> Stock por centro de costos <span style="font-weight:400;color:var(--t3);font-size:11px">· hoy · costo = último costo de despacho</span></span></div>
     <table class="dash-stk"><thead><tr><th>Centro</th><th>Descripción</th><th class="r">Artículos</th><th class="r">Unidades</th>${oc?'':'<th class="r">Costo</th><th></th><th></th>'}</tr></thead>
     <tbody>${filas}</tbody>
@@ -235,7 +239,7 @@ function _dashStockPanel(S){
 // ÓRDENES DE COMPRA (Ricardo, Dic 2026): lo adeudado por concepto, según los
 // días que faltan para el vencimiento. URGENTE = vencido + vence en 7 días;
 // sin fecha, en +30. Clic en un importe → popup sólo con esas órdenes.
-const _DOC_COL=[['urg','Urgente'],['d15','7/15'],['d30','15/30'],['mas','+30'],['total','Total']];
+const _DOC_COL=[['urg','Urgente'],['d15','7/15 días'],['d30','15/30 días'],['mas','+30 días'],['total','Total']];
 const _DOC_FIL=[['ANT','Anticipos'],['SAL','Saldos'],['DER','Derechos']];
 function _dashOCPanel(O){
   if(!O) return '';
@@ -248,9 +252,9 @@ function _dashOCPanel(O){
   };
   const tr=_DOC_FIL.map(([k,lbl])=>{ const r=O[k]||{}; Object.keys(T).forEach(c=>T[c]+=r[c]||0);
     return `<tr><td>${lbl}</td>`+_DOC_COL.map(([b])=>celda(r[b],k,b,b==='total')).join('')+`</tr>`; }).join('');
-  return `<div class="dash-panel dash-oc">
+  return `<div class="dash-panel dash-oc" style="margin-top:12px;border-left:4px solid #A32D2D">
     <div class="dash-tit" style="margin-bottom:6px"><span style="cursor:pointer" onclick="showSubPage('cmp','oc');renderOC()" title="Ir a Órdenes de Compra"><i class="ti ti-truck-delivery" aria-hidden="true"></i> Órdenes de Compra <span style="font-weight:400;color:var(--t3);font-size:11px">· adeudado por días al vencimiento</span></span></div>
-    <table class="dash-stk"><thead><tr><th></th>${_DOC_COL.map(([b,l])=>`<th class="r"${b==='urg'?' style="color:#A32D2D"':''}>${l}</th>`).join('')}</tr></thead>
+    <table class="dash-stk"><thead><tr><th>Concepto</th>${_DOC_COL.map(([b,l])=>`<th class="r"${b==='urg'?' style="color:#A32D2D"':''}>${l}</th>`).join('')}</tr></thead>
     <tbody>${tr}</tbody>
     <tfoot><tr><td><b>TOTAL</b></td>${_DOC_COL.map(([b])=>celda(T[b],'*',b,true)).join('')}</tr></tfoot></table>
   </div>`;
@@ -306,9 +310,14 @@ function _dashStyle(){
     #page-dash .toolbar input[type=date]{width:136px !important}
     .dash-wrap{margin:12px 14px 0}
     /* Tarjetas comprimidas + Órdenes de Compra a la derecha (Ricardo, Dic 2026) */
-    .dash-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-bottom:12px;align-items:stretch}
-    .dash-top>.dash-cards{margin-bottom:0}
-    .dash-oc{padding:10px 12px} .dash-oc .dash-stk{font-size:12px} .dash-oc .dash-stk td,.dash-oc .dash-stk th{padding:3px 6px;white-space:nowrap} .dash-oc .doc-c[onclick]:hover{background:var(--s3);text-decoration:underline}
+    .dash-sec{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--t2);margin:4px 2px 6px}
+    .dash-cards3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+    .dash-cards3 .dash-bars{height:70px;gap:6px;margin-top:6px} .dash-cards3 .dash-bar-v{display:none}
+    .dash-cards3 .dash-lbl .dash-ref{margin-left:auto}
+    .dash-aten{margin-bottom:12px;padding:8px 14px} .dash-aten .dash-tit{margin-bottom:2px}
+    .dash-aten-l{display:flex;flex-wrap:wrap;column-gap:24px} .dash-aten-l .dash-alert{border-bottom:none;padding:4px 0}
+    .dash-oc .dash-stk td,.dash-oc .dash-stk th{white-space:nowrap}
+    .dash-oc .dash-stk th:first-child{width:22%} .dash-oc .doc-c[onclick]:hover{background:var(--s3);text-decoration:underline}
     .dash-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px}
     .dash-card{border-radius:12px;padding:10px 12px;min-width:0}
     .dash-lbl{display:flex;align-items:center;gap:7px;font-size:13px;margin-bottom:6px}
@@ -340,7 +349,7 @@ function _dashStyle(){
     .dash-badge.aviso{background:rgba(239,159,39,.18);color:#854F0B}
     .dash-chev{color:var(--t3);font-size:16px}
     @media(max-width:900px){ .dash-fila{grid-template-columns:1fr} }
-    @media(max-width:1300px){ .dash-top{grid-template-columns:1fr} }
+    @media(max-width:900px){ .dash-cards3{grid-template-columns:1fr} }
   `;
   document.head.appendChild(st);
 }
