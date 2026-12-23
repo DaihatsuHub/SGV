@@ -357,8 +357,12 @@ function _psgvCampo(){
 // Botón "✨ IA" en la barra principal: sólo lo ve el nivel alto
 // (lo que no se puede usar, no se muestra). El usuario logueado está en
 // `usuarioActual`; se revisa cada 2 s porque el login llega después de cargar.
+// PROVISORIO (Ricardo, Dic 2026): el botón queda OCULTO para todos. Para
+// volver a mostrarlo, poner _PSGV_OCULTO = false.
+const _PSGV_OCULTO = true;
 function _psgvBoton(){
   const b=document.getElementById('tnav-ia'); if(!b) return;
+  if(_PSGV_OCULTO){ b.style.display='none'; return; }
   const nivel=(typeof usuarioActual!=='undefined' && usuarioActual) ? (Number(usuarioActual.nivel)||0) : 0;
   b.style.display = nivel>=90 ? '' : 'none';
 }
