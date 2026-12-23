@@ -162,7 +162,12 @@ async function sbLoad() {
       apiGet('/tablas'),                    // ← tablas auxiliares desde TU server Fastify
     ]);
     CLIS = resClis.clientes;    // ya vienen mapeados (CLI_*) desde el server
-    TABLAS = resTabs.tablas;    // tablas auxiliares ya mapeadas desde el server
+    // Tablas auxiliares ya mapeadas desde el server. Se CONSERVA la lista de
+    // usuarios: al entrar se carga a la vez que esto y, si terminaba antes, la
+    // pisaba y la pantalla de Usuarios quedaba vacía (Ricardo, Dic 2026)
+    const _usua = TABLAS && TABLAS['USUA'];
+    TABLAS = resTabs.tablas;
+    if (_usua && !TABLAS['USUA']) TABLAS['USUA'] = _usua;
     // ARTÍCULOS: ya NO se cargan en el login (7726 filas). Se cargan diferidos
     // la primera vez que se abre un módulo que los usa (ensureArts()).
     ARTS = [];
