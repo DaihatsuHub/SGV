@@ -864,6 +864,7 @@ async function renderFacDetalle(f, vista) {
           ${esFactura&&!sgvBtnOculto('fac-remito')?`<button onclick="if(typeof remAbrir==='function')remAbrir('${f.fac_nro}');else toast('Falta cargar remito.js','err')" class="btn" style="padding:5px 12px;font-size:12px;white-space:nowrap" title="Imprimir el remito preimpreso">🚚 Remito</button>`:''}
           ${esFactura&&!sgvBtnOculto('fac-firmar')?`<button onclick="facFirmar('${f.fac_nro}')" class="btn" style="padding:5px 12px;font-size:12px;white-space:nowrap;${(f.fac_preparo&&f.fac_controlo)?'background:#166534;color:#fff':''}" title="Preparó: ${esc(f.fac_preparo||'—')} · Controló: ${esc(f.fac_controlo||'—')}">✍ Firmar</button>`:''}
           ${_puedeElim&&!sgvBtnOculto('fac-eliminar')?`<button onclick="facEliminar('${f.fac_nro}')" class="btn" style="padding:5px 12px;font-size:12px;background:#7f1d1d;color:#fff;white-space:nowrap" title="Borra el comprobante y libera el número. Sólo dentro del mes.">🗑 Eliminar</button>`:''}
+          ${_facEsMax()?`<button onclick="facUtilidad('${f.fac_nro}')" class="btn" style="padding:5px 12px;font-size:12px;background:#0B6E85;color:#fff;white-space:nowrap" title="Utilidad de cada renglón y del comprobante (venta neta contra costo del despacho)">📈 Utilidad</button>`:''}
           </div>
         </div>
         <div style="text-align:right">
@@ -1030,6 +1031,53 @@ async function facAutorizarAfip(facNro) {
     facAfipError(e.message);
     if (btn) { btn.disabled=false; btn.textContent='⚡ Autorizar AFIP'; }
   }
+}
+
+// ── UTILIDAD del comprobante (Ricardo, 28/12/2026): sólo grupo MAX ─────────
+// Venta NETA (sin IVA) en pesos con la cotización del comprobante contra el costo
+// del despacho con la cotización del despacho. El cálculo lo hace el server.
+function _facEsMax(){
+  const g=String(window.MIS_REGLAS?.grupo||'').trim().toUpperCase();
+  return g==='MAX' || ((typeof usuarioActual!=='undefined'&&usuarioActual?.nivel)||0)>=99;
+}
+async function facUtilidad(nro){
+  let r;
+  try{ r=await apiGet('/facturas/utilidad?nro='+encodeURIComponent(nro)); }
+  catch(e){ toast('No se pudo calcular: '+e.message,'err'); return; }
+  if(!r||!r.ok){ toast((r&&r.error)||'No se pudo calcular','err'); return; }
+  const F=n=>n==null?'—':(Number(n)||0).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const P=n=>n==null?'—':(Number(n)||0).toLocaleString('es-AR',{minimumFractionDigits:1,maximumFractionDigits:1})+' %';
+  const col=n=>n==null?'var(--t3)':(n<0?'#A32D2D':'#166534');
+  const G='minmax(90px,130px) minmax(0,1fr) 50px 110px 120px 110px 110px 70px';
+  const T=r.total;
+  let h=`<div style="font-size:12px;color:var(--t2);margin-bottom:8px">Venta neta (sin IVA) en pesos con la cotización del comprobante (${F(r.fac.cotiz)}) · Costo = costo del despacho × cotización del despacho</div>
+  <div style="border:1px solid var(--b1);border-radius:8px;overflow:hidden">
+   <div style="display:grid;grid-template-columns:${G};gap:8px;padding:5px 8px;background:var(--s2);font-size:11px;font-weight:700;color:var(--t2)">
+    <span>Artículo</span><span>Descripción</span><span style="text-align:right">Cant.</span><span style="text-align:right">Venta $</span><span style="text-align:right">Costo U$S × cot.</span><span style="text-align:right">Costo $</span><span style="text-align:right">Utilidad $</span><span style="text-align:right">%</span></div>`;
+  for(const x of r.items){
+    h+=`<div style="display:grid;grid-template-columns:${G};gap:8px;padding:4px 8px;border-top:1px solid var(--b1);font-size:12px;align-items:center">
+     <span style="font-family:var(--mono)">${esc(x.art||'')}</span>
+     <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(x.des||'')}">${esc(x.des||'')}</span>
+     <span style="text-align:right;font-family:var(--mono)">${x.can}</span>
+     <span style="text-align:right;font-family:var(--mono)">${F(x.venta)}</span>
+     <span style="text-align:right;font-family:var(--mono);font-size:11px;color:var(--t2)" title="Despacho ${esc(x.despacho||'')}${x.estimado?' · cotización ESTIMADA (dólar aduana)':''}">${x.costo==null?esc(x.motivo||'sin costo'):F(x.costoUsd)+' × '+F(x.cotCosto)+(x.estimado?' *':'')}</span>
+     <span style="text-align:right;font-family:var(--mono)">${F(x.costo)}</span>
+     <span style="text-align:right;font-family:var(--mono);font-weight:600;color:${col(x.utilidad)}">${F(x.utilidad)}</span>
+     <span style="text-align:right;font-family:var(--mono);color:${col(x.margen)}">${P(x.margen)}</span></div>`;
+  }
+  h+=`<div style="display:grid;grid-template-columns:${G};gap:8px;padding:7px 8px;border-top:2px solid var(--acc);font-size:13px;font-weight:700">
+     <span>TOTAL</span><span></span><span></span><span style="text-align:right;font-family:var(--mono)">${F(T.venta)}</span><span></span>
+     <span style="text-align:right;font-family:var(--mono)">${F(T.costo)}</span>
+     <span style="text-align:right;font-family:var(--mono);color:${col(T.utilidad)}">${F(T.utilidad)}</span>
+     <span style="text-align:right;font-family:var(--mono);color:${col(T.margen)}">${P(T.margen)}</span></div></div>`;
+  if(T.sinCosto) h+=`<div style="margin-top:8px;font-size:12px;color:#854F0B">⚠ ${T.sinCosto} renglón${T.sinCosto>1?'es':''} sin costo: no ${T.sinCosto>1?'entran':'entra'} en el total.</div>`;
+  if(r.items.some(x=>x.estimado)) h+=`<div style="margin-top:4px;font-size:11px;color:var(--t3)">* despacho sin cotización: se usó el dólar aduana de Monedas.</div>`;
+  const ov=_vcVentana(); ov.style.display='flex';
+  const tit='Utilidad · '+nro;
+  document.getElementById('vc-tit').textContent=tit;
+  document.getElementById('vc-body').innerHTML=h;
+  const xls=document.getElementById('vc-xls'); if(xls) xls.style.display='none';
+  document.getElementById('vc-print').onclick=()=>sgvPrint({ titulo:tit, subtitulo:'Utilidad por renglón', cuerpo:document.getElementById('vc-body').innerHTML });
 }
 
 // ── Eliminar comprobante ──────────────────────────────────
