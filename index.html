@@ -251,14 +251,14 @@
     <button class="btn dng" id="btn-art-baja" onclick="aBaja()">✕ Baja</button>
     <button class="btn" id="btn-art-dup" data-perm="art:alta" onclick="aDuplicar()" title="Duplicar el artículo seleccionado">⧉ Duplicar</button>
     <button class="btn" id="btn-art-precios" data-perm="art:modif" onclick="artModoPrecios()" title="Cambiar los precios directo en la grilla">💲 Precios</button>
-    <button class="btn" id="btn-art-pasarlista" data-perm="art:modif" onclick="artPasarListaAnterior()" title="Copia los precios actuales a la Lista Anterior">⏪ Pasar a Lista Anterior</button>
     <span class="tb-sep"></span>
     <div class="tb-dd">
-      <button class="btn" onclick="tbDd(this)">📤 Salidas ▾</button>
+      <button class="btn" onclick="tbDd(this)">📤 Salidas/Informes ▾</button>
       <div class="tb-dd-menu">
         <button class="tb-dd-it" data-regla="art-imprimir" onclick="printArt()">🖨 Imprimir</button>
         <button class="tb-dd-it" data-regla="art-excel" onclick="excelArt()">⬇ Excel</button>
         <button class="tb-dd-it" data-regla="art-resumen" onclick="abrirResumen()">📊 Resumen</button>
+        <button class="tb-dd-it" id="btn-art-pasarlista" data-perm="art:modif" style="border-top:1px solid var(--b1)" onclick="artPasarListaAnterior()" title="Copia los precios actuales a la Lista Anterior">⏪ Pasar a Lista Anterior</button>
         <button class="tb-dd-it" id="btn-cfg-art" style="display:none;border-top:1px solid var(--b1)" onclick="openColCfg('art')" title="Configurar columnas">⚙️ Columnas</button>
       </div>
     </div>
@@ -310,7 +310,7 @@
     <button class="btn dng" id="btn-cli-baja" onclick="cBaja()">✕ Baja</button>
     <span class="tb-sep"></span>
     <div class="tb-dd">
-      <button class="btn" onclick="tbDd(this)">📤 Salidas ▾</button>
+      <button class="btn" onclick="tbDd(this)">📤 Salidas/Informes ▾</button>
       <div class="tb-dd-menu">
         <button class="tb-dd-it" data-regla="cli-imprimir" onclick="printCli()">🖨 Imprimir</button>
         <button class="tb-dd-it" data-regla="cli-remito" onclick="remAbrirCliente()">🚚 Remito sin detalle</button>
@@ -2825,7 +2825,7 @@
 <script src="js/listamovil.js?v=1"></script>
 <script src="js/columnas.js?v=7"></script>
 <script src="js/nav.js?v=11"></script>
-<script src="js/articulos.js?v=10"></script>
+<script src="js/articulos.js?v=11"></script>
 <script src="js/clientes.js?v=4"></script>
 <script src="js/tablas.js?v=4"></script>
 <script src="js/usuarios.js?v=15"></script>

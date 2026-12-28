@@ -499,7 +499,7 @@ async function excelArt(){
   }
   const des=(k,c)=>{ const x=((typeof TABLAS!=='undefined'&&TABLAS[k])||[]).find(t=>t.CODIGO===c); return x?x.DETALLE:''; };
   const wb=new ExcelJS.Workbook(); const ws=wb.addWorksheet('Artículos');
-  ws.columns=[{width:16},{width:40},{width:12},{width:20},{width:10},{width:10},{width:10},
+  ws.columns=[{width:16},{width:40},{width:12},{width:20},{width:10},{width:12},{width:10},{width:10},
               {width:14},{width:11},{width:11},{width:11},{width:11}];
   ws.addRow(['Listado de Artículos']).font={bold:true,size:13};
   const fv=id=>{ const e=document.getElementById(id); return e&&e.value ? (e.selectedOptions?.[0]?.textContent||e.value) : ''; };
@@ -511,19 +511,21 @@ async function excelArt(){
     .font={italic:true,color:{argb:'FF666666'}};
   ws.addRow([`${list.length} artículo(s)`]).font={italic:true,color:{argb:'FF666666'}};
   ws.addRow([]);
-  const hr=ws.addRow(['Código','Descripción','Marca','Rubro','Sub-rubro','Grupo','Moneda',
+  // Centro de costos después del Sub-rubro (Ricardo, 28/12/2026)
+  const hr=ws.addRow(['Código','Descripción','Marca','Rubro','Sub-rubro','C. Costos','Grupo','Moneda',
                       'Precio','Stk Hatsu','Stk Tressa','Dep Hatsu','Dep Tressa']);
   hr.eachCell(c=>{ c.font={bold:true}; c.border={bottom:{style:'thin'}}; });
   list.forEach(a=>{
     const r=ws.addRow([a.ART_COD||'', a.ART_DES||'', des('MARC',a.ART_MARCA)||a.ART_MARCA||'',
-      des('RUBR',a.ART_RUB)||a.ART_RUB||'', a.ART_SRUB||'', a.ART_GRUP||'', a.ART_MONEDA||'P',
+      des('RUBR',a.ART_RUB)||a.ART_RUB||'', a.ART_SRUB||'', a.ART_CCOS||'', a.ART_GRUP||'', a.ART_MONEDA||'P',
       Number(a.ART_PRE)||0, Number(a.ART_STK)||0, Number(a.ART_STKT)||0,
       Number(a.ART_DEPH)||0, Number(a.ART_DEPT)||0]);
-    r.getCell(8).numFmt='#,##0.00';
-    [9,10,11,12].forEach(i=>{ r.getCell(i).numFmt='#,##0'; });
+    r.getCell(9).numFmt='#,##0.00';
+    [10,11,12,13].forEach(i=>{ r.getCell(i).numFmt='#,##0'; });
   });
   ws.views=[{state:'frozen', ySplit:5}];
-  ws.autoFilter={ from:{row:5,column:1}, to:{row:5,column:12} };
+  // Filtro en TODAS las columnas, de la fila de títulos hasta la última
+  ws.autoFilter={ from:{row:5,column:1}, to:{row:5+list.length,column:13} };
   if(typeof sgvXlsAnchos==='function') sgvXlsAnchos(wb);   // ancho mínimo (Dic 2026)
   const buf=await wb.xlsx.writeBuffer();
   const a=document.createElement('a');
