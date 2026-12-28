@@ -1074,7 +1074,7 @@ function _futPintar(soloTabla){
       <td class="r fut-mono">${x.can}</td>
       <td class="r fut-mono fut-dest">${F(pu)}</td>
       <td class="r fut-mono">${F(venta)}</td>
-      <td class="r fut-mono fut-chico" title="Despacho ${esc(x.despacho||'')}${x.estimado?' · cotización ESTIMADA (dólar aduana)':''}">${x.costoU==null?esc(x.motivo||'sin costo'):'U$S '+F(x.costoUsd)+' × '+F(x.cotCosto)+(x.estimado?' *':'')}</td>
+      <td class="r fut-mono fut-chico" title="Despacho ${esc(x.despacho||'')}${x.estimado?' · cotización ESTIMADA (dólar aduana)':''}">${x.costoU==null?esc(x.motivo||'sin costo'):(x.enPesos?'$ '+F(x.costoUsd)+' (en pesos)':'U$S '+F(x.costoUsd)+' × '+F(x.cotCosto)+(x.estimado?' *':''))}</td>
       <td class="r fut-mono fut-dest">${F(x.costoU)}</td>
       <td class="r fut-mono">${F(costo)}</td>
       <td class="r fut-mono" style="font-weight:700;color:${col(util)}">${F(util)}</td>
