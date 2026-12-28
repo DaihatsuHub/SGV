@@ -41,18 +41,61 @@ async function apiGet(ruta) {
   return r.json();
 }
 
+// ── REGLA GENERAL (Ricardo, 28/12/2026): al GRABAR, en cualquier pantalla, cartel
+// "Actualizando datos…" y NO se puede repetir la operación mientras tanto.
+// · Mientras un POST está en curso, una capa transparente tapa la pantalla (no hay
+//   doble clic posible) y se frenan Enter/Espacio; a los 250 ms aparece el cartel.
+// · Si llega el MISMO POST (misma ruta y mismos datos) mientras el primero no
+//   terminó, no se manda de nuevo: devuelve la respuesta del primero.
+// · Sin cartel: lo que no graba (reservas de edición, consultas, IA, migración).
+const _API_SIN_CARTEL = /^\/(editar\/|comp_tipos\/(des)?bloquear|facturas\/(disponibles|stock-check)|datos\/leer|ia\/|migracion\/)/;
+const _apiEnCurso = new Map();
+let _apiGrabando = 0, _apiCartelT = null;
+function _apiTeclas(e){ if(_apiGrabando>0 && (e.key==='Enter'||e.key===' ')){ e.preventDefault(); e.stopPropagation(); } }
+function _apiCartel(on){
+  let ov = document.getElementById('sgv-grabando');
+  if (on) {
+    if (!ov) {
+      ov = document.createElement('div'); ov.id = 'sgv-grabando';
+      ov.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:transparent;cursor:progress';
+      ov.innerHTML = '<div id="sgv-grabando-c" style="display:none;background:var(--s1,#fff);color:var(--txt,#1a1a1a);border:1px solid var(--b1,#ccc);border-radius:12px;padding:16px 26px;font-size:15px;font-weight:600;box-shadow:0 8px 30px rgba(0,0,0,.18)">⏳ Actualizando datos…</div>';
+      document.body.appendChild(ov);
+      document.addEventListener('keydown', _apiTeclas, true);
+    }
+    ov.style.display = 'flex';
+    clearTimeout(_apiCartelT);
+    _apiCartelT = setTimeout(() => { const c = document.getElementById('sgv-grabando-c'); if (c) c.style.display = 'block'; }, 250);
+  } else if (ov) {
+    clearTimeout(_apiCartelT);
+    ov.style.display = 'none';
+    const c = document.getElementById('sgv-grabando-c'); if (c) c.style.display = 'none';
+  }
+}
+
 // Hace un POST autenticado a tu server y devuelve el JSON
 async function apiPost(ruta, body) {
-  const enviar = tk => fetch(API_BASE + ruta, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk },
-    body: JSON.stringify(body || {})
-  });
-  let r = await enviar(await _apiToken());
-  if (r.status === 401) r = await enviar(await _apiToken(true));
-  const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(data.error || ('API ' + r.status));
-  return data;
+  const clave = ruta + '|' + JSON.stringify(body || {});
+  if (_apiEnCurso.has(clave)) return _apiEnCurso.get(clave);   // el mismo POST ya está en camino
+  const cartel = !_API_SIN_CARTEL.test(ruta) && typeof document !== 'undefined';
+  const p = (async () => {
+    const enviar = tk => fetch(API_BASE + ruta, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk },
+      body: JSON.stringify(body || {})
+    });
+    let r = await enviar(await _apiToken());
+    if (r.status === 401) r = await enviar(await _apiToken(true));
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || ('API ' + r.status));
+    return data;
+  })();
+  _apiEnCurso.set(clave, p);
+  if (cartel) { _apiGrabando++; _apiCartel(true); }
+  try { return await p; }
+  finally {
+    _apiEnCurso.delete(clave);
+    if (cartel) { _apiGrabando = Math.max(0, _apiGrabando - 1); if (!_apiGrabando) _apiCartel(false); }
+  }
 }
 
 // ── TEST temporal (para correr en la consola del navegador) ──
