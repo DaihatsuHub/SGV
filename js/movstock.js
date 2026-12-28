@@ -135,7 +135,10 @@ function mstkSugerirImporte(){
   if(d && can>0 && imp && !imp.dataset.tocado) imp.value=_msFmt(d.costo*can);
 }
 
+// Evita grabar dos veces con doble clic (Ricardo, 28/12/2026: un movimiento quedó duplicado)
+let _mstkGrabando=false;
 async function mstkGuardar(){
+  if(_mstkGrabando) return;
   const cod=(_msVal('msf-art').split('—')[0]||'').trim();
   const can=parseFloat(_msVal('msf-can'))||0;
   const mueveStk=!!document.getElementById('msf-stk')?.checked;
@@ -145,6 +148,9 @@ async function mstkGuardar(){
   if(!mueveStk && !mueveDep){ toast('Elegí si mueve stock, depósito o los dos','err'); return; }
   if(_mstkUtiles.length>1 && !_msVal('msf-desp')){ toast('El artículo tiene varios despachos: elegí uno','err'); return; }
 
+  _mstkGrabando=true;
+  const btn=document.querySelector('#ov-mstk button[onclick="mstkGuardar()"]');
+  if(btn){ btn.disabled=true; btn.dataset.txt=btn.textContent; btn.textContent='Grabando…'; }
   try{
     const r=await apiPost('/mstk/guardar',{
       fecha:_msVal('msf-fecha'), articulo:cod, tipo:_msVal('msf-tipo'),
@@ -161,6 +167,7 @@ async function mstkGuardar(){
     mstkRefrescar();
     mstkConsultar();
   }catch(e){ sgvAviso({ titulo:'No se pudo grabar', texto:e.message, tipo:'err' }); }
+  finally{ _mstkGrabando=false; if(btn){ btn.disabled=false; btn.textContent=btn.dataset.txt||'Grabar'; } }
 }
 
 async function mstkAnular(){
