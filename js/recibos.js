@@ -281,6 +281,7 @@ function reciResetEnabled(){
   const ov=document.getElementById('ov-reci'); if(!ov) return;
   ov.querySelectorAll('input,select,textarea,button').forEach(el=>{ el.disabled=false; });
   const sv=document.getElementById('rf-save'); if(sv) sv.style.display='';
+  const cx=document.getElementById('rf-cancel'); if(cx) cx.textContent='Cancelar';
 }
 function reciApplyReadonly(){
   const ov=document.getElementById('ov-reci'); if(!ov) return;
@@ -290,6 +291,8 @@ function reciApplyReadonly(){
     if(el.id!=='rf-cancel' && el.id!=='rf-print' && !el.classList.contains('mcls')) el.disabled=true;
   });
   const sv=document.getElementById('rf-save'); if(sv) sv.style.display='none';
+  // Viendo (no editando) el botón dice SALIR, no Cancelar (Ricardo, 28/12/2026)
+  const cx=document.getElementById('rf-cancel'); if(cx) cx.textContent='Salir';
 }
 function reciModif(){ _reciReadonly=false; return _reciOpenEditor(); }
 function reciVer(){ _reciReadonly=true; return _reciOpenEditor(); }
