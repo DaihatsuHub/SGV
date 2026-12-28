@@ -518,6 +518,12 @@ function procesandoOn(txt){
 }
 function procesandoOff(){ const el=document.getElementById('proc-overlay'); if(el) el.style.display='none'; }
 
+function _despBuscarArt(cod){
+  const U=x=>String(x||'').trim().toUpperCase(), N=x=>U(x).replace(/[\s\-\/.]/g,'');
+  const c=U(cod), n=N(cod);
+  return ARTS.find(a=>U(a.ART_COD)===c||U(a.CODCASIO)===c)
+      || ARTS.find(a=>N(a.ART_COD)===n||N(a.CODCASIO)===n) || null;
+}
 async function despXlsxSelected(ev){
   const file=ev.target.files&&ev.target.files[0];
   if(!file) return;
@@ -542,7 +548,10 @@ async function despXlsxSelected(ev){
       if(!codcasio) return;
       const cant=Math.round(despNum(r[1]));
       const fob=despNum(r[2]);
-      const art=ARTS.find(a=>(a.CODCASIO||'').trim().toUpperCase()===codcasio.toUpperCase());
+      // Se busca por CÓDIGO o por Cód.Casio (Ricardo, 28/12/2026): desde la carga
+      // definitiva el código ES el CODCASIO y los artículos nuevos no traen Cód.Casio.
+      // Si no aparece exacto, se compara sin guiones ni espacios.
+      const art=_despBuscarArt(codcasio);
       if(!art){ faltantes.push({fila:i+2, codcasio}); return; }
       items.push({ codcasio, art:art.ART_COD, desc:art.ART_DES, moneda:(art.ART_MONEDA||''), cant, fob, importe: cant*fob });
     });
@@ -562,7 +571,7 @@ function despImportError(faltantes){
     <div style="text-align:center;padding:10px">
       <div style="font-size:42px">⚠️</div>
       <div style="font-size:19px;font-weight:700;color:var(--red);margin:6px 0">Importación suspendida</div>
-      <div style="font-size:13px;color:var(--t2);margin-bottom:12px">Estos códigos del Excel <strong>no existen</strong> en el maestro de artículos (Cód.Casio). Corregí el Excel o dá de alta esos artículos, y volvé a importar. <strong>No se cargó nada.</strong></div>
+      <div style="font-size:13px;color:var(--t2);margin-bottom:12px">Estos códigos del Excel <strong>no existen</strong> en el maestro de artículos (ni como Código ni como Cód.Casio). Corregí el Excel o dá de alta esos artículos, y volvé a importar. <strong>No se cargó nada.</strong></div>
       <div style="max-height:240px;overflow:auto;text-align:left;border:1px solid var(--b1);border-radius:6px">
         ${faltantes.map(f=>`<div style="display:flex;justify-content:space-between;padding:6px 10px;border-bottom:1px solid var(--b1);font-size:12px"><span style="color:var(--t3)">Fila ${f.fila}</span><span style="font-family:var(--mono);color:var(--red);font-weight:700">${esc(f.codcasio)}</span></div>`).join('')}
       </div>
