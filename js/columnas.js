@@ -24,6 +24,11 @@ const COL_DEFS = {
     {field:'ART_MARCA', label:'Marca',         width:'70px',  active:false},
     {field:'ART_PROV',  label:'Prov',          width:'60px',  active:false},
     {field:'CODCASIO',  label:'Cód.Casio',     width:'90px',  active:false},
+    // Campos que faltaban en "Columnas" (Ricardo, 28/12/2026): se ofrecen apagados
+    {field:'ART_CCOS',  label:'C.Costos',      width:'75px',  active:false},
+    {field:'ART_MONEDA',label:'Moneda',        width:'60px',  active:false},
+    {field:'ART_IVA',   label:'% IVA',         width:'55px',  align:'right', active:false},
+    {field:'ART_CODANT',label:'Cód. anterior', width:'110px', active:false},
     {field:'ART_UNIBULTO', label:'Bulto',      width:'60px',  align:'right', active:true, nuevo:true, alFinal:true},   // Unid. x Bulto: SIEMPRE la última (Dic 2026)
   ],
   desp: [
@@ -64,6 +69,9 @@ const COL_DEFS = {
     {field:'CLI_CATE',   label:'Categoría',    width:'80px',  active:false},
     {field:'CLI_ABC',    label:'Grupo Compras', width:'100px', active:false},
     {field:'CLI_DTO',    label:'Dto %',        width:'55px',  align:'right', active:false},
+    {field:'CLI_ENT_DOMIC', label:'Dom. entrega', width:'155px', active:false},
+    {field:'CLI_ENT_LOCAL', label:'Loc. entrega', width:'110px', active:false},
+    {field:'CLI_UFEC',   label:'Últ. compra',  width:'90px',  active:false},
   ],
   reci: [
     {field:'REC_FEC',    label:'Fecha recibo', width:'100px', active:true},

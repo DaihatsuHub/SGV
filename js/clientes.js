@@ -94,6 +94,7 @@ function renderClis(){
         if(col.field==='CLI_ABC')    return `<span class="col-sm">${esc(c.CLI_ABC||'')}</span>`;
         if(col.field==='CLI_DTO')    return `<span class="col-num">${c.CLI_DTO||0}%</span>`;
         if(col.field==='CLI_ICRED')  return `<span class="col-num">$${fmt(c.CLI_ICRED)}</span>`;
+        if(col.field==='CLI_UFEC')   { const d=String(c.CLI_UFEC||'').substring(0,10).split('-'); return `<span class="col-sm">${d.length===3?d[2]+'/'+d[1]+'/'+d[0].substring(2):''}</span>`; }
         return `<span class="col-sm">${esc(String(c[col.field]||''))}</span>`;
       }).join('') +
     `</div>`;

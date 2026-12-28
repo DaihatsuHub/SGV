@@ -182,6 +182,9 @@ function artRowHtml(a, cols, gridTpl){
       if(c.field==='ART_PROV')  return `<span class="col-sm">${esc(a.ART_PROV||'')}</span>`;
       if(c.field==='CODCASIO')  return `<span class="col-sm">${esc(a.CODCASIO||'')}</span>`;
       if(c.field==='ART_UNIBULTO') return `<span class="col-num">${a.ART_UNIBULTO||''}</span>`;
+      if(c.field==='ART_IVA')   return `<span class="col-num">${a.ART_IVA==null?'':a.ART_IVA}</span>`;
+      if(c.field==='ART_MONEDA'){ const mone=(TABLAS['MONE']||[]).find(m=>m.CODIGO===a.ART_MONEDA); return `<span class="col-sm">${esc(mone?mone.STRING1:(a.ART_MONEDA||''))}</span>`; }
+      if(c.field==='ART_CCOS'||c.field==='ART_CODANT') return `<span class="col-sm">${esc(a[c.field]||'')}</span>`;
       return `<span>${esc(String(a[c.field]||''))}</span>`;
     }).join('') +
   `</div>`;
