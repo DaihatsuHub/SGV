@@ -124,7 +124,7 @@ function pintarDash(){
 
   const tarjeta=(tema,icono,titulo,importe,pie,extra,colorPie)=>{
     const T=_DASH_TEMA[tema];
-    const clic = (tema==='ventas'||tema==='hoy') ? ` onclick="dashVentasDetalle()" title="Ver el detalle" style="background:${T.bg};cursor:pointer"` : ` style="background:${T.bg}"`;
+    const clic = (tema==='ventas'||tema==='hoy') ? ` onclick="dashVentasDetalle(${tema==='hoy'})" title="Ver el detalle" style="background:${T.bg};cursor:pointer"` : ` style="background:${T.bg}"`;
     return `<div class="dash-card"${clic}>
       <div class="dash-lbl" style="color:${T.tx}"><i class="ti ti-${icono}" aria-hidden="true"></i>${titulo}</div>
       <div class="dash-val" title="$ ${_dFmt(importe)}">${_dAbrev(importe)}</div>
@@ -356,9 +356,13 @@ function _dashStyle(){
 // Los mismos comprobantes que suma el tablero, agrupados por moneda con su
 // subtotal; cada número abre el comprobante. Imprimir y Excel.
 let _dashDet=null;
-async function dashVentasDetalle(){
-  const qs=(window._dashQs||[]).concat('detalle=1');
+// soloHoy (Ricardo, 28/12/2026): clic en "Vendido hoy" → SÓLO los comprobantes de hoy
+async function dashVentasDetalle(soloHoy){
+  const hoyF=((_dashData&&_dashData.hoy)||new Date().toISOString()).substring(0,10);
+  let qs=(window._dashQs||[]).concat('detalle=1');
+  if(soloHoy) qs=qs.filter(x=>!/^(desde|hasta)=/.test(x)).concat('desde='+hoyF,'hasta='+hoyF);
   let r; try{ r=await apiGet('/dashboard?'+qs.join('&')); }catch(e){ toast(e.message||'Error','err'); return; }
+  if(soloHoy) r={ ...r, desde:hoyF, hasta:hoyF, detalle:(r.detalle||[]).filter(f=>String(f.fec||'').substring(0,10)===hoyF) };
   _dashDet=r;
   const filas=r.detalle||[];
   const cliNom=c=>{ const x=(typeof CLIS!=='undefined'?CLIS:[]).find(k=>(k.CLI_CODIGO||'').trim()===c); return x?x.CLI_RAZON:''; };
@@ -387,10 +391,11 @@ async function dashVentasDetalle(){
   h+=`<div style="display:flex;justify-content:flex-end;gap:20px;margin-top:12px;font-weight:700;font-size:15px"><span>TOTAL EN PESOS</span><span style="font-family:var(--mono)">$ ${_dFmt(totP)}</span></div>`;
   if(!filas.length) h='<div class="empty" style="margin:30px">Sin comprobantes en el período</div>';
   const ov=_vcVentana(); ov.style.display='flex';
-  document.getElementById('vc-tit').textContent=`Vendido del ${_vcFec(r.desde)} al ${_vcFec(r.hasta)}`;
+  const titV = soloHoy ? `Vendido hoy ${_vcFec(r.desde)}` : `Vendido del ${_vcFec(r.desde)} al ${_vcFec(r.hasta)}`;
+  document.getElementById('vc-tit').textContent=titV;
   const body=document.getElementById('vc-body'); body.innerHTML=h;
   const pr=document.getElementById('vc-print');
-  pr.onclick=()=>sgvPrint({ titulo:`Vendido del ${_vcFec(r.desde)} al ${_vcFec(r.hasta)}`, subtitulo:'Comprobantes que mueven stock, no anulados · total con impuestos · NC restan', cuerpo:body.innerHTML });
+  pr.onclick=()=>sgvPrint({ titulo:titV, subtitulo:'Comprobantes que mueven stock, no anulados · total con impuestos · NC restan', cuerpo:body.innerHTML });
   // Botón Excel (se agrega una sola vez al lado de Imprimir)
   if(!document.getElementById('vc-xls')){
     const b=document.createElement('button'); b.className='btn'; b.id='vc-xls'; b.style.padding='4px 10px'; b.textContent='📊 Excel';
