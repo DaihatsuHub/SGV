@@ -1044,41 +1044,72 @@ async function facUtilidad(nro){
   try{ r=await apiGet('/facturas/utilidad?nro='+encodeURIComponent(nro)); }
   catch(e){ toast('No se pudo calcular: '+e.message,'err'); return; }
   if(!r||!r.ok){ toast((r&&r.error)||'No se pudo calcular','err'); return; }
+  window._futData=r; window._futGastos=0;
+  const ov=_vcVentana(); ov.style.display='flex';
+  const box=document.getElementById('vc-box'); if(box) box.style.width='min(1500px,98vw)';   // más ancha (se restituye al cerrar)
+  const tit='Utilidad · '+nro;
+  document.getElementById('vc-tit').textContent=tit;
+  const xls=document.getElementById('vc-xls'); if(xls) xls.style.display='none';
+  document.getElementById('vc-print').onclick=()=>sgvPrint({ titulo:tit, subtitulo:'Utilidad por renglón ('+(_futSimb())+')', cuerpo:document.getElementById('fut-tabla').outerHTML });
+  _futPintar();
+}
+function _futSimb(){ const m=(window._futData?.fac?.moneda)||'P'; const s=(typeof nfMonSimbolo==='function'?nfMonSimbolo(m):'')||''; return (m!=='P' && (!s||s==='$')) ? 'U$'+m : (s||'$'); }
+// % de GASTOS (ej. comisión de MELI): baja el precio unitario de venta. Arranca en 0.
+function futGastos(v){ window._futGastos=Math.max(0,Math.min(100,parseFloat(String(v).replace(',','.'))||0)); _futPintar(true); }
+function _futPintar(soloTabla){
+  const r=window._futData; if(!r) return;
+  const S=_futSimb(), g=window._futGastos||0;
   const F=n=>n==null?'—':(Number(n)||0).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
   const P=n=>n==null?'—':(Number(n)||0).toLocaleString('es-AR',{minimumFractionDigits:1,maximumFractionDigits:1})+' %';
   const col=n=>n==null?'var(--t3)':(n<0?'#A32D2D':'#166534');
-  const G='minmax(90px,130px) minmax(0,1fr) 50px 100px 110px 120px 100px 110px 110px 70px';
-  const T=r.total;
-  let h=`<div style="font-size:12px;color:var(--t2);margin-bottom:8px">Venta neta (sin IVA) en pesos con la cotización del comprobante (${F(r.fac.cotiz)}) · Costo = costo del despacho × cotización del despacho</div>
-  <div style="border:1px solid var(--b1);border-radius:8px;overflow:hidden">
-   <div style="display:grid;grid-template-columns:${G};gap:8px;padding:5px 8px;background:var(--s2);font-size:11px;font-weight:700;color:var(--t2)">
-    <span>Artículo</span><span>Descripción</span><span style="text-align:right">Cant.</span><span style="text-align:right">Precio unit. $</span><span style="text-align:right">Venta $</span><span style="text-align:right">Costo U$S × cot.</span><span style="text-align:right">Costo unit. $</span><span style="text-align:right">Costo $</span><span style="text-align:right">Utilidad $</span><span style="text-align:right">%</span></div>`;
-  for(const x of r.items){
-    h+=`<div style="display:grid;grid-template-columns:${G};gap:8px;padding:4px 8px;border-top:1px solid var(--b1);font-size:12px;align-items:center">
-     <span style="font-family:var(--mono)">${esc(x.art||'')}</span>
-     <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(x.des||'')}">${esc(x.des||'')}</span>
-     <span style="text-align:right;font-family:var(--mono)">${x.can}</span>
-     <span style="text-align:right;font-family:var(--mono)">${x.can?F(x.venta/x.can):'—'}</span>
-     <span style="text-align:right;font-family:var(--mono)">${F(x.venta)}</span>
-     <span style="text-align:right;font-family:var(--mono);font-size:11px;color:var(--t2)" title="Despacho ${esc(x.despacho||'')}${x.estimado?' · cotización ESTIMADA (dólar aduana)':''}">${x.costo==null?esc(x.motivo||'sin costo'):F(x.costoUsd)+' × '+F(x.cotCosto)+(x.estimado?' *':'')}</span>
-     <span style="text-align:right;font-family:var(--mono)">${x.costo==null||!x.can?'—':F(x.costo/x.can)}</span>
-     <span style="text-align:right;font-family:var(--mono)">${F(x.costo)}</span>
-     <span style="text-align:right;font-family:var(--mono);font-weight:600;color:${col(x.utilidad)}">${F(x.utilidad)}</span>
-     <span style="text-align:right;font-family:var(--mono);color:${col(x.margen)}">${P(x.margen)}</span></div>`;
-  }
-  h+=`<div style="display:grid;grid-template-columns:${G};gap:8px;padding:7px 8px;border-top:2px solid var(--acc);font-size:13px;font-weight:700">
-     <span>TOTAL</span><span></span><span></span><span></span><span style="text-align:right;font-family:var(--mono)">${F(T.venta)}</span><span></span><span></span>
-     <span style="text-align:right;font-family:var(--mono)">${F(T.costo)}</span>
-     <span style="text-align:right;font-family:var(--mono);color:${col(T.utilidad)}">${F(T.utilidad)}</span>
-     <span style="text-align:right;font-family:var(--mono);color:${col(T.margen)}">${P(T.margen)}</span></div></div>`;
-  if(T.sinCosto) h+=`<div style="margin-top:8px;font-size:12px;color:#854F0B">⚠ ${T.sinCosto} renglón${T.sinCosto>1?'es':''} sin costo: no ${T.sinCosto>1?'entran':'entra'} en el total.</div>`;
-  if(r.items.some(x=>x.estimado)) h+=`<div style="margin-top:4px;font-size:11px;color:var(--t3)">* despacho sin cotización: se usó el dólar aduana de Monedas.</div>`;
-  const ov=_vcVentana(); ov.style.display='flex';
-  const tit='Utilidad · '+nro;
-  document.getElementById('vc-tit').textContent=tit;
-  document.getElementById('vc-body').innerHTML=h;
-  const xls=document.getElementById('vc-xls'); if(xls) xls.style.display='none';
-  document.getElementById('vc-print').onclick=()=>sgvPrint({ titulo:tit, subtitulo:'Utilidad por renglón', cuerpo:document.getElementById('vc-body').innerHTML });
+  const modoTxt={ al100:'precio con IVA incluido: se le saca el IVA', parcial:`precio con ${F(r.fac.dto)}% de descuento: ya es neto`, sinfiscal:'sin IVA (no fiscal): el precio es el final' }[r.fac.modo]||'';
+  let tv=0,tc=0,sin=0;
+  const filas=r.items.map(x=>{
+    const pu=x.precioU*(1-g/100), venta=pu*x.can;
+    const costo=x.costoU==null?null:x.costoU*x.can;
+    if(costo==null) sin++; else { tv+=venta; tc+=costo; }
+    const util=costo==null?null:venta-costo, marg=costo==null||!venta?null:(venta-costo)/venta*100;
+    return `<tr>
+      <td class="fut-mono">${esc(x.art||'')}</td><td class="fut-des" title="${esc(x.des||'')}">${esc(x.des||'')}</td>
+      <td class="r fut-mono">${x.can}</td>
+      <td class="r fut-mono fut-dest">${F(pu)}</td>
+      <td class="r fut-mono">${F(venta)}</td>
+      <td class="r fut-mono fut-chico" title="Despacho ${esc(x.despacho||'')}${x.estimado?' · cotización ESTIMADA (dólar aduana)':''}">${x.costoU==null?esc(x.motivo||'sin costo'):'U$S '+F(x.costoUsd)+' × '+F(x.cotCosto)+(x.estimado?' *':'')}</td>
+      <td class="r fut-mono fut-dest">${F(x.costoU)}</td>
+      <td class="r fut-mono">${F(costo)}</td>
+      <td class="r fut-mono" style="font-weight:700;color:${col(util)}">${F(util)}</td>
+      <td class="r fut-mono" style="color:${col(marg)}">${P(marg)}</td></tr>`;
+  }).join('');
+  const tu=tv-tc, tm=tv?tu/tv*100:null;
+  const tabla=`<table id="fut-tabla" class="fut-t"><thead><tr>
+      <th>Artículo</th><th>Descripción</th><th class="r">Cant.</th><th class="r">Precio unit. ${esc(S)}</th><th class="r">Venta ${esc(S)}</th>
+      <th class="r">Costo despacho</th><th class="r">Costo unit. ${esc(S)}</th><th class="r">Costo ${esc(S)}</th><th class="r">Utilidad ${esc(S)}</th><th class="r">%</th></tr></thead>
+    <tbody>${filas}</tbody>
+    <tfoot><tr><td>TOTAL</td><td></td><td></td><td></td><td class="r fut-mono">${F(tv)}</td><td></td><td></td><td class="r fut-mono">${F(tc)}</td>
+      <td class="r fut-mono" style="color:${col(tu)}">${F(tu)}</td><td class="r fut-mono" style="color:${col(tm)}">${P(tm)}</td></tr></tfoot></table>`;
+  const notas=(sin?`<div style="margin-top:8px;font-size:12px;color:#854F0B">⚠ ${sin} renglón${sin>1?'es':''} sin costo: no ${sin>1?'entran':'entra'} en el total.</div>`:'')
+    +(r.items.some(x=>x.estimado)?`<div style="margin-top:4px;font-size:11px;color:var(--t3)">* despacho sin cotización: se usó el dólar aduana de Monedas.</div>`:'');
+  const body=document.getElementById('vc-body');
+  if(soloTabla && document.getElementById('fut-wrap')){ document.getElementById('fut-wrap').innerHTML=tabla; document.getElementById('fut-notas').innerHTML=notas; return; }
+  body.innerHTML=`<style>
+      .fut-t{width:100%;border-collapse:separate;border-spacing:0;font-size:12px}
+      .fut-t th{position:sticky;top:0;z-index:2;background:var(--s2);color:var(--t2);font-size:11px;font-weight:700;text-align:left;padding:6px 8px;border-bottom:1px solid var(--b1);white-space:nowrap}
+      .fut-t td{padding:5px 8px;border-bottom:1px solid var(--b1);white-space:nowrap}
+      .fut-t .r{text-align:right} .fut-mono{font-family:var(--mono)} .fut-chico{font-size:11px;color:var(--t2)}
+      .fut-t .fut-des{max-width:340px;overflow:hidden;text-overflow:ellipsis}
+      .fut-t td.fut-dest{background:rgba(55,138,221,.12);font-weight:700;color:#185FA5}
+      .fut-t tfoot td{position:sticky;bottom:0;background:var(--s1);border-top:2px solid var(--acc);font-weight:700;font-size:13px}
+    </style>
+    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:8px;font-size:12px;color:var(--t2)">
+      <span>Moneda de la factura: <b>${esc(S)}</b>${r.fac.moneda!=='P'?` · cotización ${F(r.fac.cotiz)}`:''} · ${esc(modoTxt)}</span>
+      <span style="margin-left:auto;display:flex;align-items:center;gap:6px;background:rgba(239,159,39,.14);padding:4px 10px;border-radius:8px;color:#854F0B">
+        <b>% Gastos</b> (ej. MELI)
+        <input id="fut-gastos" class="finp" type="text" inputmode="decimal" value="${String(g).replace('.',',')}" style="width:70px;text-align:right"
+          onchange="futGastos(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();futGastos(this.value)}">
+        <span style="font-size:11px">se descuenta del precio unitario</span></span>
+    </div>
+    <div id="fut-wrap" style="max-height:62vh;overflow:auto;border:1px solid var(--b1);border-radius:8px">${tabla}</div>
+    <div id="fut-notas">${notas}</div>`;
 }
 
 // ── Eliminar comprobante ──────────────────────────────────

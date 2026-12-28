@@ -114,7 +114,8 @@ async function sgvVerComp(nro){
   body.innerHTML=h;
   document.getElementById('vc-print').onclick=()=>sgvPrint({ titulo:`${tipoTxt} ${_vcEsc(nro.trim())}`, subtitulo:_vcEsc((f.fac_cli||'').trim()+' — '+(cli?cli.CLI_RAZON:'')), cuerpo:body.innerHTML });
 }
-function sgvVerCompCerrar(){ const ov=document.getElementById('ov-vercomp'); if(ov) ov.style.display='none'; }
+function sgvVerCompCerrar(){ const ov=document.getElementById('ov-vercomp'); if(ov) ov.style.display='none';
+  const box=document.getElementById('vc-box'); if(box) box.style.width='min(860px,100%)'; }   // la Utilidad la ensancha
 
 // Link para usar en cualquier grilla: el número clickeable abre el comprobante.
 // (Lo que va después de " · " —ej. "· Percep."— no es parte del número.)
