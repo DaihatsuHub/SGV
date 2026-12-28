@@ -597,8 +597,10 @@ function despImportModal(items){
       <strong style="font-size:15px">📥 Importar despacho desde Excel</strong>
       <button class="btn" onclick="document.getElementById('ov-desp-imp').classList.remove('open')" style="padding:3px 9px">✕</button>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px">
-      <div class="fgrp"><label class="flbl2">N° Despacho *</label><input id="di-desp" class="finp" onclick="this.select()" style="width:100%;text-transform:uppercase"></div>
+    <div style="display:grid;grid-template-columns:110px repeat(5,1fr);gap:8px;margin-bottom:12px">
+      <div class="fgrp"><label class="flbl2">Empresa *</label><select id="di-emp" class="finp" style="width:100%"><option value="">— Elegí —</option><option value="H">Hatsu</option><option value="T">Tressa</option></select></div>
+      <div class="fgrp"><label class="flbl2">N° Despacho *</label><input id="di-desp" class="finp" onclick="this.select()" style="width:100%;text-transform:uppercase"
+        oninput="const l=this.value.trim().toUpperCase().charAt(0);if(l==='H'||l==='T')document.getElementById('di-emp').value=l"></div>
       <div class="fgrp"><label class="flbl2">Fecha *</label><input id="di-fec" type="date" class="finp" value="${hoy}" style="width:100%"></div>
       <div class="fgrp"><label class="flbl2">Moneda *</label><select id="di-mone" class="finp" style="width:100%">${monOpts}</select></div>
       <div class="fgrp"><label class="flbl2">Procedencia</label><input id="di-proc" class="finp" onclick="this.select()" style="width:100%;text-transform:uppercase"></div>
@@ -644,7 +646,14 @@ function despImportModal(items){
 async function despImportConfirmar(){
   const items=window._despImport||[];
   if(!items.length){ toast('No hay ítems para importar','err'); return; }
-  const desp=document.getElementById('di-desp').value.trim().toUpperCase();
+  let desp=document.getElementById('di-desp').value.trim().toUpperCase();
+  // EMPRESA (Ricardo, 28/12/2026): la dice la 1ª letra del número (H/T). Se elige en el
+  // recuadro: si el número no la trae se le antepone; si trae la otra, se avisa.
+  const emp=document.getElementById('di-emp').value;
+  if(!emp){ toast('Elegí la empresa del despacho (Hatsu o Tressa)','err'); return; }
+  const l0=desp.charAt(0);
+  if((l0==='H'||l0==='T') && l0!==emp){ toast(`El número empieza con ${l0} (${l0==='H'?'Hatsu':'Tressa'}) y elegiste ${emp==='H'?'Hatsu':'Tressa'}`,'err'); return; }
+  if(desp && l0!==emp){ desp=emp+desp; document.getElementById('di-desp').value=desp; }
   const fec =document.getElementById('di-fec').value;
   const mone=document.getElementById('di-mone').value;
   const proc=document.getElementById('di-proc').value.trim().toUpperCase();
