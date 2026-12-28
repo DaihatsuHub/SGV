@@ -625,6 +625,36 @@ function _sgvXlsTexto(cell){
   }
   return String(v);
 }
+// FILTROS en OpenOffice / LibreOffice (Ricardo, 28/12/2026): ExcelJS escribe el
+// autofiltro de la hoja, pero OpenOffice sólo muestra las flechitas si además existe
+// el nombre definido _xlnm._FilterDatabase de esa hoja (Excel lo tolera igual).
+// Uso: const buf = await sgvXlsBuffer(wb)   (en vez de wb.xlsx.writeBuffer())
+async function sgvXlsBuffer(wb){
+  const buf=await wb.xlsx.writeBuffer();
+  try{
+    const col=n=>{ let s=''; while(n>0){ const m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=Math.floor((n-1)/26); } return s; };
+    const ref=af=>{
+      if(typeof af==='string'){ const [a,b]=af.split(':'); const q=x=>x.replace(/^([A-Z]+)(\d+)$/,'$$$1$$$2'); return q(a)+':'+q(b||a); }
+      const f=af.from||{}, t=af.to||{};
+      return `$${col(f.column)}$${f.row}:$${col(t.column)}$${t.row}`;
+    };
+    const defs=[]; let i=0;
+    wb.eachSheet(ws=>{ if(ws.autoFilter){ const nom=String(ws.name).replace(/'/g,"''").replace(/&/g,'&amp;').replace(/</g,'&lt;');
+      defs.push(`<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${nom}'!${ref(ws.autoFilter)}</definedName>`); } i++; });
+    if(!defs.length) return buf;
+    if(!window.JSZip){
+      await new Promise((res,rej)=>{ const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'; s.onload=res; s.onerror=rej; document.head.appendChild(s); });
+    }
+    const zip=await JSZip.loadAsync(buf);
+    let x=await zip.file('xl/workbook.xml').async('string');
+    x=x.replace(/<definedName name="_xlnm\._FilterDatabase"[^>]*>[^<]*<\/definedName>/g,'');
+    if(x.includes('<definedNames>')) x=x.replace('<definedNames>','<definedNames>'+defs.join(''));
+    else if(x.includes('<definedNames/>')) x=x.replace('<definedNames/>','<definedNames>'+defs.join('')+'</definedNames>');
+    else x=x.replace('</sheets>','</sheets><definedNames>'+defs.join('')+'</definedNames>');
+    zip.file('xl/workbook.xml',x);
+    return await zip.generateAsync({type:'arraybuffer',compression:'DEFLATE'});
+  }catch(e){ console.warn('sgvXlsBuffer:',e); return buf; }
+}
 function sgvXlsAnchos(wb){
   try{
     wb.eachSheet(ws=>{

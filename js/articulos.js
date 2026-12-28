@@ -527,7 +527,7 @@ async function excelArt(){
   // Filtro en TODAS las columnas, de la fila de títulos hasta la última
   ws.autoFilter={ from:{row:5,column:1}, to:{row:5+list.length,column:13} };
   if(typeof sgvXlsAnchos==='function') sgvXlsAnchos(wb);   // ancho mínimo (Dic 2026)
-  const buf=await wb.xlsx.writeBuffer();
+  const buf=await sgvXlsBuffer(wb);   // filtros también en OpenOffice
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
   a.download=`Articulos_${new Date().toISOString().substring(0,10)}.xlsx`;

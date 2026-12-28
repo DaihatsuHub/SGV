@@ -241,7 +241,7 @@ async function armExcel(){
   ws.views=[{state:'frozen', ySplit:4}];
   ws.autoFilter={ from:{row:4,column:1}, to:{row:4,column:hayG2?7:6} };
   if(typeof sgvXlsAnchos==='function') sgvXlsAnchos(wb);   // ancho mínimo (Dic 2026)
-  const buf=await wb.xlsx.writeBuffer();
+  const buf=await sgvXlsBuffer(wb);   // filtros también en OpenOffice
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
   a.download=`Informe_${_amVal('am-g1')}${_amVal('am-g2')?'_'+_amVal('am-g2'):''}_${new Date().toISOString().substring(0,10)}.xlsx`;

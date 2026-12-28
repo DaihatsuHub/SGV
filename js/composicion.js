@@ -245,7 +245,7 @@ async function compExcel(){
   ws.autoFilter={ from:{row:4,column:1}, to:{row:4,column:11} };
 
   if(typeof sgvXlsAnchos==='function') sgvXlsAnchos(wb);   // ancho mínimo (Dic 2026)
-  const buf=await wb.xlsx.writeBuffer();
+  const buf=await sgvXlsBuffer(wb);   // filtros también en OpenOffice
   const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
   a.download=`Composicion_${cod}_${new Date().toISOString().substring(0,10)}.xlsx`;
