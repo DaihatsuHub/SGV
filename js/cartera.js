@@ -154,9 +154,14 @@ function renderCart(){
   // Totales: si el buscador del navegador no está filtrando, se muestran los
   // del SERVER, que son de TODO lo que cumple el filtro y no sólo de la página
   const buscando = !!(document.getElementById('cart-q')?.value||'').trim();
-  const usaServer = !buscando && _cartTotales;
-  const tot = usaServer ? _cartTotales.importe : list.reduce((s,c)=>s+(c.importe||0),0);
-  const cnt = usaServer ? _cartTotales.cantidad : list.length;
+  // Cheques / ECheq (Ricardo, 28/12/2026): el total tiene que ser SÓLO de lo filtrado.
+  // Si está toda la lista en pantalla se suma lo que se ve; si no, los parciales del server.
+  const usaServer = !buscando && _cartTotales && (_cartHayMas || cheqFiltFisico==='todos');
+  let tot, cnt;
+  if (usaServer && cheqFiltFisico==='fisico' && _cartTotales.cantFisicos!=null){ tot=_cartTotales.fisicos; cnt=_cartTotales.cantFisicos; }
+  else if (usaServer && cheqFiltFisico==='echeq' && _cartTotales.cantEcheq!=null){ tot=_cartTotales.echeq; cnt=_cartTotales.cantEcheq; }
+  else if (usaServer && cheqFiltFisico==='todos'){ tot=_cartTotales.importe; cnt=_cartTotales.cantidad; }
+  else { tot=list.reduce((s,c)=>s+(c.importe||0),0); cnt=list.length; }
   const sinTot = cheqFiltEstado==='todos' && !buscando;   // "Todos": no se suma el histórico
   const totEl=document.getElementById('cart-total'); if(totEl) totEl.textContent=sinTot?'—':reciFmt(tot);
   const cntEl=document.getElementById('cart-count'); if(cntEl) cntEl.textContent=sinTot?'—':cnt;
