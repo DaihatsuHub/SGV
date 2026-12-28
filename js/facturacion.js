@@ -1033,13 +1033,12 @@ async function facAutorizarAfip(facNro) {
   }
 }
 
-// ── UTILIDAD del comprobante (Ricardo, 28/12/2026): sólo grupo MAX ─────────
+// ── UTILIDAD del comprobante (Ricardo, 28/12/2026) ─────────
 // Venta NETA (sin IVA) en pesos con la cotización del comprobante contra el costo
 // del despacho con la cotización del despacho. El cálculo lo hace el server.
-function _facEsMax(){
-  const g=String(window.MIS_REGLAS?.grupo||'').trim().toUpperCase();
-  return g==='MAX' || ((typeof usuarioActual!=='undefined'&&usuarioActual?.nivel)||0)>=99;
-}
+// Quién lo ve se define en "Qué ve cada grupo" (botón 📈 Utilidad de Facturación),
+// no por programa (Ricardo, 28/12/2026).
+function _facEsMax(){ return !sgvBtnOculto('fac-utilidad'); }
 async function facUtilidad(nro){
   let r;
   try{ r=await apiGet('/facturas/utilidad?nro='+encodeURIComponent(nro)); }

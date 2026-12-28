@@ -367,9 +367,10 @@ function usuaModif() {
   document.getElementById('uf-pass').placeholder='(dejar vacío para no cambiarla)';
   document.getElementById('uf-nivel').value=r.NIVEL;
   usuaFillGrupos(r.GRUPO||r.grupo||'');
-  // Usuario MÁXIMO modificando su PROPIO usuario: sólo puede cambiarse la clave (Ricardo, 28/12/2026)
+  // Su PROPIO usuario: sólo puede cambiarse la clave, si su grupo lo tiene habilitado en
+  // "Qué ve cada grupo" (Usuarios → 🔑 Cambiar mi propia clave) (Ricardo, 28/12/2026)
   const propio = r.CODIGO === usuarioActual?.codigo;
-  if (propio && (usuarioActual?.nivel||0) < 99) { toast('No podés modificar tu propio usuario','err'); return; }
+  if (propio && sgvBtnOculto('usua-miclave')) { toast('No podés modificar tu propio usuario','err'); return; }
   window._uePropio = propio;
   document.getElementById('uf-nivel').disabled = propio;
   const gSel=document.getElementById('uf-grupo'); if(gSel) gSel.disabled = propio;
