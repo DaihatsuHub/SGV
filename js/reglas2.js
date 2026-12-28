@@ -14,10 +14,10 @@ let _r2Data = null, _r2Grupo = '', _r2Abiertos = new Set(), _r2MenuAb = new Set(
 function renderReglas2(){
   _r2Style();
   const gs=document.getElementById('r2-grupo');
-  if(gs && gs.options.length<=1){
-    gs.innerHTML='<option value="">— Elegí un grupo —</option>'
-      +(((typeof TABLAS!=='undefined'&&TABLAS['GRTR'])||[]).map(g=>`<option value="${esc(g.CODIGO)}">${esc(g.CODIGO)} — ${esc(g.DETALLE)}</option>`).join(''));
-  }
+  const opts=(((typeof TABLAS!=='undefined'&&TABLAS['GRTR'])||[]).map(g=>`<option value="${esc(g.CODIGO)}">${esc(g.CODIGO)} — ${esc(g.DETALLE)}</option>`).join(''));
+  if(gs && gs.options.length<=1) gs.innerHTML='<option value="">— Elegí un grupo —</option>'+opts;
+  const cd=document.getElementById('r2-copiar-de');
+  if(cd && cd.options.length<=1) cd.innerHTML='<option value="">— otro grupo —</option>'+opts;
   r2Cargar();
 }
 async function r2Cargar(){
@@ -25,6 +25,28 @@ async function r2Cargar(){
   try{ const r=await apiGet('/reglas'); if(!r.ok) throw new Error(r.error||'Error'); _r2Data=r; r2Pintar(); }
   catch(e){ body.innerHTML='<div class="empty" style="margin-top:30px">⚠️ '+esc(e.message)+'</div>'; }
 }
+// COPIAR los permisos de otro grupo (Ricardo, 28/12/2026): el grupo elegido
+// arriba queda IGUAL al otro; lo que tenía antes se reemplaza.
+async function r2Copiar(){
+  const de=(document.getElementById('r2-copiar-de')?.value||'').trim();
+  if(!_r2Grupo){ toast('Elegí primero el grupo que querés completar','err'); return; }
+  if(!de){ toast('Elegí de qué grupo copiar','err'); return; }
+  if(de===_r2Grupo){ toast('Elegí un grupo distinto','err'); return; }
+  if(!confirm(`El grupo ${_r2Grupo} va a quedar con los MISMOS permisos que ${de}.\nLo que tiene ahora ${_r2Grupo} se reemplaza.\n\n¿Seguimos?`)) return;
+  try{
+    const r=await apiPost('/reglas/copiar',{ origen:de, destino:_r2Grupo });
+    if(!r||r.ok===false) throw new Error((r&&r.error)||'No se pudo copiar');
+    toast(`Permisos de ${de} copiados a ${_r2Grupo}`,'scs');
+    await r2Cargar();
+  }catch(e){ toast('Error: '+e.message,'err'); }
+}
+// LO NUEVO (arranca apagado): cartel NUEVO durante 30 días
+function _r2Nuevo(tabla, tipo, campo){
+  const f=(_r2Data?.nuevas||{})[tabla+'|'+tipo+'|'+campo]; if(!f) return '';
+  if(Date.now()-new Date(f).getTime() > 30*86400000) return '';
+  return ' <span class="r2-nuevo">NUEVO</span>';
+}
+const _r2TieneNuevo = p => [...p.botones.map(b=>_r2Nuevo('menu','menu',b.id)), ...p.campos.map(c=>_r2Nuevo(c.tabla,'campo',c.campo))].some(Boolean);
 function r2OnGrupo(){ _r2Grupo=(document.getElementById('r2-grupo')?.value||'').trim(); r2Pintar(); _r2Corregir(); }
 
 // ── Qué hay en cada pantalla ──
@@ -171,14 +193,14 @@ function r2Pintar(){
       + (!abM ? '' : m.pants.map((p,j)=>{
           const todo=_r2Todo(p), ep=_r2EstPant(p), ab=_r2Abiertos.has(p.sub), hijos=todo.slice(1);
           return `<div class="r2-pant"><div class="r2-prow">${chk(ep,`r2Pant(${i},${j},this.checked)`)}
-              <span class="r2-plbl" onclick="r2Abrir('${p.sub}')">${ab?'▾':'▸'} ${esc(p.label)}</span>
+              <span class="r2-plbl" onclick="r2Abrir('${p.sub}')">${ab?'▾':'▸'} ${esc(p.label)}${_r2Nuevo('menu','menu',p.sub)}${_r2TieneNuevo(p)?' <span class="r2-nuevo" title="Tiene algo nuevo adentro">●</span>':''}</span>
               <span class="r2-cnt">${p.campos.length?p.campos.length+' campos · ':''}${p.botones.length} botones</span>${tag(ep)}</div>`
             + (ab ? `<div class="r2-hijos">`
                 + `<label class="r2-hrow" style="font-weight:700">${chk(_r2MenuOc(p.sub)?'si':'no',`r2Entrar(${i},${j},this.checked)`)}🚪 Entrar a la pantalla${tag(_r2MenuOc(p.sub)?'si':'no')}</label>`
                 + (p.campos.length?`<div class="r2-sub">Campos</div>`+p.campos.map((c,k)=>{ const on=_r2CampoOc(c.tabla,c.campo);
-                    return `<label class="r2-hrow">${chk(on?'si':'no',`r2Item(${i},${j},${p.botones.length+k},this.checked)`)}${esc(c.label)}${tag(on?'si':'no')}</label>`; }).join(''):'')
+                    return `<label class="r2-hrow">${chk(on?'si':'no',`r2Item(${i},${j},${p.botones.length+k},this.checked)`)}${esc(c.label)}${_r2Nuevo(c.tabla,'campo',c.campo)}${tag(on?'si':'no')}</label>`; }).join(''):'')
                 + (p.botones.length?`<div class="r2-sub">Botones</div>`+p.botones.map((b,k)=>{ const on=_r2MenuOc(b.id);
-                    return `<label class="r2-hrow">${chk(on?'si':'no',`r2Item(${i},${j},${k},this.checked)`)}${esc(b.label)}${tag(on?'si':'no')}</label>`; }).join(''):'')
+                    return `<label class="r2-hrow">${chk(on?'si':'no',`r2Item(${i},${j},${k},this.checked)`)}${esc(b.label)}${_r2Nuevo('menu','menu',b.id)}${tag(on?'si':'no')}</label>`; }).join(''):'')
               + `</div>` : '')
             + `</div>`;
         }).join('')) + `</div>`;
@@ -216,6 +238,7 @@ function _r2Style(){
     .r2-tag.si{background:rgba(29,158,117,.12);color:#0F6E56}
     .r2-tag.no{background:rgba(226,75,74,.12);color:#A32D2D}
     .r2-tag.par{background:rgba(239,159,39,.15);color:#854F0B}
+    .r2-nuevo{font-size:9px;font-weight:700;padding:1px 6px;border-radius:8px;background:#E24B4A;color:#fff;margin-left:6px;letter-spacing:.4px}
   `;
   document.head.appendChild(st);
 }
