@@ -100,8 +100,7 @@ async function dashConsultar(){
   const body=document.getElementById('dash-body'); if(!body) return;
   const g=id=>(document.getElementById(id)?.value||'').trim();
   const qs=[];
-  if(g('dash-desde')) qs.push('desde='+g('dash-desde'));
-  if(g('dash-hasta')) qs.push('hasta='+g('dash-hasta'));
+  // Sin parámetro de fechas (Ricardo, 28/12/2026): siempre HOY y el MES EN CURSO
   ['marca','rubro','vend','ccos'].forEach(k=>{ if(g('dash-'+k)) qs.push(k+'='+encodeURIComponent(g('dash-'+k))); });
   body.innerHTML='<div class="empty" style="margin-top:40px">⏳ Cargando…</div>';
   try{
@@ -110,8 +109,6 @@ async function dashConsultar(){
     if(!r.ok){ body.innerHTML='<div class="empty" style="margin-top:40px">⚠️ '+_dEsc(r.error||'Error')+'</div>'; return; }
     _dashData=r;
     // Reflejar el período que resolvió el server
-    if(!g('dash-desde')&&r.desde){ const e=document.getElementById('dash-desde'); if(e) e.value=r.desde; }
-    if(!g('dash-hasta')&&r.hasta){ const e=document.getElementById('dash-hasta'); if(e) e.value=r.hasta; }
     pintarDash();
   }catch(e){
     body.innerHTML='<div class="empty" style="margin-top:40px">⚠️ '+_dEsc(e.message||'Error')+'</div>';
