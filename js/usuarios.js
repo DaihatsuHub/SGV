@@ -343,6 +343,9 @@ function usuaFillGrupos(sel){
 }
 
 function usuaAlta() {
+  window._uePropio = false;
+  document.getElementById('uf-nivel').disabled = false;
+  const gSel=document.getElementById('uf-grupo'); if(gSel) gSel.disabled = false;
   usuaFillGrupos('');
   document.getElementById('uf-cod').value='';
   document.getElementById('uf-pass').value='';
@@ -364,7 +367,14 @@ function usuaModif() {
   document.getElementById('uf-pass').placeholder='(dejar vacío para no cambiarla)';
   document.getElementById('uf-nivel').value=r.NIVEL;
   usuaFillGrupos(r.GRUPO||r.grupo||'');
-  document.getElementById('usua-mtit').textContent='Modificar: '+r.CODIGO;
+  // Usuario MÁXIMO modificando su PROPIO usuario: sólo puede cambiarse la clave (Ricardo, 28/12/2026)
+  const propio = r.CODIGO === usuarioActual?.codigo;
+  if (propio && (usuarioActual?.nivel||0) < 99) { toast('No podés modificar tu propio usuario','err'); return; }
+  window._uePropio = propio;
+  document.getElementById('uf-nivel').disabled = propio;
+  const gSel=document.getElementById('uf-grupo'); if(gSel) gSel.disabled = propio;
+  if (propio) document.getElementById('uf-pass').placeholder='Clave nueva (mínimo 6 caracteres)';
+  document.getElementById('usua-mtit').textContent=(propio?'Cambiar mi clave: ':'Modificar: ')+r.CODIGO;
   setMtag('usua-mtag','MODIFICACIÓN','tag-m');
   document.getElementById('ov-usua').classList.add('open');
   window._ue='M';
@@ -402,6 +412,10 @@ async function saveUsua() {
       if (!TABLAS['USUA']) TABLAS['USUA']=[];
       TABLAS['USUA'].push({ TABLA:'USUA', CODIGO:cod, DETALLE:'••••••', NIVEL:nivel, GRUPO:grupo, user_id:res.user_id, STRING1:'', STRING2:'', STRING3:'', FECHA1:'' });
       toast('Usuario dado de alta','scs');
+    } else if (window._uePropio) {
+      if (pass.length < 6) { toast('La clave nueva tiene que tener al menos 6 caracteres','err'); return; }
+      await apiPost('/usuarios/modificar', { codigo:cod, password:pass, nivel, grupo });
+      toast('Tu clave fue cambiada. La próxima vez ingresá con la nueva.','scs');
     } else {
       // pass vacío = NO se cambia la contraseña (solo el nivel)
       await apiPost('/usuarios/modificar', { codigo:cod, password:pass, nivel, grupo });
