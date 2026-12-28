@@ -1105,7 +1105,8 @@ function _futPintar(soloTabla){
       <span style="margin-left:auto;display:flex;align-items:center;gap:6px;background:rgba(239,159,39,.14);padding:4px 10px;border-radius:8px;color:#854F0B">
         <b>% Gastos</b> (ej. MELI)
         <input id="fut-gastos" class="finp" type="text" inputmode="decimal" value="${String(g).replace('.',',')}" style="width:70px;text-align:right"
-          onchange="futGastos(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();futGastos(this.value)}">
+          onfocus="this.select()" onmouseup="event.preventDefault()"
+          onchange="futGastos(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();futGastos(this.value);this.select()}">
         <span style="font-size:11px">se descuenta del precio unitario</span></span>
     </div>
     <div id="fut-wrap" style="max-height:62vh;overflow:auto;border:1px solid var(--b1);border-radius:8px">${tabla}</div>
