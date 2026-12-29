@@ -143,6 +143,7 @@ async function renderHistArt() {
       const compColor = f.tipo==='desp'?'color:var(--acc)'
                      :f.tipo==='nc'?'color:var(--red)'
                      :f.tipo==='mov'?'color:#854F0B'       // movimientos de stock
+                     :f.tipo==='anul'?'color:var(--t3);text-decoration:line-through'   // anuladas (venta + anulación)
                      :'color:var(--txt)';
       html += `<tr class="sgv-fila" style="${bg}">
         <td style="padding:4px 10px;font-family:var(--mono);font-size:11px;color:var(--t2)">${fmtFec(f.fec)}</td>

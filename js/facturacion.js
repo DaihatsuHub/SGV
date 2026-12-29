@@ -1170,7 +1170,10 @@ async function facEliminar(facNro){
 async function facAnular(facNro) {
   const f=FACS.find(x=>x.fac_nro===facNro);
   if(!f) return;
-  if(!confirm(`¿Anular el comprobante ${facNro}?\n\nEl stock vuelve al artículo y al despacho.\nEl comprobante queda marcado como ANULADO (no se borra ni se libera el número).\n\nEsta acción no se puede deshacer.`)) return;
+  // Ya entregada: el stock vuelve igual, pero la mercadería tiene que haber vuelto (Ricardo, 29/12/2026)
+  const _sal=(f.fac_salida||'').substring(0,10);
+  const _avSal=_sal?`\n\n⚠️ Figura ENTREGADA el ${_sal.split('-').reverse().join('/')}: el stock vuelve igual. Verificá que la mercadería haya vuelto.`:'';
+  if(!confirm(`¿Anular el comprobante ${facNro}?\n\nEl stock vuelve al artículo y al despacho.\nEl comprobante queda marcado como ANULADO (no se borra ni se libera el número) y sus renglones quedan guardados.${_avSal}\n\nEsta acción no se puede deshacer.`)) return;
   try{
     const res=await apiPost('/facturas/anular',{fac_nro:facNro});
     if(!res.ok){
