@@ -72,7 +72,8 @@ function _tFila(g,i){
   const editable = g._nuevo ? _tPuede('alta') : _tPuede('modif');
   const dis = editable ? '' : ' disabled';
   const sel = _trfSel===i ? ' sel' : '';
-  return `<div class="t-row${sel}${g._nuevo?' t-nuevo':''}" data-i="${i}" onmousedown="trfSel(${i})">
+  return `<div class="t-row${sel}${g._nuevo?' t-nuevo':''}${g.visto?' t-visto':''}" data-i="${i}" onmousedown="trfSel(${i})">
+    ${_tOjo(g,i)}
     <input type="date" class="finp t-in" data-f="fecha" value="${_tEsc(g.fecha||'')}"${dis}>
     <select class="finp t-in" data-f="cuenta"${dis}>${_tCtaOpts(g.cuenta)}</select>
     <input class="finp t-in" data-f="descripcion" value="${_tEsc(g.descripcion||'')}" maxlength="120"${dis}>
@@ -84,6 +85,29 @@ function _tFila(g,i){
     <span class="t-st">${_tEstHtml(g)}</span>
   </div>`;
 }
+// ── OJO: ¿ya la vieron? (Ricardo, 29/12/2026). Abierto = vista → renglón naranja;
+// cerrado = no vista → fondo blanco. Clic para cambiarlo; queda quién y cuándo.
+const _T_OJO_AB='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></svg>';
+const _T_OJO_CE='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 11c3 4 7 6 11 6s8-2 11-6"/><path d="M4.5 14.5 3 17M9 16.6 8.4 19.4M15 16.6l.6 2.8M19.5 14.5 21 17"/></svg>';
+function _tOjoTit(g){ return g.visto ? 'Vista'+(g.visto_por?' por '+g.visto_por:'')+(g.visto_ts?' el '+_tFechaTxt(g.visto_ts)+' '+String(g.visto_ts).substring(11,16):'')+' · clic para marcarla como NO vista' : 'No vista · clic para marcarla como vista'; }
+function _tOjo(g,i){
+  if(g._nuevo) return '<span></span>';
+  return `<button type="button" class="t-ojo${g.visto?' ab':''}" title="${_tEsc(_tOjoTit(g))}" onmousedown="event.stopPropagation()" onclick="trfVisto(${i})">${g.visto?_T_OJO_AB:_T_OJO_CE}</button>`;
+}
+async function trfVisto(i){
+  const g=_trf[i]; if(!g || !g.id) return;
+  if(!_tPuede('modif')){ toast('Sin permiso para modificar transferencias','err'); return; }
+  const nuevo=!g.visto;
+  try{
+    const res=await apiPost('/transferencias/visto',{ id:g.id, visto:nuevo });
+    if(!res || res.ok===false){ toast((res&&res.error)||'No se pudo marcar','err'); return; }
+    Object.assign(g, res.transferencia||{ visto:nuevo });
+    if(_tFVal('trf-f-visto')) { _tPintar(); return; }   // con filtro de vistas puede dejar de verse
+    const row=document.querySelector(`#trf-body .t-row[data-i="${i}"]`);
+    if(row){ row.classList.toggle('t-visto', !!g.visto); const o=row.querySelector('.t-ojo'); if(o) o.outerHTML=_tOjo(g,i); }
+  }catch(e){ toast('Error: '+e.message,'err'); }
+}
+
 function _tEstHtml(g){
   return g._st==='guardando' ? '<span title="Grabando…">⏳</span>'
     : g._st==='ok' ? '<span title="Grabado" style="color:var(--grn)">✓</span>'
@@ -193,11 +217,18 @@ function _tStyle(){
   if(document.getElementById('trf-style')) return;
   const st=document.createElement('style'); st.id='trf-style';
   st.textContent=`
-    #trf-head,.t-row{display:grid;grid-template-columns:135px 220px minmax(130px,1.2fr) minmax(100px,1fr) 120px minmax(120px,1fr) minmax(190px,1.3fr) 80px 24px;gap:6px;align-items:center;padding:3px 10px}
+    #trf-head,.t-row{display:grid;grid-template-columns:34px 135px 220px minmax(130px,1.2fr) minmax(100px,1fr) 120px minmax(120px,1fr) minmax(190px,1.3fr) 80px 24px;gap:6px;align-items:center;padding:3px 10px}
     #trf-head{background:var(--s2);font-size:11px;color:var(--t2);border-bottom:1px solid var(--b1);position:sticky;top:0;z-index:3;padding:7px 10px}
     #trf-head .r,.t-imp{text-align:right}
     .t-row{border-bottom:1px solid var(--b1)}
     .t-row.sel{background:var(--s3);box-shadow:inset 3px 0 0 var(--acc)}
+    .t-ojo{background:none;border:none;padding:0;cursor:pointer;color:var(--t3);display:flex;align-items:center;justify-content:center;height:28px}
+    .t-ojo.ab{color:#c2410c}
+    .t-ojo:hover{color:var(--acc)}
+    .t-row.t-visto{background:#fdba74}
+    .t-row.t-visto .t-in{background:#fed7aa;color:#111;border-color:#fb923c}
+    .t-row.t-visto .t-usr{color:#431407}
+    .t-row.t-visto.sel{background:#fb923c}
     .t-in{height:28px;font-size:13px;padding:2px 6px;width:100%;min-width:0}
     .t-imp{font-family:var(--mono)}
     .t-st{text-align:center;font-size:14px}
@@ -228,13 +259,16 @@ function _tPasaFiltro(g){
     else { const cod=_tCliCod(cl); if(cod===null){ const q=cl.toUpperCase(); if(!_tCliTxt(g.cliente).toUpperCase().includes(q)) return false; } else if(String(g.cliente||'').trim()!==cod) return false; }
   }
   if(t && ![g.depositante,g.origen,g.descripcion].some(x=>String(x||'').toUpperCase().includes(t))) return false;
+  const v=_tFVal('trf-f-visto');
+  if(v==='S' && !g.visto) return false;
+  if(v==='N' && g.visto) return false;
   return true;
 }
-function _tFiltrosCant(){ if(typeof tbFiltrosCant==='function') tbFiltrosCant('trf-fbtn',['trf-f-desde','trf-f-hasta','trf-f-cta','trf-f-cli','trf-f-txt']); }
+function _tFiltrosCant(){ if(typeof tbFiltrosCant==='function') tbFiltrosCant('trf-fbtn',['trf-f-desde','trf-f-hasta','trf-f-cta','trf-f-cli','trf-f-txt','trf-f-visto']); }
 function trfFiltrar(){ _trfSel=null; _tPintar(); }
 let _tDem=null;
 function trfFiltrarDem(){ clearTimeout(_tDem); _tDem=setTimeout(trfFiltrar,300); }
-function trfLimpiarFiltros(){ ['trf-f-desde','trf-f-hasta','trf-f-cta','trf-f-cli','trf-f-txt'].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=''; }); trfFiltrar(); _tPosicionar(_tMes(),true); }
+function trfLimpiarFiltros(){ ['trf-f-desde','trf-f-hasta','trf-f-cta','trf-f-cli','trf-f-txt','trf-f-visto'].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=''; }); trfFiltrar(); _tPosicionar(_tMes(),true); }
 
 // ── Se actualiza sola si otro usuario carga o modifica (regla general) ──
 async function trfActualizar(){
@@ -249,3 +283,30 @@ async function trfActualizar(){
 sgvVigilar('page-trf', { segs:['transferencias'],
   editando:()=>_trf.some(g=>g._dirty) || !!document.activeElement?.closest?.('#trf-body'),
   actualizar: trfActualizar });
+
+// ── Excel de lo filtrado (Ricardo, 29/12/2026) ──
+async function trfExcel(){
+  const L=_trf.filter(g=>!g._nuevo && _tPasaFiltro(g));
+  if(!L.length){ toast('No hay transferencias con esos filtros','err'); return; }
+  if(!window.ExcelJS){ try{ await new Promise((res,rej)=>{ const s=document.createElement('script');
+      s.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'; s.onload=res; s.onerror=()=>rej(new Error('No se pudo cargar ExcelJS')); document.head.appendChild(s); }); }
+    catch(e){ toast(e.message,'err'); return; } }
+  const cta=c=>{ const x=(TABLAS['CTAB']||[]).find(t=>t.CODIGO===c); return x?`${x.CODIGO} — ${x.DETALLE}`:(c||''); };
+  const wb=new ExcelJS.Workbook(); const ws=wb.addWorksheet('Transferencias');
+  ws.columns=[{width:11},{width:30},{width:30},{width:24},{width:16},{width:30},{width:36},{width:8},{width:10},{width:16}];
+  ws.addRow(['Transferencias de Clientes']).font={bold:true,size:14}; ws.addRow([]);
+  const hr=ws.addRow(['Fecha','Cuenta bancaria','Descripción','Origen','Importe','Depositante','Cliente','Vista','Vista por','Vista el']);
+  hr.font={bold:true}; hr.eachCell(c=>{ c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE2EAF5'}}; });
+  L.forEach(g=>{
+    const r=ws.addRow([g.fecha?new Date(String(g.fecha).substring(0,10)+'T12:00:00'):null, cta(g.cuenta), g.descripcion||'', g.origen||'',
+      Number(g.importe)||0, g.depositante||'', _tCliTxt(g.cliente), g.visto?'Sí':'No', g.visto_por||'', g.visto_ts?new Date(g.visto_ts):null]);
+    r.getCell(1).numFmt='dd/mm/yy'; r.getCell(5).numFmt='#,##0.00'; r.getCell(10).numFmt='dd/mm/yy hh:mm';
+    if(g.visto) r.eachCell({includeEmpty:true},c=>{ c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFED7AA'}}; });
+  });
+  const tr=ws.addRow(['Total','','','',{formula:`SUM(E4:E${3+L.length})`}]); tr.font={bold:true}; tr.getCell(5).numFmt='#,##0.00';
+  ws.views=[{state:'frozen',ySplit:3}];
+  ws.autoFilter={ from:{row:3,column:1}, to:{row:3+L.length,column:10} };
+  const buf=await sgvXlsBuffer(wb);
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  a.download=`Transferencias_${_tHoy()}.xlsx`; a.click(); URL.revokeObjectURL(a.href);
+}
