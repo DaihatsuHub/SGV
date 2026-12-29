@@ -647,6 +647,10 @@ function renderReciDeud(){
   // Los sólo contables (ej. HA6) no tienen saldo real: no suman en los totales reales
   const ts=document.getElementById('rf-tot-saldo'); if(ts) ts.textContent='$ '+reciFmt(_reciDeud.reduce((s,d)=>s+(d._soloCont?0:(d.saldo||0)),0));
   const ta=document.getElementById('rf-tot-abona'); if(ta) ta.textContent='$ '+reciFmt(_reciDeud.reduce((s,d)=>s+(d._soloCont?0:(d.abona||0)),0));
+  // Abona orig.: suma por moneda (Ricardo, 29/12/2026); si hay varias, una al lado de la otra
+  const tao=document.getElementById('rf-tot-abona-orig');
+  if(tao){ const m={}; _reciDeud.forEach(d=>{ if(d._soloCont) return; const k=d.simbolo||'$'; m[k]=(m[k]||0)+(Number(d.abona_orig)||0); });
+    tao.textContent=Object.keys(m).map(k=>k+' '+reciFmt(round2(m[k]))).join(' · '); }
   const tsa=document.getElementById('rf-tot-saldo-afip');
   if(tsa) tsa.textContent='$ '+reciFmt(_reciDeud.reduce((s,d)=>s+(Number(d.saldo_afip)||0),0));
   const taa=document.getElementById('rf-tot-abona-afip');
