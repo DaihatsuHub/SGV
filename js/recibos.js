@@ -358,6 +358,16 @@ async function _reciOpenEditor(){
       fisico:!!c.fisico,propio:!!c.propio,
       estado:(c.estado||'cartera'), bloqueado:(c.estado||'cartera')!=='cartera'}));
   }catch(e){ console.error('reciModif load:',e); _reciDeud=[];_reciACuenta=[];_reciTransf=[];_reciCheques=[];_reciRetenc=[]; }
+  // MODIFICAR: además de lo aplicado, todo lo que el cliente adeuda, para poder
+  // pasar la aplicación a otro comprobante (Ricardo, 29/12/2026)
+  if(!_reciReadonly){
+    const apl=_reciDeud, key=d=>(d.fac_nro||'').trim()+'|'+(d._percep?1:0);
+    const ya=new Set(apl.map(key));
+    try{ reciLoadDeudores(); }catch(e){ console.error('reciModif deudores:',e); _reciDeud=[]; }
+    _reciDeud=_reciDeud.filter(d=>!ya.has(key(d))).concat(apl);
+    _reciDeud.sort((a,b)=>String(a.fac_fec||'').localeCompare(String(b.fac_fec||'')) || String(a.fac_nro||'').localeCompare(String(b.fac_nro||'')));
+    _reciTipoNoCorresponde=false;
+  }
   renderReciDeud(); renderReciACuenta(); renderReciTransf(); renderReciCheques(); renderReciRetenc(); reciReconcile();
   document.getElementById('reci-mtit').textContent=`${_reciReadonly?'Ver':'Modificar'} Recibo ${rc.empresa}${rc.talonario} ${rc.numero}`;
   { const _t=document.getElementById('rf-comp-titulo'); if(_t) _t.textContent='Comprobantes aplicados'; }
@@ -624,7 +634,7 @@ function renderReciDeud(){
       // SÓLO CONTABLE (ej. HA6): sin parte real; se ve y se carga sólo lo contable
       const v=`<span style="text-align:right;color:var(--t3)">—</span>`;
       return `<div onclick="reciAplicarFila(${i})" title="Comprobante sólo contable: clic para aplicar" style="display:grid;grid-template-columns:${RECI_DEUD_TPL};white-space:nowrap;gap:6px;align-items:center;padding:4px 8px;border-bottom:1px solid var(--b1);font-size:12px;font-family:var(--mono);cursor:pointer">
-        <span style="color:var(--acc)">${esc(d.fac_nro)} <span style="font-size:9px;background:#3b2a5c;color:#e9d5ff;padding:0 4px;border-radius:3px">CONT</span></span>
+        <span style="color:var(--acc)">${_reciTacho(d,i)}${esc(d.fac_nro)} <span style="font-size:9px;background:#3b2a5c;color:#e9d5ff;padding:0 4px;border-radius:3px">CONT</span></span>
         <span style="color:var(--t2)">${fec}</span>
         ${v}${v}${v}${v}${v}
         <span style="text-align:right;color:var(--txt);font-weight:600">$ ${reciFmt(sAfip)}</span>
@@ -633,7 +643,7 @@ function renderReciDeud(){
     }
     const _tagP = d._percep ? ` <span style="font-size:9px;background:#0f766e;color:#fff;padding:0 4px;border-radius:3px" title="Percepciones en pesos de esta factura">PERCEP</span>` : '';
     return `<div onclick="reciAplicarFila(${i})" title="Clic para aplicar: ofrece el saldo del comprobante o lo que falta del saldo a aplicar" style="display:grid;grid-template-columns:${RECI_DEUD_TPL};white-space:nowrap;gap:6px;align-items:center;padding:4px 8px;border-bottom:1px solid var(--b1);font-size:12px;font-family:var(--mono);cursor:pointer">
-      <span style="color:var(--acc)">${esc(d.fac_nro)}${_tagP}</span>
+      <span style="color:var(--acc)">${_reciTacho(d,i)}${esc(d.fac_nro)}${_tagP}</span>
       <span style="color:var(--t2)">${fec}</span>
       <span style="text-align:right">${esc(d.simbolo)} ${reciFmt(d.saldo_orig)}</span>
       <span style="text-align:right;color:var(--t3)">${esc(d.simbolo)} ${reciFmt(d.abona_orig)}</span>
@@ -709,6 +719,16 @@ function reciAbonaSoloInput(i,val){
   let a=reciParseNum(val); if(a<0) a=0;
   const tope=Number(d.saldo_afip)||0; if(a>tope) a=tope;
   d.abona=d.abona_orig=d.abona_afip=round2(a); d._afipManual=true;
+  renderReciDeud(); reciReconcile();
+}
+// 🗑 en el renglón: deja en 0 lo aplicado a ese comprobante (Ricardo, 29/12/2026)
+function _reciTacho(d,i){
+  if(_reciReadonly || !((Number(d.abona)||0)>0 || (Number(d.abona_afip)||0)>0)) return '';
+  return `<button type="button" tabindex="-1" title="Poner en 0 lo aplicado a este comprobante" onclick="event.stopPropagation();reciAbonaCero(${i})" style="background:none;border:none;cursor:pointer;padding:0 4px 0 0;font-size:13px;line-height:1">🗑</button>`;
+}
+function reciAbonaCero(i){
+  const d=_reciDeud[i]; if(!d) return;
+  d.abona=0; d.abona_orig=0; d.abona_afip=0; d._afipManual=false;
   renderReciDeud(); reciReconcile();
 }
 function reciAplicarFila(i){
