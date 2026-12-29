@@ -475,7 +475,11 @@ function ctipBaja() {
   confirm2(`¿Eliminar tipo "${c.empresa}${c.prefijo} ${TIPO_LABEL[c.tipo]||c.tipo}"?`,'El tipo será eliminado.',async()=>{
     try {
       const res=await apiPost('/comp_tipos/borrar',{id:c.id});
-      if(!res.ok){ toast(res.error||'No se pudo eliminar','err'); return; }
+      if(!res.ok){
+      if(res.detalle&&res.detalle.length) alert('⛔ No se pudo eliminar\n\n'+res.detalle.map(d=>`• ${d.art}: ${d.motivo||'?'}`).join('\n'));
+      else toast(res.error||'No se pudo eliminar','err');
+      return; }
+    FACS=FACS.filter(x=>x.fac_nro!==facNro);
       const idx=CTIPS.findIndex(x=>x.id===c.id);
       if(idx>=0) CTIPS.splice(idx,1);
       ctipSelIdx=null; renderCtip(); toast('Tipo eliminado','scs');
@@ -825,8 +829,7 @@ async function renderFacDetalle(f, vista) {
   // de la factura. Mismas condiciones que anular (sin CAE, sin cobros) más la
   // fecha. Permiso propio 'fac/eliminar', configurable en la pantalla de Permisos.
   const _puedeElim = (typeof puedeh==='function') && puedeh('fac','eliminar')
-    && !f.fac_cae && _saldoIgual
-    && (f.fac_fec||'').substring(0,7) === new Date().toISOString().substring(0,7);
+    && !f.fac_cae && (_saldoIgual || f.fac_anul);
   const anulInfo = f.fac_anul
     ? `<div style="background:#3a1a1a;border-radius:6px;padding:8px 12px;font-size:12px;color:#f87171;margin-bottom:8px;font-weight:600">
          🚫 COMPROBANTE ANULADO${f.fac_anul_por?` &nbsp;·&nbsp; por ${esc(f.fac_anul_por)}`:''}${f.fac_anul_fec?` el ${String(f.fac_anul_fec).substring(0,10).split('-').reverse().join('/')}`:''}
@@ -863,7 +866,7 @@ async function renderFacDetalle(f, vista) {
           ${_puedeAnular&&!sgvBtnOculto('fac-anular')?`<button onclick="facAnular('${f.fac_nro}')" class="btn" style="padding:5px 12px;font-size:12px;background:var(--red);color:#fff;white-space:nowrap">🚫 Anular</button>`:''}
           ${esFactura&&!sgvBtnOculto('fac-remito')?`<button onclick="if(typeof remAbrir==='function')remAbrir('${f.fac_nro}');else toast('Falta cargar remito.js','err')" class="btn" style="padding:5px 12px;font-size:12px;white-space:nowrap" title="Imprimir el remito preimpreso">🚚 Remito</button>`:''}
           ${esFactura&&!sgvBtnOculto('fac-firmar')?`<button onclick="facFirmar('${f.fac_nro}')" class="btn" style="padding:5px 12px;font-size:12px;white-space:nowrap;${(f.fac_preparo&&f.fac_controlo)?'background:#166534;color:#fff':''}" title="Preparó: ${esc(f.fac_preparo||'—')} · Controló: ${esc(f.fac_controlo||'—')}">✍ Firmar</button>`:''}
-          ${_puedeElim&&!sgvBtnOculto('fac-eliminar')?`<button onclick="facEliminar('${f.fac_nro}')" class="btn" style="padding:5px 12px;font-size:12px;background:#7f1d1d;color:#fff;white-space:nowrap" title="Borra el comprobante y libera el número. Sólo dentro del mes.">🗑 Eliminar</button>`:''}
+          ${_puedeElim&&!sgvBtnOculto('fac-eliminar')?`<button onclick="facEliminar('${f.fac_nro}')" class="btn" style="padding:5px 12px;font-size:12px;background:#7f1d1d;color:#fff;white-space:nowrap" title="Borra el comprobante y sus renglones y devuelve el stock. Sin CAE y sin cobros.">🗑 Eliminar</button>`:''}
           ${_facEsMax()?`<button onclick="facUtilidad('${f.fac_nro}')" class="btn" style="padding:5px 12px;font-size:12px;background:#0B6E85;color:#fff;white-space:nowrap" title="Utilidad de cada renglón y del comprobante (venta neta contra costo del despacho)">📈 Utilidad</button>`:''}
           </div>
         </div>
@@ -1147,20 +1150,23 @@ async function facEliminar(facNro){
   if(!f) return;
   const msg=`¿ELIMINAR el comprobante ${facNro}?\n\n`
     +`Se borra el comprobante y todos sus ítems, y el stock vuelve al artículo y al despacho.\n`
-    +`El número queda LIBRE y lo va a reutilizar el próximo comprobante.\n\n`
-    +`No queda ningún rastro. Si sólo querés dejarlo sin efecto, usá Anular.`;
+    +`El numerador NO cambia: si hace falta reutilizar el número, corregilo a mano en Tipos de Comprobantes.`;
   if(!confirm(msg)) return;
   if(!confirm(`Confirmá una vez más: ${facNro} se borra definitivamente.`)) return;
   try{
     const res=await apiPost('/facturas/eliminar',{fac_nro:facNro});
-    if(!res.ok){ toast(res.error||'No se pudo eliminar','err'); return; }
+    if(!res.ok){
+      if(res.detalle&&res.detalle.length) alert('⛔ No se pudo eliminar\n\n'+res.detalle.map(d=>`• ${d.art}: ${d.motivo||'?'}`).join('\n'));
+      else toast(res.error||'No se pudo eliminar','err');
+      return; }
+    FACS=FACS.filter(x=>x.fac_nro!==facNro);
     await facRefrescarNro(facNro);
     if(typeof reloadArts==='function'){ try{ await reloadArts(); }catch(_){} }
     facSelIdx=null;
     renderFac();
     const det=document.getElementById('fac-det');
     if(det) det.innerHTML='<div style="padding:24px;color:var(--t3);text-align:center">Comprobante eliminado</div>';
-    toast(`✓ ${facNro} eliminado — número liberado`,'scs');
+    toast(`✓ ${facNro} eliminado — stock devuelto`,'scs');
   }catch(e){ console.error('facEliminar:',e); toast('Error al eliminar: '+e.message,'err'); }
 }
 
