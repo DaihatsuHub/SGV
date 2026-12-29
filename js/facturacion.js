@@ -955,7 +955,7 @@ async function renderFacDetalle(f, vista) {
 
 // AUTORIZAR AFIP
 // Cartel de error de AFIP: muestra el mensaje original + una explicación clara.
-function facAfipError(rawMsg){
+function facAfipError(rawMsg, extra){
   const msg=String(rawMsg||'').trim();
   const low=msg.toLowerCase();
   let trad=null;
@@ -989,8 +989,10 @@ function facAfipError(rawMsg){
          <div style="font-size:13px;color:var(--t2,#bbb);line-height:1.5;margin-bottom:14px">${trad.d}</div>`:''}
          <div style="font-size:10px;color:var(--t3,#888);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Mensaje original de AFIP</div>
          <div style="background:var(--s3,#2a2a2e);border-radius:6px;padding:10px 12px;font-family:var(--mono,monospace);font-size:12px;color:var(--t1,#ddd);line-height:1.45;white-space:pre-wrap;word-break:break-word">${esc(msg)}</div>
+         ${_facAfipExistenteHtml(extra)}
        </div>
-       <div style="padding:0 16px 16px;display:flex;justify-content:flex-end">
+       <div style="padding:0 16px 16px;display:flex;justify-content:flex-end;gap:8px">
+         ${(extra&&extra.afip&&extra.afip.existente)?`<button id="afip-err-traer" class="btn pri" style="padding:7px 16px;font-size:13px">Grabar el CAE de ARCA</button>`:''}
          <button id="afip-err-ok" class="btn" style="padding:7px 16px;font-size:13px">Entendido</button>
        </div>
      </div>`;
@@ -999,6 +1001,8 @@ function facAfipError(rawMsg){
   function onKey(e){ if(e.key==='Escape') close(); }
   ov.querySelector('#afip-err-x').onclick=close;
   ov.querySelector('#afip-err-ok').onclick=close;
+  const bt=ov.querySelector('#afip-err-traer');
+  if(bt) bt.onclick=()=>{ close(); facAutorizarAfip(extra.facNro, true); };
   ov.onclick=(e)=>{ if(e.target===ov) close(); };
   document.addEventListener('keydown',onKey);
 }
@@ -1007,28 +1011,49 @@ function facAfipError(rawMsg){
 // grabada. Antes se componía acá (importes, tipo, punto de venta, CUIT del
 // receptor) y se mandaba directo a AFIP: el navegador decidía qué se declaraba
 // ante el organismo fiscal. Ahora sólo se dice QUÉ comprobante autorizar.
-async function facAutorizarAfip(facNro) {
+// El número ya está autorizado en ARCA (p. ej. lo hizo el DOS): se muestra lo que
+// tiene ARCA al lado de lo de SGV para que el usuario decida si graba ese CAE
+// (Ricardo, 29/12/2026). No se autoriza nada nuevo.
+function _facAfipExistenteHtml(extra){
+  const ex=extra&&extra.afip&&extra.afip.existente; if(!ex) return '';
+  const sg=extra.sgv||{};
+  const docTxt=(t,n)=>(String(t)==='80'?'CUIT ':String(t)==='96'?'DNI ':String(t)==='99'?'Cons. final ':'Doc '+t+' ')+(Number(n)?n:'');
+  const fila=(l,a,b)=>{ const dif=String(a)!==String(b);
+    return `<tr><td style="padding:4px 6px;color:var(--t3)">${l}</td><td style="padding:4px 6px;text-align:right">${esc(String(a))}</td><td style="padding:4px 6px;text-align:right;${dif?'color:var(--red);font-weight:700':''}">${esc(String(b))}</td></tr>`; };
+  return `<div style="margin-top:14px;font-size:13px;font-weight:700">Ese número ya está autorizado en ARCA</div>
+    <table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:6px">
+      <tr style="border-bottom:1px solid var(--b1)"><th></th><th style="text-align:right;padding:4px 6px">En ARCA</th><th style="text-align:right;padding:4px 6px">En SGV</th></tr>
+      ${fila('Fecha',ex.fecha,sg.fecha||'')}
+      ${fila('Total','$ '+fmt(ex.impTotal),'$ '+fmt(sg.impTotal))}
+      ${fila('Documento',docTxt(ex.docTipo,ex.docNro),docTxt(sg.docTipo,sg.docNro))}
+      ${fila('CAE',ex.cae,'—')}
+      ${fila('Vto. CAE',ex.caeVto,'—')}
+    </table>
+    <div style="font-size:12px;color:var(--t2);margin-top:8px;line-height:1.45">Si es el mismo comprobante (por ejemplo, ya autorizado desde el DOS), podés grabar en SGV el CAE que tiene ARCA. No se autoriza nada nuevo.</div>`;
+}
+
+async function facAutorizarAfip(facNro, traerExistente) {
   const f = FACS.find(x=>x.fac_nro===facNro);
   if (!f) { toast('Factura no encontrada','err'); return; }
   if (f.fac_cae) { toast('Esta factura ya tiene CAE','err'); return; }
   const btn = document.querySelector('button[onclick*="facAutorizarAfip"]');
   if (btn) { btn.disabled=true; btn.textContent='⏳ Autorizando...'; }
   try {
-    const data = await apiPost('/facturas/autorizar', { fac_nro: facNro });
-    if (!data.ok || !data.cae) throw new Error(data.error || 'AFIP no devolvió CAE');
+    const data = await apiPost('/facturas/autorizar', traerExistente ? { fac_nro: facNro, traerExistente: true } : { fac_nro: facNro });
+    if (!data.ok || !data.cae) { const er=new Error(data.error || 'AFIP no devolvió CAE'); er.afip=data.afip; er.sgv=data.sgv; throw er; }
     const idx = FACS.findIndex(x=>x.fac_nro===facNro);
     if (idx>=0) {
       FACS[idx].fac_cae     = data.cae;
       FACS[idx].fac_cae_vto = data.caeVto;
       FACS[idx].fac_afip_st = 'autorizado';
     }
-    toast(`✅ CAE obtenido: ${data.cae}`, 'scs');
+    toast(data.existente ? `✅ CAE de ARCA grabado: ${data.cae}` : `✅ CAE obtenido: ${data.cae}`, 'scs');
     renderFac();
     const fidx = filtFacs().findIndex(x=>x.fac_nro===facNro);
     if(fidx>=0) selFac(fidx);
   } catch(e) {
     console.error('facAutorizarAfip:', e);
-    facAfipError(e.message);
+    facAfipError(e.message, { afip: e.afip, sgv: e.sgv, facNro });
     if (btn) { btn.disabled=false; btn.textContent='⚡ Autorizar AFIP'; }
   }
 }
