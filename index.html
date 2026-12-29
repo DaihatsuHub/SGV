@@ -217,6 +217,7 @@
         <button class="dd-item" id="ddi-casc" onclick="showSubPage('util','casc')">📮 Casillas de correo</button>
         <button class="dd-item" id="ddi-bmail" onclick="showSubPage('util','bmail')">🔎 Buscar en mails</button>
         <button class="dd-item" id="ddi-meli" onclick="showSubPage('util','meli')">🟡 Mercado Libre</button>
+        <button class="dd-item" id="ddi-socios" onclick="showSubPage('util','socios')">🤝 Cuenta de Socios</button>
         <button class="dd-item" id="ddi-backup" onclick="utilRun(hacerBackup)">🗄️ Backup</button>
         <button class="dd-item" id="ddi-edd" onclick="showSubPage('util','edd')">🧮 Editor de datos</button>
       </div>
@@ -444,6 +445,67 @@
     <div id="crt-body" class="tbl-body"></div>
   </div>
   <div id="crt-tot" style="padding:6px 12px;font-size:12px;font-family:var(--mono)"></div>
+</div>
+
+<div class="page" id="page-socios">
+  <div class="toolbar">
+    <button class="btn pri" onclick="socAlta()">＋ Alta</button>
+    <button class="btn" onclick="socModif()">✏️ Modificar</button>
+    <button class="btn" onclick="socDuplicar()" title="Copia el movimiento elegido con la fecha de hoy">⧉ Duplicar</button>
+    <button class="btn dng" onclick="socBorrar()">✕ Baja</button>
+    <span class="tb-sep"></span>
+    <label style="font-size:12px;color:var(--t2)">Desde</label><input type="date" class="finp" id="soc-desde" style="width:140px" onchange="socPintar(true)">
+    <label style="font-size:12px;color:var(--t2)">Hasta</label><input type="date" class="finp" id="soc-hasta" style="width:140px" onchange="socPintar(true)">
+    <select class="fsel" id="soc-tipo" onchange="socPintar(true)"><option value="">Todos los tipos</option>
+      <option value="APORTE">Aporte</option><option value="RETIRO">Retiro</option><option value="FOB">FOB / pago a proveedor</option><option value="COMPRA">Compra</option>
+      <option value="DESPACHO">Gasto de despacho</option><option value="GASTO">Gasto</option><option value="COBRANZA">Cobranza</option><option value="OTRO">Otro</option></select>
+    <select class="fsel" id="soc-socio" onchange="socPintar(true)"><option value="">Todos los socios</option><option value="L">L</option><option value="M">M</option><option value="R">R</option></select>
+    <div class="srch-wrap"><span class="srch-ico">⌕</span>
+      <input class="srch" id="soc-q" placeholder="Concepto…" onfocus="this.select()" oninput="socPintar(true)">
+      <button class="srch-clr" onclick="clrSrch('soc-q',function(){socPintar(true)})" title="Limpiar">✕</button></div>
+    <div class="tb-dd-wrap" style="position:relative;display:inline-block">
+      <button class="btn" onclick="tbDd(this)">📤 Salidas/Informes ▾</button>
+      <div class="tb-dd-menu">
+        <button class="tb-dd-it" onclick="socImprimir()">🖨 Imprimir</button>
+        <button class="tb-dd-it" onclick="socExcel()">⬇ Excel</button>
+      </div></div>
+    <div class="spacer"></div><span id="soc-tot" style="font-size:13px;color:var(--t2)"></span>
+  </div>
+  <style>
+    #soc-body{max-height:calc(100vh - 210px);overflow:auto;border:1px solid var(--b1);border-radius:8px;background:var(--s1)}
+    .soc-t{width:100%;border-collapse:separate;border-spacing:0;font-size:12px}
+    .soc-t th{position:sticky;top:0;z-index:2;background:var(--s3);color:var(--t2);font-size:11px;text-align:left;padding:6px 8px;border-bottom:1px solid var(--b1)}
+    .soc-t td{padding:4px 8px;border-bottom:1px solid var(--b1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:420px;cursor:pointer}
+    .soc-t .r{text-align:right} .soc-t .c{text-align:center} .soc-t .m{font-family:var(--mono)}
+    .soc-t tfoot td{position:sticky;bottom:0;background:var(--s2);font-weight:700;border-top:2px solid var(--acc)}
+    .soc-t tr.soc-sel td{background:rgba(26,86,219,.18) !important}
+  </style>
+  <div id="soc-body"></div>
+</div>
+
+<div class="ov" id="ov-soc">
+  <div class="modal" style="width:620px;max-width:95vw">
+    <div class="mhd"><div class="mtit"><span id="soc-mtit">Nuevo movimiento</span></div><button class="mcls" onclick="closeOv('ov-soc')">✕</button></div>
+    <div class="mbdy">
+      <div class="frow">
+        <div class="fgrp"><label class="flbl2">Fecha *</label><input type="date" class="finp" id="sof-fecha"></div>
+        <div class="fgrp"><label class="flbl2">Tipo *</label><select class="finp" id="sof-tipo" onchange="socTipoCambio()">
+          <option value="APORTE">Aporte</option><option value="RETIRO">Retiro</option><option value="FOB">FOB / pago a proveedor</option><option value="COMPRA">Compra</option>
+          <option value="DESPACHO">Gasto de despacho</option><option value="GASTO">Gasto</option><option value="COBRANZA">Cobranza</option><option value="OTRO">Otro</option></select></div>
+        <div class="fgrp" id="sof-socio-w"><label class="flbl2">Socio</label><select class="finp" id="sof-socio"><option value="">Los 3</option><option value="L">L</option><option value="M">M</option><option value="R">R</option></select></div>
+      </div>
+      <div class="fgrp"><label class="flbl2">Concepto *</label><input class="finp" id="sof-concepto" maxlength="200" placeholder="Ej.: COMPRA 219 WATCHLAND FACTURA 9600"></div>
+      <div class="frow">
+        <div class="fgrp"><label class="flbl2">Importe $ *</label><input class="finp" id="sof-imp" inputmode="decimal" onfocus="this.select()" style="text-align:right"></div>
+        <div class="fgrp"><label class="flbl2">Va a</label><select class="finp" id="sof-col"><option value="aporte">Aporte / Retiro</option><option value="debe">Debe</option><option value="haber">Haber</option></select></div>
+        <div class="fgrp"><label class="flbl2">Cotización U$S</label><input class="finp" id="sof-cotiz" inputmode="decimal" onfocus="this.select()" style="text-align:right"></div>
+        <div class="fgrp"><label class="flbl2">C.Costos</label><input class="finp" id="sof-ccos" maxlength="10" style="text-transform:uppercase" placeholder="IMPA, CCAS…"></div>
+      </div>
+      <div class="fgrp"><label class="flbl2">Observaciones</label><input class="finp" id="sof-obs"></div>
+      <div style="font-size:11px;color:var(--t3)">Los retiros se graban en negativo. Saldo = anterior + aporte − debe + haber.</div>
+    </div>
+    <div class="mft"><button class="btn" onclick="closeOv('ov-soc')">Cancelar</button><button class="btn pri" onclick="socGuardar()">💾 Grabar</button></div>
+  </div>
 </div>
 
 <div class="page" id="page-regc">
@@ -2811,6 +2873,7 @@
 </div>
 
 <script src="js/supabase-client.js"></script>
+<script src="js/socios.js?v=1"></script>
 <script src="js/api.js?v=3"></script>
 <script src="js/progreso.js?v=2"></script>
 <script src="js/sgvprint.js?v=20"></script>
@@ -2824,7 +2887,7 @@
 <script src="js/ui.js?v=21"></script>
 <script src="js/listamovil.js?v=1"></script>
 <script src="js/columnas.js?v=7"></script>
-<script src="js/nav.js?v=11"></script>
+<script src="js/nav.js?v=12"></script>
 <script src="js/articulos.js?v=12"></script>
 <script src="js/clientes.js?v=4"></script>
 <script src="js/tablas.js?v=4"></script>
@@ -2834,7 +2897,7 @@
 <script src="js/buscamail.js?v=2"></script>
 <script src="js/reglas.js?v=3"></script>
 <script src="js/reglas2.js?v=4"></script>
-<script src="js/permisos.js?v=13"></script>
+<script src="js/permisos.js?v=14"></script>
 <script src="js/facturacion.js?v=19"></script>
 <script src="js/mailpdf.js?v=4"></script>
 <script src="js/despachos.js?v=6"></script>

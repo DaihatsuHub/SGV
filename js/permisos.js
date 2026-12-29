@@ -221,6 +221,7 @@ const MENU_DEF = [
     { id:'ddi-casc',   nivelMin:88,    label:'📮 Casillas de correo' },
     { id:'ddi-bmail',  nivelMin:88,    label:'🔎 Buscar en mails' },
     { id:'ddi-meli',   nivelMin:99,    label:'🟡 Mercado Libre' },
+    { id:'ddi-socios', mod:'socios',   label:'🤝 Cuenta de Socios' },   // lo habilita "Qué ve cada grupo" (arranca apagado)
     { id:'ddi-backup', mod:'backup',   label:'🗄️ Backup' },
     { id:'ddi-edd',    nivelMin:99,    label:'🧮 Editor de datos' },
   ]},
