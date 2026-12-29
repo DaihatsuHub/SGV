@@ -456,18 +456,17 @@
     <span class="tb-sep"></span>
     <label style="font-size:12px;color:var(--t2)">Desde</label><input type="date" class="finp" id="soc-desde" style="width:140px" onchange="socPintar(true)">
     <label style="font-size:12px;color:var(--t2)">Hasta</label><input type="date" class="finp" id="soc-hasta" style="width:140px" onchange="socPintar(true)">
-    <select class="fsel" id="soc-tipo" onchange="socPintar(true)"><option value="">Todos los tipos</option>
-      <option value="APORTE">Aporte</option><option value="RETIRO">Retiro</option><option value="FOB">FOB / pago a proveedor</option><option value="COMPRA">Compra</option>
-      <option value="DESPACHO">Gasto de despacho</option><option value="GASTO">Gasto</option><option value="COBRANZA">Cobranza</option><option value="OTRO">Otro</option></select>
-    <select class="fsel" id="soc-socio" onchange="socPintar(true)"><option value="">Todos los socios</option><option value="L">L</option><option value="M">M</option><option value="R">R</option></select>
+    <select class="fsel" id="soc-rubro" onchange="socPintar(true)"><option value="">Todos los rubros</option></select>
     <div class="srch-wrap"><span class="srch-ico">⌕</span>
       <input class="srch" id="soc-q" placeholder="Concepto…" onfocus="this.select()" oninput="socPintar(true)">
       <button class="srch-clr" onclick="clrSrch('soc-q',function(){socPintar(true)})" title="Limpiar">✕</button></div>
     <div class="tb-dd-wrap" style="position:relative;display:inline-block">
       <button class="btn" onclick="tbDd(this)">📤 Salidas/Informes ▾</button>
       <div class="tb-dd-menu">
-        <button class="tb-dd-it" onclick="socImprimir()">🖨 Imprimir</button>
-        <button class="tb-dd-it" onclick="socExcel()">⬇ Excel</button>
+        <button class="tb-dd-it" onclick="socResumen()">📊 Cuadro resumen por rubro</button>
+        <button class="tb-dd-it" onclick="socImprimir()">🖨 Imprimir (lo filtrado)</button>
+        <button class="tb-dd-it" onclick="socExcel()">⬇ Excel (lo filtrado)</button>
+        <button class="tb-dd-it" style="border-top:1px solid var(--b1)" onclick="socRubros()">🗂 Tabla de rubros</button>
       </div></div>
     <div class="spacer"></div><span id="soc-tot" style="font-size:13px;color:var(--t2)"></span>
   </div>
@@ -489,20 +488,18 @@
     <div class="mbdy">
       <div class="frow">
         <div class="fgrp"><label class="flbl2">Fecha *</label><input type="date" class="finp" id="sof-fecha"></div>
-        <div class="fgrp"><label class="flbl2">Tipo *</label><select class="finp" id="sof-tipo" onchange="socTipoCambio()">
-          <option value="APORTE">Aporte</option><option value="RETIRO">Retiro</option><option value="FOB">FOB / pago a proveedor</option><option value="COMPRA">Compra</option>
-          <option value="DESPACHO">Gasto de despacho</option><option value="GASTO">Gasto</option><option value="COBRANZA">Cobranza</option><option value="OTRO">Otro</option></select></div>
+        <div class="fgrp" style="flex:2"><label class="flbl2">Rubro *</label><select class="finp" id="sof-rubro" onchange="socRubroCambio()"></select></div>
         <div class="fgrp" id="sof-socio-w"><label class="flbl2">Socio</label><select class="finp" id="sof-socio"><option value="">Los 3</option><option value="L">L</option><option value="M">M</option><option value="R">R</option></select></div>
       </div>
       <div class="fgrp"><label class="flbl2">Concepto *</label><input class="finp" id="sof-concepto" maxlength="200" placeholder="Ej.: COMPRA 219 WATCHLAND FACTURA 9600"></div>
       <div class="frow">
         <div class="fgrp"><label class="flbl2">Importe $ *</label><input class="finp" id="sof-imp" inputmode="decimal" onfocus="this.select()" style="text-align:right"></div>
-        <div class="fgrp"><label class="flbl2">Va a</label><select class="finp" id="sof-col"><option value="aporte">Aporte / Retiro</option><option value="debe">Debe</option><option value="haber">Haber</option></select></div>
+        <div class="fgrp"><label class="flbl2">Va a</label><div id="sof-col" style="padding:7px 2px;font-size:13px;font-weight:600;color:var(--acc)">—</div></div>
         <div class="fgrp"><label class="flbl2">Cotización U$S</label><input class="finp" id="sof-cotiz" inputmode="decimal" onfocus="this.select()" style="text-align:right"></div>
         <div class="fgrp"><label class="flbl2">C.Costos</label><input class="finp" id="sof-ccos" maxlength="10" style="text-transform:uppercase" placeholder="IMPA, CCAS…"></div>
       </div>
       <div class="fgrp"><label class="flbl2">Observaciones</label><input class="finp" id="sof-obs"></div>
-      <div style="font-size:11px;color:var(--t3)">Los retiros se graban en negativo. Saldo = anterior + aporte − debe + haber.</div>
+      <div style="font-size:11px;color:var(--t3)">La columna la decide el rubro (los retiros van en negativo). Saldo = anterior + aporte − debe + haber.</div>
     </div>
     <div class="mft"><button class="btn" onclick="closeOv('ov-soc')">Cancelar</button><button class="btn pri" onclick="socGuardar()">💾 Grabar</button></div>
   </div>
@@ -2873,7 +2870,7 @@
 </div>
 
 <script src="js/supabase-client.js"></script>
-<script src="js/socios.js?v=1"></script>
+<script src="js/socios.js?v=2"></script>
 <script src="js/api.js?v=3"></script>
 <script src="js/progreso.js?v=2"></script>
 <script src="js/sgvprint.js?v=20"></script>
