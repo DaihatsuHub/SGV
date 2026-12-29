@@ -325,6 +325,8 @@ async function _reciOpenEditor(){
   { const cv=document.getElementById('rf-chqvar'); if(cv) cv.value='0,00'; }
   document.getElementById('rf-ajuste').value='0,00';
   try{
+    // Facturas del cliente frescas: hacen falta para ver lo que adeuda (Ricardo, 29/12/2026)
+    if(!_reciReadonly){ try{ await ensureFacturas(); await facRefrescarCliente(rc.cliente); }catch(e){ console.error('reciModif facturas:',e); } }
     const items=await sbGet('recibo_items',`recibo_id=eq.${rc.id}&order=id.asc`);
     const esAC = it => (it.a_cuenta===true) || ((it.comprobante||'')==='A/CUENTA');
     _reciDeud=items.filter(it=>!esAC(it)).map(it=>{
