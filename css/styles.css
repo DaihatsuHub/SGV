@@ -1,4 +1,5 @@
 :root {
+  --cebra:rgba(26,86,219,.06);   /* fondo de las filas pares en informes (cebrado) */
   --bg:#e8eef7; --s1:#ffffff; --s2:#f0f4fb; --s3:#e2eaf5;
   --b1:#c5d3e8; --b2:#a8bcda; --b3:#7a9cc4;
   --acc:#1a56db; --acc2:#1341b0;
@@ -299,3 +300,8 @@ body{font-family:var(--sans);background:var(--bg);color:var(--txt);min-height:10
     gap:3px;padding-left:4px;padding-right:4px;font-size:11px}
   #ctacte-body .cc-comp{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
+
+/* CEBRADO de informes (Ricardo, 29/12/2026): filas alternadas + resalte al pasar el mouse.
+   Para cualquier tabla de informe: class="sgv-cebra" en la tabla (o sgv-fila en cada <tr>). */
+.sgv-cebra tbody tr:nth-child(even){background:var(--cebra)}
+.sgv-cebra tbody tr:hover, tr.sgv-fila:hover{background:rgba(26,86,219,.13) !important}
