@@ -636,22 +636,22 @@ function renderReciDeud(){
       // SÓLO CONTABLE (ej. HA6): sin parte real; se ve y se carga sólo lo contable
       const v=`<span style="text-align:right;color:var(--t3)">—</span>`;
       return `<div onclick="reciAplicarFila(${i})" title="Comprobante sólo contable: clic para aplicar" style="display:grid;grid-template-columns:${RECI_DEUD_TPL};white-space:nowrap;gap:6px;align-items:center;padding:4px 8px;border-bottom:1px solid var(--b1);font-size:12px;font-family:var(--mono);cursor:pointer">
-        <span style="color:var(--acc)">${_reciTacho(d,i)}${esc(d.fac_nro)} <span style="font-size:9px;background:#3b2a5c;color:#e9d5ff;padding:0 4px;border-radius:3px">CONT</span></span>
+        <span style="color:var(--acc)">${esc(d.fac_nro)} <span style="font-size:9px;background:#3b2a5c;color:#e9d5ff;padding:0 4px;border-radius:3px">CONT</span></span>
         <span style="color:var(--t2)">${fec}</span>
         ${v}${v}${v}${v}${v}
         <span style="text-align:right;color:var(--txt);font-weight:600">$ ${reciFmt(sAfip)}</span>
-        <input type="text" value="${reciFmt(d.abona||0)}" onclick="event.stopPropagation()" onchange="reciAbonaSoloInput(${i},this.value)" onfocus="this.select()" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}" style="text-align:right;font-family:var(--mono);font-size:12px;height:24px;background:#3b2a5c;color:#e9d5ff;border-color:#6d28d9">
+        <span style="display:flex;align-items:center;gap:2px;min-width:0"><input type="text" value="${reciFmt(d.abona||0)}" onclick="event.stopPropagation()" onchange="reciAbonaSoloInput(${i},this.value)" onfocus="this.select()" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}" style="flex:1;min-width:0;text-align:right;font-family:var(--mono);font-size:12px;height:24px;background:#3b2a5c;color:#e9d5ff;border-color:#6d28d9">${_reciTacho(d,i)}</span>
       </div>`;
     }
     const _tagP = d._percep ? ` <span style="font-size:9px;background:#0f766e;color:#fff;padding:0 4px;border-radius:3px" title="Percepciones en pesos de esta factura">PERCEP</span>` : '';
     return `<div onclick="reciAplicarFila(${i})" title="Clic para aplicar: ofrece el saldo del comprobante o lo que falta del saldo a aplicar" style="display:grid;grid-template-columns:${RECI_DEUD_TPL};white-space:nowrap;gap:6px;align-items:center;padding:4px 8px;border-bottom:1px solid var(--b1);font-size:12px;font-family:var(--mono);cursor:pointer">
-      <span style="color:var(--acc)">${_reciTacho(d,i)}${esc(d.fac_nro)}${_tagP}</span>
+      <span style="color:var(--acc)">${esc(d.fac_nro)}${_tagP}</span>
       <span style="color:var(--t2)">${fec}</span>
       <span style="text-align:right">${esc(d.simbolo)} ${reciFmt(d.saldo_orig)}</span>
       <span style="text-align:right;color:var(--t3)">${esc(d.simbolo)} ${reciFmt(d.abona_orig)}</span>
       ${cotizCell}
       <span style="text-align:right">$ ${reciFmt(d.saldo)}</span>
-      <input type="text" value="${reciFmt(d.abona)}" onclick="event.stopPropagation()" onchange="reciAbonaInput(${i},this.value)" onfocus="this.select()" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}" style="text-align:right;font-family:var(--mono);font-size:12px;height:24px;background:var(--s3)">
+      <span style="display:flex;align-items:center;gap:2px;min-width:0"><input type="text" value="${reciFmt(d.abona)}" onclick="event.stopPropagation()" onchange="reciAbonaInput(${i},this.value)" onfocus="this.select()" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}" style="flex:1;min-width:0;text-align:right;font-family:var(--mono);font-size:12px;height:24px;background:var(--s3)">${_reciTacho(d,i)}</span>
       <span style="text-align:right;color:${sAfip>0?'var(--t2)':'var(--t3)'}">${sAfip>0?'$ '+reciFmt(sAfip):'—'}</span>
       ${cellAfip}
     </div>`;
@@ -725,8 +725,10 @@ function reciAbonaSoloInput(i,val){
 }
 // 🗑 en el renglón: deja en 0 lo aplicado a ese comprobante (Ricardo, 29/12/2026)
 function _reciTacho(d,i){
-  if(_reciReadonly || !((Number(d.abona)||0)>0 || (Number(d.abona_afip)||0)>0)) return '';
-  return `<button type="button" tabindex="-1" title="Poner en 0 lo aplicado a este comprobante" onclick="event.stopPropagation();reciAbonaCero(${i})" style="background:none;border:none;cursor:pointer;padding:0 4px 0 0;font-size:13px;line-height:1">🗑</button>`;
+  if(_reciReadonly) return '';
+  const hay=(Number(d.abona)||0)>0 || (Number(d.abona_afip)||0)>0;
+  // Siempre ocupa su lugar (alineado); sólo se ve y funciona si hay algo aplicado
+  return `<button type="button" tabindex="-1" title="Desaplicar: poner en 0 lo aplicado a este comprobante" onclick="event.stopPropagation();reciAbonaCero(${i})" style="background:none;border:none;cursor:pointer;padding:0 2px;font-size:15px;line-height:1;flex:0 0 auto;${hay?'':'visibility:hidden'}">🗑</button>`;
 }
 function reciAbonaCero(i){
   const d=_reciDeud[i]; if(!d) return;
