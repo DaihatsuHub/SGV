@@ -193,10 +193,28 @@ function vmesRender(rows, months){
            <span style="text-align:right;font-family:var(--mono)">${reciFmt(r.gas2)}</span>
            <span style="text-align:right;font-family:var(--mono)">${reciFmt(r.costo)}</span>`}`}
     </div>`;
-  }).join('');
+  }).join('') + _vmesTotales(rows, months, grid, filt, numF);
   // Títulos alineados con los datos aunque aparezca la barra de desplazamiento
   head.style.paddingRight=(12 + body.offsetWidth - body.clientWidth)+'px';
   head.scrollLeft=body.scrollLeft;
+}
+
+// Renglón de TOTALES al pie, siempre visible (Ricardo, 29/12/2026). Se suman
+// las cantidades (meses, total, stock, REPO, último ingreso); precio, FOB,
+// gasto y costo son unitarios y no se suman.
+function _vmesTotales(rows, months, grid, filt, numF){
+  const sm=months.map((_,i)=>rows.reduce((s,r)=>s+(r.mes[i]||0),0));
+  const S=k=>rows.reduce((s,r)=>s+(Number(r[k])||0),0);
+  const c=v=>`<span style="text-align:right;font-family:var(--mono);font-weight:700">${v?numF(v):''}</span>`;
+  return `<div class="tr-art" style="grid-template-columns:${grid};position:sticky;bottom:0;z-index:2;background:var(--s2,#eef2fb);border-top:2px solid var(--acc);font-weight:700">
+    <span>TOTAL</span>
+    ${sm.map(c).join('')}
+    ${filt
+      ? c(sm.reduce((a,b)=>a+b,0))+'<span></span>'
+      : c(S('stock'))+c(S('repo'))
+        +`<span style="display:flex;justify-content:flex-end;font-family:var(--mono);font-weight:700;padding:0 6px">${S('ding')?numF(S('ding')):''}</span>`
+        +'<span></span>'+(_vmesCostoOculto?'':'<span></span><span></span><span></span>')}
+  </div>`;
 }
 
 // Pide un número en un cartel central (Enter acepta, Esc cancela). Devuelve null si cancela.
