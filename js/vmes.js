@@ -165,7 +165,7 @@ function vmesRender(rows, months){
   const filt=_vmesFiltrado;
   const grid = filt
     ? `120px ${months.map(()=>'58px').join(' ')} 72px 100px`
-    : `120px ${months.map(()=>'58px').join(' ')} 72px 64px 132px 100px${_vmesCostoOculto?'':' 78px 70px 92px'}`;   // FOB/gasto/costo sólo si el grupo los ve
+    : `120px ${months.map(()=>'58px').join(' ')} 72px 64px 132px 100px${_vmesCostoOculto?'':' 78px 70px 92px 110px'}`;   // FOB/gasto/costo sólo si el grupo los ve
   head.style.gridTemplateColumns=grid;
   head.innerHTML=
     // La MARCA no se muestra en la grilla, sólo en el Excel (Ricardo, Dic 2026)
@@ -173,7 +173,7 @@ function vmesRender(rows, months){
     + months.map(m=>`<span style="text-align:right">${m.label}</span>`).join('')
     + (filt
         ? `<span style="text-align:right">Total</span><span style="text-align:right">Precio</span>`
-        : `<span style="text-align:right">Stock</span><span style="text-align:right;background:#000;color:#fff;font-weight:700;padding:0 4px;border-radius:2px">REPO</span><span style="text-align:center;background:#0a3d6b;color:#fff;font-weight:700;padding:0 4px;border-radius:2px" title="Fecha y cantidad del último ingreso">Último Ingreso</span><span style="text-align:right">Precio</span>${_vmesCostoOculto?'':'<span style="text-align:right">FOB</span><span style="text-align:right">Gasto2</span><span style="text-align:right">Costo2</span>'}`);
+        : `<span style="text-align:right">Stock</span><span style="text-align:right;background:#000;color:#fff;font-weight:700;padding:0 4px;border-radius:2px">REPO</span><span style="text-align:center;background:#0a3d6b;color:#fff;font-weight:700;padding:0 4px;border-radius:2px" title="Fecha y cantidad del último ingreso">Último Ingreso</span><span style="text-align:right">Precio</span>${_vmesCostoOculto?'':'<span style="text-align:right">FOB</span><span style="text-align:right">Gasto2</span><span style="text-align:right">Costo2</span><span style="text-align:right" title="Costo2 × Stock">Total</span>'}`);
   if(!rows.length){ body.innerHTML='<div class="empty">Sin resultados — probá otras marcas, otro cliente o más meses.</div>'; return; }
   const numF=v=>(v||0).toLocaleString('es-AR');
   const fdate=d=>{ if(!d) return ''; const p=d.substring(0,10).split('-'); return p.length===3?`${p[2]}/${p[1]}/${p[0].slice(-2)}`:''; };
@@ -191,7 +191,8 @@ function vmesRender(rows, months){
            <span style="text-align:right;font-family:var(--mono)">${reciFmt(r.precio)}</span>
            ${_vmesCostoOculto?'':`<span style="text-align:right;font-family:var(--mono)">${reciFmt(r.fob)}</span>
            <span style="text-align:right;font-family:var(--mono)">${reciFmt(r.gas2)}</span>
-           <span style="text-align:right;font-family:var(--mono)">${reciFmt(r.costo)}</span>`}`}
+           <span style="text-align:right;font-family:var(--mono)">${reciFmt(r.costo)}</span>
+           <span style="text-align:right;font-family:var(--mono);font-weight:600">${(r.costo&&r.stock)?reciFmt((Number(r.costo)||0)*(Number(r.stock)||0)):''}</span>`}`}
     </div>`;
   }).join('') + _vmesTotales(rows, months, grid, filt, numF);
   // Títulos alineados con los datos aunque aparezca la barra de desplazamiento
@@ -213,7 +214,8 @@ function _vmesTotales(rows, months, grid, filt, numF){
       ? c(sm.reduce((a,b)=>a+b,0))+'<span></span>'
       : c(S('stock'))+c(S('repo'))
         +`<span style="display:flex;justify-content:flex-end;font-family:var(--mono);font-weight:700;padding:0 6px">${S('ding')?numF(S('ding')):''}</span>`
-        +'<span></span>'+(_vmesCostoOculto?'':'<span></span><span></span><span></span>')}
+        +'<span></span>'+(_vmesCostoOculto?'':'<span></span><span></span><span></span>'
+          +`<span style="text-align:right;font-family:var(--mono);font-weight:700">${reciFmt(rows.reduce((s,r)=>s+(Number(r.costo)||0)*(Number(r.stock)||0),0))}</span>`)}
   </div>`;
 }
 
