@@ -1083,7 +1083,7 @@ function _futPintar(soloTabla){
   const tu=tv-tc, tm=tv?tu/tv*100:null;
   const tabla=`<table id="fut-tabla" class="fut-t"><thead><tr>
       <th>Artículo</th><th>Descripción</th><th class="r">Cant.</th><th class="r">Precio unit. ${esc(S)}</th><th class="r">Venta ${esc(S)}</th>
-      <th class="r">Costo despacho</th><th class="r">Costo unit. ${esc(S)}</th><th class="r">Costo ${esc(S)}</th><th class="r">Utilidad ${esc(S)}</th><th class="r">%</th></tr></thead>
+      <th class="r">Costo despacho</th><th class="r">Costo unit. ${esc(S)}</th><th class="r">Costo ${esc(S)}</th><th class="r">Utilidad ${esc(S)}</th><th class="r" title="Ganancia sobre la venta: (venta − costo) ÷ venta">% s/venta</th></tr></thead>
     <tbody>${filas}</tbody>
     <tfoot><tr><td>TOTAL</td><td></td><td></td><td></td><td class="r fut-mono">${F(tv)}</td><td></td><td></td><td class="r fut-mono">${F(tc)}</td>
       <td class="r fut-mono" style="color:${col(tu)}">${F(tu)}</td><td class="r fut-mono" style="color:${col(tm)}">${P(tm)}</td></tr></tfoot></table>`;
