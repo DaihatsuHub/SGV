@@ -60,7 +60,10 @@
     if (o === 'modal') { actual = null; nav.style.display = 'none'; return; }
     actual = o;
     nav.style.display = actual ? 'flex' : 'none';
+    const antes = document.body.classList.contains('sgv-snav-on');
     document.body.classList.toggle('sgv-snav-on', !!actual);
+    // Las grillas que se ajustan al ancho (p. ej. Cartera) se recalculan con el margen nuevo
+    if (antes !== !!actual) setTimeout(() => dispatchEvent(new Event('resize')), 0);
     if (actual) {
       bUp.disabled = actual.scrollTop <= 2;
       bDn.disabled = actual.scrollTop + actual.clientHeight >= actual.scrollHeight - 2;
