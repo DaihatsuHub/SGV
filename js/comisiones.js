@@ -112,7 +112,9 @@ function _coPintar(){
   const totGral={cc:{},cobrado:0,base:0,comision:0};
   for(const v of Object.keys(porVend).sort((a,b)=>porVend[a].det.localeCompare(porVend[b].det))){
     const g=porVend[v];
-    html+=`<div class="co-vend" style="grid-column:1/-1">${_coEsc(v)} — ${_coEsc(g.det)}</div>`;
+    // ✉ si el vendedor tiene mail: le manda SU liquidación (Ricardo, 30/12/2026)
+    const _vm=(typeof sgvBtnOculto==='function' && sgvBtnOculto('com-mail')) ? '' : _coVendMail(v);
+    html+=`<div class="co-vend" style="grid-column:1/-1;display:flex;align-items:center;gap:10px">${_coEsc(v)} — ${_coEsc(g.det)}${_vm?` <button type="button" class="btn" onclick="comMailVend('${_coEsc(v)}')" title="Enviar la liquidación a ${_coEsc(_vm)}" style="padding:1px 9px;font-size:15px;line-height:1.3">✉</button><span style="font-size:11px;font-weight:400;color:var(--t3);text-transform:none">${_coEsc(_vm)}</span>`:''}</div>`;
     html+=g.filas.map(x=>fila(x)).join('');
     // Subtotal del vendedor
     const sub={cc:{},cobrado:0,base:0,comision:0};
@@ -141,6 +143,38 @@ function _coPintar(){
   </div>`;
 
   body.innerHTML=aviso+html;
+}
+
+function _coVendMail(v){
+  const vd=(typeof TABLAS!=='undefined') ? (TABLAS['VEND']||[]).find(x=>String(x.CODIGO||'').trim()===String(v).trim()) : null;
+  return String(vd?.MAIL||'').trim();
+}
+// Mandar por mail la liquidación de UN vendedor, en PDF
+function comMailVend(v){
+  if(!_comData){ toast('Consultá primero','err'); return; }
+  const D=_comData, CC=D.centros||[], g=_coAgrupado().find(x=>String(x.vend)===String(v));
+  if(!g){ toast('Ese vendedor no tiene cobranzas en el período','err'); return; }
+  const mail=_coVendMail(v); if(!mail){ toast('El vendedor no tiene mail cargado','err'); return; }
+  const per=`Período ${_coFecha(D.desde)} a ${_coFecha(D.hasta)} · sobre lo cobrado, neto de IVA y percepciones, en pesos`;
+  const th=`<tr><th>Fecha</th><th>Cliente</th><th>Factura</th><th class="r">Cobrado</th><th class="r">S/Impuestos</th><th class="r">%</th>`
+    + CC.map(c=>`<th class="r cc">${_coEsc(c)}</th>`).join('') + `<th class="r">Total comisión</th></tr>`;
+  const sub=_coSuma(g.filas, CC);
+  const filas=g.filas.map(x=>`<tr><td>${_coFecha(x.fecha)}</td><td class="cond">${_coEsc(x.cliente||'')}</td>
+      <td>${_coEsc(x.comprobante)}</td><td class="r">${_coFmt(x.cobrado)}</td><td class="r">${_coFmt(x.base)}</td><td class="r">${_coFmt(x.pct)}</td>
+      ${CC.map(c=>`<td class="r cc">${x.cc&&x.cc[c]?_coFmt(x.cc[c]):''}</td>`).join('')}
+      <td class="r">${_coFmt(x.comision)}</td></tr>`).join('');
+  const cuerpo=`<table><thead>${th}</thead><tbody>${filas}
+      <tr class="fin"><td colspan="3"><b>TOTAL</b></td><td class="r">${_coFmt(sub.cobrado)}</td><td class="r">${_coFmt(sub.base)}</td><td></td>
+      ${CC.map(c=>`<td class="r cc">${sub.cc[c]?_coFmt(sub.cc[c]):''}</td>`).join('')}
+      <td class="r"><b>${_coFmt(sub.comision)}</b></td></tr></tbody></table>`;
+  const per2=`${_coFecha(D.desde)} al ${_coFecha(D.hasta)}`;
+  sgvMailListado({ empresas:['H','T'], empresa:'H', para:mail, titulo:'Liquidación de comisiones', nro:'',
+    asunto:`Liquidación de comisiones ${per2} — ${String(g.det).trim()}`,
+    archivo:`Comisiones_${String(v).trim()}_${D.desde}_${D.hasta}.pdf`, referencia:`COMI ${String(v).trim()} ${D.hasta}`,
+    texto:`Hola ${String(g.det).trim()}:\nTe enviamos adjunta tu liquidación de comisiones del ${per2}.\nTotal comisión: $ ${_coFmt(sub.comision)}.\nSaludos.`,
+    print:{ titulo:`Liquidación de Comisiones — ${String(v).trim()} · ${String(g.det).trim()}`, subtitulo:per,
+      estilos:`td.cc,th.cc{color:#6A5BD0} td.cond{font-family:'IBM Plex Sans Condensed','Arial Narrow',sans-serif;font-stretch:condensed}`,
+      cuerpo } });
 }
 
 /* ─────────── Imprimir ─────────── */

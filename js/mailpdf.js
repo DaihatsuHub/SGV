@@ -61,9 +61,9 @@ function _mpForm(win, o, armarPdf){
     <label style="font-size:12px;color:#555">Asunto</label>
     <input id="mp-asunto" style="${inp}" value="${_mpEsc(o.asunto||ref)}">
     <label style="font-size:12px;color:#555">Mensaje</label>
-    <textarea id="mp-texto" rows="4" style="${inp};resize:vertical">Estimado cliente${o.razon?' ('+_mpEsc(String(o.razon).trim())+')':''}:
+    <textarea id="mp-texto" rows="4" style="${inp};resize:vertical">${o.texto!=null?_mpEsc(o.texto):`Estimado cliente${o.razon?' ('+_mpEsc(String(o.razon).trim())+')':''}:
 Le enviamos adjunto ${_mpEsc(nro?tit.toLowerCase()+' '+nro:'su '+tit.toLowerCase())}.
-Saludos cordiales.</textarea>
+Saludos cordiales.`}</textarea>
     <div id="mp-est" style="font-size:12px;min-height:16px;margin-bottom:8px"></div>
     <div style="text-align:right">
       <button id="mp-cancel" style="padding:6px 14px;background:#666;color:#fff;border:none;border-radius:4px;cursor:pointer;margin-right:6px">Cancelar</button>

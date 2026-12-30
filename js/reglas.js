@@ -64,7 +64,8 @@ const REGL_BTN_DIN = { fac:[['fac-afip','⚡ Autorizar AFIP'],['fac-imprimir','�
    ['fac-remito','🚚 Remito'],['fac-firmar','✍ Firmar'],['fac-comentario','💬 Comentario'],
    ['fac-borrador','📄 Factura de Borrador (al cargar)'],['fac-importar','📥 Importar Excel (al cargar)'],
    ['fac-utilidad','📈 Utilidad']],
-  usua:[['usua-miclave','🔑 Cambiar mi propia clave']] };
+  usua:[['usua-miclave','🔑 Cambiar mi propia clave']],
+  com:[['com-mail','✉ Enviar liquidación por mail']] };
 
 function reglPantallas(){
   if(typeof r2Menus==='function') return r2Menus().flatMap(m=>m.subs.map(p=>({ ...p, menu:m.menu })));
