@@ -88,7 +88,8 @@ function renderDesp() {
     return;
   }
   const list  = filtDesps();
-  const cols  = getActiveCols('desp');
+  // Fecha siempre a la izquierda, aunque haya un orden de columnas guardado (Ricardo, 30/12/2026)
+  const cols  = (()=>{ const c=getActiveCols('desp'); const i=c.findIndex(x=>x.field==='DEP_FEC'); return i>0?[c[i],...c.slice(0,i),...c.slice(i+1)]:c; })();
   const gridTpl = cols.map(c => c.width||'1fr').join(' ');
 
   // Actualizar selector de despacho
