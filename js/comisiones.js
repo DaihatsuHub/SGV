@@ -152,7 +152,8 @@ function _coVendMail(v){
 // Mandar por mail la liquidación de UN vendedor, en PDF
 function comMailVend(v){
   if(!_comData){ toast('Consultá primero','err'); return; }
-  const D=_comData, CC=D.centros||[], g=_coAgrupado().find(x=>String(x.vend)===String(v));
+  // Al vendedor NO se le manda la apertura por centro de costos, sólo el total (Ricardo, 30/12/2026)
+  const D=_comData, CC=[], g=_coAgrupado().find(x=>String(x.vend)===String(v));
   if(!g){ toast('Ese vendedor no tiene cobranzas en el período','err'); return; }
   const mail=_coVendMail(v); if(!mail){ toast('El vendedor no tiene mail cargado','err'); return; }
   const per=`Período ${_coFecha(D.desde)} a ${_coFecha(D.hasta)} · sobre lo cobrado, neto de IVA y percepciones, en pesos`;
@@ -173,7 +174,7 @@ function comMailVend(v){
     archivo:`Comisiones_${String(v).trim()}_${D.desde}_${D.hasta}.pdf`, referencia:`COMI ${String(v).trim()} ${D.hasta}`,
     texto:`Hola ${String(g.det).trim()}:\nTe enviamos adjunta tu liquidación de comisiones del ${per2}.\nTotal comisión: $ ${_coFmt(sub.comision)}.\nSaludos.`,
     print:{ titulo:`Liquidación de Comisiones — ${String(v).trim()} · ${String(g.det).trim()}`, subtitulo:per,
-      estilos:`td.cc,th.cc{color:#6A5BD0} td.cond{font-family:'IBM Plex Sans Condensed','Arial Narrow',sans-serif;font-stretch:condensed}`,
+      estilos:`td.cond{font-family:'IBM Plex Sans Condensed','Arial Narrow',sans-serif;font-stretch:condensed}`,
       cuerpo } });
 }
 
