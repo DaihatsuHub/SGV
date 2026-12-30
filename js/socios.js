@@ -28,6 +28,10 @@ async function renderSocios(){
     socPintar(true);
   }catch(e){ body.innerHTML='<div class="empty" style="margin-top:40px">⚠️ '+esc(e.message)+'</div>'; }
 }
+// Conceptos mensuales destacados (Ricardo, 30/12/2026): un color por negocio
+// (HD azul, Impacto violeta, Calculadoras verde); cobranzas más fuerte que gastos.
+const _SOC_COLOR = { COB_HD:'#cfe0fb', GAS_HD:'#e8f0fd', COB_HI:'#e3d5f8', GAS_HI:'#f2ebfc', COB_CALC:'#cdeedd', GAS_CALC:'#e9f7ef' };
+const _socBg = r => _SOC_COLOR[r] ? `background:${_SOC_COLOR[r]} !important;` : '';
 function _socLlenarRubros(){
   const op=_socRubros.filter(r=>r.activo!==false).map(r=>`<option value="${esc(r.codigo)}">${esc(r.detalle)}</option>`).join('');
   const fl=document.getElementById('soc-rubro'); if(fl){ const v=fl.value; fl.innerHTML='<option value="">Todos los rubros</option>'+_socRubros.map(r=>`<option value="${esc(r.codigo)}">${esc(r.detalle)}</option>`).join(''); fl.value=v; }
@@ -45,7 +49,7 @@ function socPintar(alFinal){
   if(!L.length){ body.innerHTML='<div class="empty" style="margin-top:40px">Sin movimientos</div>'; document.getElementById('soc-tot').textContent=''; return; }
   let ta=0,td=0,th=0;
   const tr=L.map(f=>{ ta+=+f.aporte||0; td+=+f.debe||0; th+=+f.haber||0;
-    return `<tr class="${f.id===_socSel?'soc-sel':''}" onclick="socElegir(${f.id})" ondblclick="socModif()">
+    return `<tr class="${f.id===_socSel?'soc-sel':''}${_SOC_COLOR[f.rubro]?' soc-dest':''}" style="--socbg:${_SOC_COLOR[f.rubro]||'transparent'}" onclick="socElegir(${f.id})" ondblclick="socModif()">
       <td class="m">${_socFec(f.fecha)}</td><td title="${esc(f.obs||'')}">${esc(f.concepto)}${f.obs?' <span style="color:var(--t3)">💬</span>':''}</td>
       <td title="${esc(_socNomRub(f.rubro))}">${esc(_socNomRub(f.rubro))}</td><td class="c">${esc(f.socio||'')}</td><td>${esc(f.ccos||'')}</td>
       <td class="r m" style="color:${(+f.aporte||0)<0?'var(--red)':'var(--grn)'}">${+f.aporte?_socF(f.aporte):''}</td>
@@ -123,7 +127,8 @@ async function socExcel(){
   hr.font={bold:true}; hr.eachCell(c=>{ c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE2EAF5'}}; });
   L.forEach(f=>{ const r=ws.addRow([new Date(f.fecha+'T12:00:00'), f.concepto, _socNomRub(f.rubro), f.socio||'', f.ccos||'',
       +f.aporte||null, +f.debe||null, f.cotiz?+f.cotiz:null, +f.haber||null, f._saldo, f.obs||'']);
-    r.getCell(1).numFmt='dd/mm/yy'; [6,7,9,10].forEach(i=>r.getCell(i).numFmt='#,##0.00'); r.getCell(8).numFmt='#,##0.00'; });
+    r.getCell(1).numFmt='dd/mm/yy'; [6,7,9,10].forEach(i=>r.getCell(i).numFmt='#,##0.00'); r.getCell(8).numFmt='#,##0.00';
+    if(_SOC_COLOR[f.rubro]) r.eachCell({includeEmpty:true},c=>{ c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+_SOC_COLOR[f.rubro].slice(1).toUpperCase()}}; }); });
   ws.views=[{state:'frozen',ySplit:3}];
   ws.autoFilter={ from:{row:3,column:1}, to:{row:3+L.length,column:11} };
   const buf=await sgvXlsBuffer(wb);
@@ -153,7 +158,7 @@ function socResumen(){
   const per = R.d||R.h ? `del ${R.d?_socFec(R.d):'inicio'} al ${R.h?_socFec(R.h):'hoy'}` : 'todos los movimientos';
   let h=`<div style="font-size:12px;color:var(--t2);margin-bottom:8px">${esc(per)} · ${R.n} movimientos</div>
    <table class="soc-t sgv-cebra" id="soc-res-t" style="max-width:640px"><thead><tr><th>Rubro</th><th class="r" style="width:180px">Importe $</th></tr></thead><tbody>`;
-  R.filas.forEach(x=>{ h+=`<tr><td>${esc(x.det)}</td><td class="r m" style="color:${x.v<0?'var(--red)':'var(--grn)'}">${_socF(x.v)}</td></tr>`; });
+  R.filas.forEach(x=>{ h+=`<tr style="${_socBg(x.cod)}"><td style="${_socBg(x.cod)}">${esc(x.det)}</td><td class="r m" style="${_socBg(x.cod)}color:${x.v<0?'var(--red)':'var(--grn)'}">${_socF(x.v)}</td></tr>`; });
   h+=`</tbody><tfoot><tr><td>TOTAL (saldo del período)</td><td class="r m">${_socF(R.tot)}</td></tr></tfoot></table>
    ${R.retUsd?`<div style="margin-top:10px;font-size:13px">Retiros en U$S: <b style="font-family:var(--mono)">${_socF(R.retUsd)}</b> <span style="font-size:11px;color:var(--t3)">(cada retiro ÷ su cotización)</span></div>`:''}`;
   const ov=_vcVentana(); ov.style.display='flex';
@@ -172,7 +177,8 @@ async function socResumenExcel(){
   ws.addRow(['Cuenta de Socios · Cuadro resumen']).font={bold:true,size:14};
   ws.addRow([R.d||R.h?`Del ${R.d?_socFec(R.d):'inicio'} al ${R.h?_socFec(R.h):'hoy'}`:'Todos los movimientos']); ws.addRow([]);
   const hr=ws.addRow(['Rubro','Importe $']); hr.font={bold:true};
-  R.filas.forEach(x=>{ ws.addRow([x.det,x.v]).getCell(2).numFmt='#,##0.00'; });
+  R.filas.forEach(x=>{ const r=ws.addRow([x.det,x.v]); r.getCell(2).numFmt='#,##0.00';
+    if(_SOC_COLOR[x.cod]) r.eachCell(c=>{ c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+_SOC_COLOR[x.cod].slice(1).toUpperCase()}}; }); });
   const t=ws.addRow(['TOTAL (saldo del período)',R.tot]); t.font={bold:true}; t.getCell(2).numFmt='#,##0.00';
   if(R.retUsd){ ws.addRow([]); const u=ws.addRow(['Retiros en U$S',R.retUsd]); u.getCell(2).numFmt='#,##0.00'; }
   const buf=await sgvXlsBuffer(wb);
