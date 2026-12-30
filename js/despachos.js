@@ -192,9 +192,10 @@ function despAlta() {
   document.getElementById('df-art').disabled  = false;
   document.getElementById('desp-mtit').textContent = 'Nuevo Despacho';
   setMtag('desp-mtag','ALTA','tag-a');
-  fillDespArtSelect('');
-  document.getElementById('ov-desp').classList.add('open');
   window._de = 'A';
+  fillDespArtSelect('');
+  fillDespMoneda('');
+  document.getElementById('ov-desp').classList.add('open');
 }
 
 // ── Modificar ─────────────────────────────────────────────
@@ -209,6 +210,7 @@ async function despModif() {
   const i = DESPS.findIndex(x => String(x.dep_id) === String(d.dep_id));
   if(i >= 0) DESPS[i] = fresco;
   d = fresco;
+  window._de = 'M';   // antes de llenar: al modificar se respeta la moneda que tenía
   fillDespForm(d);
   document.getElementById('df-desp').disabled = true;
   document.getElementById('df-art').disabled  = true;
@@ -254,9 +256,24 @@ function clrDespForm() {
 }
 
 // Poblar el combo de moneda del despacho desde la tabla MONE (unificado con Artículos/import)
+// Monedas posibles de un ítem de despacho: la del artículo en el maestro o
+// Dólar Aduana ('A'). Nunca otra (Ricardo, 30/12/2026).
+function despMonArt(artCod){
+  const a=(ARTS||[]).find(x=>(x.ART_COD||'').trim()===(artCod||'').trim());
+  return a ? (String(a.ART_MONEDA||'P').trim()||'P') : '';
+}
+function despMonOpts(artCod, sel){
+  const ma=despMonArt(artCod);
+  const ok = ma ? [...new Set([ma,'A'])] : null;          // sin artículo elegido: todas
+  const L=(TABLAS['MONE']||[]).filter(m=>!ok || ok.includes(m.CODIGO));
+  const s = (sel && L.some(m=>m.CODIGO===sel)) ? sel : (ma || 'P');
+  return L.map(m=>`<option value="${m.CODIGO}"${m.CODIGO===s?' selected':''}>${esc(m.STRING1||'')} ${esc(m.DETALLE||'')}</option>`).join('');
+}
 function fillDespMoneda(sel){
   const el=document.getElementById('df-moneda'); if(!el) return;
   const s = (sel===''||sel==null) ? 'P' : sel;   // legacy '' = pesos
+  // En el ALTA sólo la del artículo o Dólar Aduana; al modificar se respeta lo que tenía
+  if(window._de==='A'){ el.innerHTML = despMonOpts(document.getElementById('df-art')?.value||'', sel||''); return; }
   el.innerHTML = (TABLAS['MONE']||[]).map(m=>`<option value="${m.CODIGO}"${m.CODIGO===s?' selected':''}>${(m.STRING1||'')} ${(m.DETALLE||'')}</option>`).join('');
 }
 
@@ -284,6 +301,8 @@ function fillDespArtSelect(selArt) {
   if(!sel) return;
   sel.innerHTML = '<option value="">— Seleccionar artículo —</option>' +
     ARTS.map(a=>`<option value="${a.ART_COD}"${a.ART_COD===selArt?' selected':''}>${a.ART_COD} — ${a.ART_DES}</option>`).join('');
+  // Al elegir el artículo se ofrece su moneda (o Dólar Aduana)
+  sel.onchange = () => { if(window._de==='A') fillDespMoneda(''); };
 }
 
 // Al cambiar ingreso, proponer los mismos valores en real y contable
@@ -591,8 +610,10 @@ function despImportModal(items){
   // Moneda común de los artículos (si todos comparten una, la preselecciono)
   const monedas=[...new Set(items.map(it=>(it.moneda||'').trim()).filter(Boolean))];
   const monComun = monedas.length===1 ? monedas[0] : '';
-  const monOpts = '<option value="">— Elegí —</option>' +
-    (TABLAS['MONE']||[]).map(m=>`<option value="${m.CODIGO}"${m.CODIGO===monComun?' selected':''}>${esc(m.STRING1||'')} ${esc(m.DETALLE||'')}</option>`).join('');
+  // Moneda POR ÍTEM: la del artículo o Dólar Aduana (Ricardo, 30/12/2026).
+  // Arriba, "Moneda (todos)" cambia de una vez los que la admiten.
+  const monOpts = '<option value="">La de cada artículo</option>' +
+    (TABLAS['MONE']||[]).filter(m=>m.CODIGO==='A' || monedas.includes(m.CODIGO)).map(m=>`<option value="${m.CODIGO}">${esc(m.STRING1||'')} ${esc(m.DETALLE||'')}</option>`).join('');
   let ov=document.getElementById('ov-desp-imp');
   if(!ov){ ov=document.createElement('div'); ov.id='ov-desp-imp'; ov.className='ov'; document.body.appendChild(ov); }
   ov.innerHTML=`<div class="modal" style="max-width:840px;width:96%">
@@ -605,7 +626,7 @@ function despImportModal(items){
       <div class="fgrp"><label class="flbl2">N° Despacho *</label><input id="di-desp" class="finp" onclick="this.select()" style="width:100%;text-transform:uppercase"
         oninput="const l=this.value.trim().toUpperCase().charAt(0);if(l==='H'||l==='T')document.getElementById('di-emp').value=l"></div>
       <div class="fgrp"><label class="flbl2">Fecha *</label><input id="di-fec" type="date" class="finp" value="${hoy}" style="width:100%"></div>
-      <div class="fgrp"><label class="flbl2">Moneda *</label><select id="di-mone" class="finp" style="width:100%">${monOpts}</select></div>
+      <div class="fgrp"><label class="flbl2">Moneda (todos)</label><select id="di-mone" class="finp" style="width:100%" onchange="despImpMonTodos(this.value)">${monOpts}</select></div>
       <div class="fgrp"><label class="flbl2">Procedencia</label><input id="di-proc" class="finp" onclick="this.select()" style="width:100%;text-transform:uppercase"></div>
       <div class="fgrp"><label class="flbl2">Aduana</label><input id="di-adua" class="finp" onclick="this.select()" style="width:100%;text-transform:uppercase"></div>
     </div>
@@ -618,6 +639,7 @@ function despImportModal(items){
           <th style="text-align:right;padding:6px 8px;border-bottom:1px solid var(--b1)">Cant</th>
           <th style="text-align:right;padding:6px 8px;border-bottom:1px solid var(--b1)">FOB unit.</th>
           <th style="text-align:right;padding:6px 8px;border-bottom:1px solid var(--b1)">Importe</th>
+          <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--b1)">Moneda</th>
         </tr></thead>
         <tbody>
           ${items.map((it,i)=>`<tr style="${i%2?'background:rgba(128,128,128,.06)':''}">
@@ -627,6 +649,7 @@ function despImportModal(items){
             <td style="padding:5px 8px;text-align:right">${it.cant}</td>
             <td style="padding:5px 8px;text-align:right">${fmtN(it.fob,2)}</td>
             <td style="padding:5px 8px;text-align:right">${fmtN(it.importe,2)}</td>
+            <td style="padding:3px 8px"><select class="finp di-mon-it" data-i="${i}" style="font-size:12px;padding:2px 4px;min-width:130px">${despMonOpts(it.art, it.moneda)}</select></td>
           </tr>`).join('')}
         </tbody>
         <tfoot><tr style="font-weight:700;border-top:2px solid var(--b1)">
@@ -634,6 +657,7 @@ function despImportModal(items){
           <td style="padding:8px;text-align:right">${totUnid}</td>
           <td></td>
           <td style="padding:8px;text-align:right">${fmtN(totMonto,2)}</td>
+          <td></td>
         </tr></tfoot>
       </table>
     </div>
@@ -646,6 +670,15 @@ function despImportModal(items){
   ov.classList.add('open');
 }
 
+// "Moneda (todos)": la pone en los renglones que la admiten; vacío = la de cada artículo
+function despImpMonTodos(v){
+  const items=window._despImport||[];
+  document.querySelectorAll('#ov-desp-imp .di-mon-it').forEach(sl=>{
+    const it=items[+sl.dataset.i]; if(!it) return;
+    const val = v || despMonArt(it.art) || 'P';
+    if([...sl.options].some(o=>o.value===val)) sl.value=val;
+  });
+}
 async function despImportConfirmar(){
   const items=window._despImport||[];
   if(!items.length){ toast('No hay ítems para importar','err'); return; }
@@ -658,23 +691,22 @@ async function despImportConfirmar(){
   if((l0==='H'||l0==='T') && l0!==emp){ toast(`El número empieza con ${l0} (${l0==='H'?'Hatsu':'Tressa'}) y elegiste ${emp==='H'?'Hatsu':'Tressa'}`,'err'); return; }
   if(desp && l0!==emp){ desp=emp+desp; document.getElementById('di-desp').value=desp; }
   const fec =document.getElementById('di-fec').value;
-  const mone=document.getElementById('di-mone').value;
+  // Moneda de cada ítem (la elegida en su renglón)
+  document.querySelectorAll('#ov-desp-imp .di-mon-it').forEach(sl=>{ const it=items[+sl.dataset.i]; if(it) it.mone=sl.value; });
   const proc=document.getElementById('di-proc').value.trim().toUpperCase();
   const adua=document.getElementById('di-adua').value.trim().toUpperCase();
   if(!desp){ toast('Ingresá el N° de despacho','err'); return; }
   if(!fec){  toast('Ingresá la fecha','err'); return; }
-  if(!mone){ toast('Elegí la moneda del despacho','err'); return; }
-  // Coherencia: TODOS los artículos deben ser de la moneda elegida
-  const distintos=items.filter(it=>(it.moneda||'').trim()!==mone);
-  if(distintos.length){ despImportMonError(distintos, mone); return; }
+  const malos=items.filter(it=>{ const ma=despMonArt(it.art)||'P'; return it.mone!==ma && it.mone!=='A'; });
+  if(malos.length){ despImportMonError(malos, ''); return; }
   const btn=document.getElementById('di-confirmar');
   if(btn){ btn.disabled=true; btn.textContent='⏳ Importando…'; }
   procesandoOn('Importando despacho…');
   syncSaving();
   try {
     const res=await apiPost('/despachos/importar',{
-      desp, fec, mone, proc, adua,
-      items: items.map(it=>({ art:it.art, ent:it.cant, fob:it.fob }))
+      desp, fec, proc, adua,
+      items: items.map(it=>({ art:it.art, ent:it.cant, fob:it.fob, mone:it.mone }))
     });
     if(!res.ok){ syncErr(); procesandoOff(); toast(res.error||'Error al importar','err'); if(btn){btn.disabled=false;btn.textContent='✓ Confirmar e importar';} return; }
     (res.stock||[]).forEach(s=>aplicarStockMemoria(s));
@@ -699,7 +731,7 @@ function despImportMonError(distintos, mone){
     <div style="text-align:center;padding:10px">
       <div style="font-size:42px">⚠️</div>
       <div style="font-size:19px;font-weight:700;color:var(--red);margin:6px 0">Monedas que no coinciden</div>
-      <div style="font-size:13px;color:var(--t2);margin-bottom:12px">Elegiste el despacho en <strong>${esc(monTxt)}</strong>, pero estos artículos están en <strong>otra moneda</strong>. Un despacho no puede mezclar monedas. Corregí la moneda del artículo o la del despacho. <strong>No se importó nada.</strong></div>
+      <div style="font-size:13px;color:var(--t2);margin-bottom:12px">Cada ítem tiene que ir en <strong>la moneda del artículo</strong> o en <strong>Dólar Aduana</strong>. Estos no cumplen: corregí la moneda del renglón o la del artículo en el maestro. <strong>No se importó nada.</strong></div>
       <div style="max-height:240px;overflow:auto;text-align:left;border:1px solid var(--b1);border-radius:6px">
         <div style="display:flex;justify-content:space-between;padding:6px 10px;border-bottom:1px solid var(--b1);font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:1px"><span>Artículo</span><span>Su moneda</span></div>
         ${distintos.map(it=>{const ml=(TABLAS['MONE']||[]).find(m=>m.CODIGO===(it.moneda||'').trim());const mt=ml?`${ml.STRING1||''} ${ml.DETALLE||''}`.trim():(it.moneda||'—');return `<div style="display:flex;justify-content:space-between;padding:6px 10px;border-bottom:1px solid var(--b1);font-size:12px"><span style="font-family:var(--mono)">${esc(it.art)} <span style="color:var(--t3)">${esc(it.desc||'')}</span></span><span style="color:var(--red);font-weight:700">${esc(mt)}</span></div>`;}).join('')}
