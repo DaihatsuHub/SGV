@@ -87,7 +87,7 @@ const COL_DEFS = {
   cart: [
     {field:'CHQ_FEC',  label:'Fecha',        chars:10, active:true},
     {field:'CHQ_NUM',  label:'Número',       chars:9,  active:true},
-    {field:'CHQ_IMP',  label:'Importe',      chars:14, align:'right', active:true},
+    {field:'CHQ_IMP',  label:'Importe',      chars:16, align:'right', active:true},
     {field:'CHQ_CLI',  label:'Cliente',      chars:32, active:true},
     {field:'CHQ_EMP',  label:'Empresa',      chars:9,  active:true},
     {field:'CHQ_FIS',  label:'Tipo cheque',  chars:12, active:true},

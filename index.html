@@ -1310,12 +1310,40 @@
 </div>
 
 <div class="page" id="page-cart">
-  <div class="toolbar" style="flex-wrap:wrap;row-gap:6px">
+  <style>
+    /* Zona superior ordenada en 2 renglones (Ricardo, 30/12/2026) */
+    #page-cart .cart-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+    #page-cart .cart-bar:last-child{margin-bottom:0}
+    #page-cart .cart-seg{display:inline-flex;border:1px solid var(--b1);border-radius:8px;overflow:hidden;background:var(--s1)}
+    #page-cart .cart-seg .fbtn{border:none;border-radius:0;border-right:1px solid var(--b1);padding:5px 12px;font-size:12.5px;margin:0;box-shadow:none}
+    #page-cart .cart-seg .fbtn:last-child{border-right:none}
+    #page-cart .cart-lbl{font-size:11px;color:var(--t3);text-transform:uppercase;letter-spacing:.5px}
+    #page-cart .cart-sep{width:1px;align-self:stretch;background:var(--b1);margin:0 4px}
+    #page-cart .cart-fechas{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--t3)}
+    #page-cart .cart-fechas input{font-size:12px;padding:3px 5px;border:1px solid var(--b1);border-radius:6px;background:var(--s1)}
+    #page-cart .cart-tot{font-size:12.5px;color:var(--t2);background:var(--s2);border:1px solid var(--b1);border-radius:8px;padding:5px 12px;white-space:nowrap}
+  </style>
+  <div class="toolbar" style="flex-direction:column;align-items:stretch;gap:0;margin-bottom:12px">
+  <div class="cart-bar">
     <button class="btn" id="btn-cart-edit" onclick="cheqEdit()">✏️ Estado / Salida</button>
     <button class="btn" id="btn-cart-modif" onclick="cheqModificar()">📝 Modificar</button>
     <button class="btn pri" id="btn-cart-confirm" onclick="openCheqBulk()" style="opacity:.5" disabled>✓ Confirmar (<span id="cart-selcount">0</span>)</button>
+    <span class="cart-sep"></span>
+    <button class="btn" onclick="cartPrint()">🖨 Imprimir</button>
+    <button class="btn" onclick="cartExcel()">📥 Excel</button>
     <button class="btn" id="btn-cfg-cart" style="display:none" onclick="openColCfg('cart')" title="Configurar columnas">⚙️ Columnas</button>
-    <div id="cart-filtros" style="display:flex;gap:4px;margin-left:8px">
+    <div class="spacer"></div>
+    <div class="srch-wrap"><span class="srch-ico">$</span>
+      <input class="srch" id="cart-imp" style="width:160px;text-align:right" placeholder="Importe + Enter" inputmode="decimal" data-sinfmt onkeydown="if(event.key==='Enter'){event.preventDefault();cheqBuscarImporte()}">
+    </div>
+    <div class="srch-wrap"><span class="srch-ico">⌕</span>
+      <input class="srch" onfocus="this.select()" onclick="this.select()" id="cart-q" placeholder="Buscar cheque, cliente o recibo..." oninput="renderCart()">
+      <button class="srch-clr" onclick="clrSrch('cart-q',function(){renderCart()})" title="Limpiar">✕</button>
+    </div>
+  </div>
+  <div class="cart-bar">
+    <span class="cart-lbl">Estado</span>
+    <div id="cart-filtros" class="cart-seg">
       <button class="btn fbtn" data-est="todos"      onclick="cheqSetFiltEstado('todos')">Todos</button>
       <button class="btn fbtn" data-est="cartera"    onclick="cheqSetFiltEstado('cartera')">En cartera</button>
       <button class="btn fbtn" data-est="depositado" onclick="cheqSetFiltEstado('depositado')">Depositado</button>
@@ -1323,32 +1351,27 @@
       <button class="btn fbtn" data-est="rechazado"  onclick="cheqSetFiltEstado('rechazado')">Rechazado</button>
       <button class="btn fbtn" data-est="devuelto"   onclick="cheqSetFiltEstado('devuelto')">Devuelto</button>
     </div>
-    <div id="cart-filtros-fis" style="display:flex;gap:4px;margin-left:8px;border-left:1px solid var(--b1);padding-left:8px">
+    <span class="cart-sep"></span>
+    <span class="cart-lbl">Tipo</span>
+    <div id="cart-filtros-fis" class="cart-seg">
       <button class="btn fbtn" data-fis="todos"  onclick="cheqSetFiltFisico('todos')">Todos</button>
       <button class="btn fbtn" data-fis="fisico" onclick="cheqSetFiltFisico('fisico')">Cheques</button>
       <button class="btn fbtn" data-fis="echeq"  onclick="cheqSetFiltFisico('echeq')">ECheq</button>
     </div>
-    <div style="display:flex;gap:4px;align-items:center;margin-left:8px;border-left:1px solid var(--b1);padding-left:8px;font-size:12px;color:var(--t3)">
-      <span>Desde</span>
-      <input type="date" id="cart-desde" onchange="cheqSetFiltDesde(this.value)" style="font-size:12px;padding:2px 4px">
-      <span>Hasta</span>
-      <input type="date" id="cart-hasta" onchange="cheqSetFiltHasta(this.value)" style="font-size:12px;padding:2px 4px">
+    <span class="cart-sep"></span>
+    <div class="cart-fechas">
+      <span class="cart-lbl">Fecha</span>
+      <input type="date" id="cart-desde" onchange="cheqSetFiltDesde(this.value)" title="Desde">
+      <span>a</span>
+      <input type="date" id="cart-hasta" onchange="cheqSetFiltHasta(this.value)" title="Hasta">
       <button class="srch-clr" onclick="cheqClearFechas()" title="Limpiar fechas">✕</button>
     </div>
-    <button class="btn" onclick="cartPrint()" style="margin-left:8px">🖨 Imprimir</button>
-    <button class="btn" onclick="cartExcel()">📥 Excel</button>
     <div class="spacer"></div>
-    <span style="font-size:12px;color:var(--t3);margin-right:10px">Sel: <b id="cart-selcount2" style="color:var(--acc)">0</b> · <b id="cart-seltotal" style="color:var(--acc);font-family:var(--mono)">0,00</b> &nbsp;|&nbsp; Cheques: <b id="cart-count" style="color:var(--txt)">0</b> · Total: <b id="cart-total" style="color:var(--txt);font-family:var(--mono)">0,00</b></span>
-    <div class="srch-wrap" style="margin-right:6px"><span class="srch-ico">$</span>
-      <input class="srch" id="cart-imp" style="width:120px;text-align:right" placeholder="Importe + Enter" inputmode="decimal" data-sinfmt onkeydown="if(event.key==='Enter'){event.preventDefault();cheqBuscarImporte()}">
-    </div>
-    <div class="srch-wrap"><span class="srch-ico">⌕</span>
-      <input class="srch" onfocus="this.select()" onclick="this.select()" id="cart-q" placeholder="Buscar cheque, cliente o recibo..." oninput="renderCart()">
-      <button class="srch-clr" onclick="clrSrch('cart-q',function(){renderCart()})" title="Limpiar">✕</button>
-    </div>
+    <span class="cart-tot">Sel: <b id="cart-selcount2" style="color:var(--acc)">0</b> · <b id="cart-seltotal" style="color:var(--acc);font-family:var(--mono)">0,00</b> &nbsp;|&nbsp; Cheques: <b id="cart-count" style="color:var(--txt)">0</b> · Total: <b id="cart-total" style="color:var(--txt);font-family:var(--mono)">0,00</b></span>
+  </div>
   </div>
   <div class="tbl-wrap">
-    <div class="th-tab" id="cart-thead" style="display:grid;gap:6px;padding:8px 12px;background:var(--s2);border-bottom:1px solid var(--b1);font-size:11px;color:var(--t2);font-family:var(--mono)"></div>
+    <div class="th-tab" id="cart-thead" style="display:grid;gap:6px;padding:8px 16px;background:var(--s2);border-bottom:1px solid var(--b1);font-size:11px;color:var(--t2);font-family:var(--mono)"></div>
     <div class="tbl-body" id="cart-body"></div>
   </div>
 </div>
@@ -2946,7 +2969,7 @@
 <script src="js/supabase.js?v=4"></script>
 <script src="js/ui.js?v=21"></script>
 <script src="js/listamovil.js?v=1"></script>
-<script src="js/columnas.js?v=7"></script>
+<script src="js/columnas.js?v=8"></script>
 <script src="js/nav.js?v=13"></script>
 <script src="js/articulos.js?v=12"></script>
 <script src="js/clientes.js?v=4"></script>
@@ -2967,7 +2990,7 @@
 <script src="js/talonarios.js?v=2"></script>
 <script src="js/retenciones.js?v=2"></script>
 <script src="js/recibos.js?v=14"></script>
-<script src="js/cartera.js?v=6"></script>
+<script src="js/cartera.js?v=7"></script>
 <script src="js/oc.js?v=3"></script>
 <script src="js/fichacli.js?v=4"></script>
 <script src="js/comprascli.js?v=3"></script>

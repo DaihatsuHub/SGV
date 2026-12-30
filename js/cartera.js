@@ -105,6 +105,8 @@ function getCheqRows(){
         default: va=''; vb='';
       }
       const r=(typeof va==='number'&&typeof vb==='number')?(va-vb):String(va).localeCompare(String(vb));
+      // A igual valor, por importe de menor a mayor (orden inicial: fecha + importe, Ricardo 30/12/2026)
+      if(r===0 && s.col!=='CHQ_IMP') return (a.importe||0)-(b.importe||0);
       return s.asc?r:-r;
     });
   }
@@ -167,13 +169,16 @@ function renderCart(){
   const cntEl=document.getElementById('cart-count'); if(cntEl) cntEl.textContent=sinTot?'—':cnt;
 
   const cols=(typeof getActiveCols==='function')?getActiveCols('cart'):[];
-  const gridTpl=cols.map(c=>c.width||'1fr').join(' ')+' '+CART_SEL_W;
+  // La columna para seleccionar va a la derecha del importe (Ricardo, 30/12/2026)
+  const _iSel = (()=>{ const k=cols.findIndex(c=>c.field==='CHQ_IMP'); return k<0?cols.length:k+1; })();
+  const _conSel = (arr, sel) => [...arr.slice(0,_iSel), sel, ...arr.slice(_iSel)];
+  const gridTpl=_conSel(cols.map(c=>c.width||'1fr'), CART_SEL_W).join(' ');
   const allSel = list.length>0 && list.every(c=>selectedCheqIds.has(c.id));
   const thead=document.getElementById('cart-thead');
   if(thead){
     thead.style.gridTemplateColumns=gridTpl;
-    thead.innerHTML=cols.map(c=>`<span class="th-sortable" onclick="toggleSort('cart','${c.field}')" style="${c.align?'text-align:'+c.align:''}${c.field==='CHQ_IMP'?';padding-right:16px':''}">${c.label}${(typeof sortArrow==='function')?sortArrow('cart',c.field):''}</span>`).join('')
-      + `<span style="text-align:center"><input type="checkbox" id="cart-selall" ${allSel?'checked':''} onclick="cheqToggleAll(this.checked)" title="Seleccionar todos" style="accent-color:var(--acc);cursor:pointer"></span>`;
+    thead.innerHTML=_conSel(cols.map(c=>`<span class="th-sortable" onclick="toggleSort('cart','${c.field}')" style="white-space:nowrap;overflow:hidden;${c.align?'text-align:'+c.align:''}${c.field==='CHQ_IMP'?';padding-right:4px':''}">${c.label}${(typeof sortArrow==='function')?sortArrow('cart',c.field):''}</span>`),
+      `<span style="text-align:center"><input type="checkbox" id="cart-selall" ${allSel?'checked':''} onclick="cheqToggleAll(this.checked)" title="Seleccionar todos" style="accent-color:var(--acc);cursor:pointer"></span>`).join('');
   }
 
   if(!list.length){ body.innerHTML='<div class="empty">🔍 Sin cheques</div>'; cheqUpdateSel(); cheqInstallNav(); return; }
@@ -195,7 +200,7 @@ function renderCart(){
       switch(f){
         case 'CHQ_FEC':  return `<span class="col-sm" style="color:var(--t2)">${fec}</span>`;
         case 'CHQ_NUM':  return `<span class="col-cod" style="font-family:var(--mono)">${esc(_cartCheque(c))}</span>`;
-        case 'CHQ_IMP':  return `<span class="col-num" style="text-align:right;font-family:var(--mono);font-size:14px;font-weight:600;padding-right:16px">${reciFmt(c.importe||0)}</span>`;
+        case 'CHQ_IMP':  return `<span class="col-num" style="text-align:right;font-family:var(--mono);font-size:13px;font-weight:600;padding-right:4px;white-space:nowrap">${reciFmt(c.importe||0)}</span>`;
         case 'CHQ_CLI':  return `<span class="col-des" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.cliente||'')}${cli?' — '+esc(cli.CLI_RAZON):''}</span>`;
         case 'CHQ_EMP':  return `<span class="col-sm">${esc(emp)}</span>`;
         case 'CHQ_FIS':  return `<span class="col-sm" style="color:${c.fisico?'var(--txt)':'var(--acc)'}">${cheqFisLabel(c)}</span>`;
@@ -208,8 +213,8 @@ function renderCart(){
       }
     };
     return `<div class="tr-art ${sel}" data-idx="${i}" style="grid-template-columns:${gridTpl};gap:6px" onclick="selCheq(${i})" ondblclick="cheqEdit()">`
-      + cols.map(co=>cell(co.field)).join('')
-      + `<span style="text-align:center"><input type="checkbox" ${checked} onclick="event.stopPropagation();cheqToggleSel(${c.id},this.checked)" style="accent-color:var(--acc);cursor:pointer"></span>`
+      + _conSel(cols.map(co=>cell(co.field)),
+          `<span style="text-align:center"><input type="checkbox" ${checked} onclick="event.stopPropagation();cheqToggleSel(${c.id},this.checked)" style="accent-color:var(--acc);cursor:pointer"></span>`).join('')
       + `</div>`;
   }).join('');
   body.querySelector('.tr-art.sel')?.scrollIntoView({block:'nearest'});
@@ -232,7 +237,7 @@ function cartFit(){
   if(!ok){ wrap.style.zoom=''; wrap.style.width=''; return; }   // si hay 1fr/otra unidad, no escala
   const selW    = parseFloat(CART_SEL_W) || 64;
   const tracks  = cols.length + 1;              // + columna de selección
-  const PAD     = 24;                            // padding horizontal del thead (12+12)
+  const PAD     = 32;                            // padding horizontal de títulos y renglones (16+16)
   const natural = sum + selW + (tracks-1)*6 + PAD;
   const parent  = wrap.parentElement;
   // Ancho ÚTIL del contenedor: clientWidth incluye el padding (p. ej. el margen
