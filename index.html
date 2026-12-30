@@ -1217,7 +1217,7 @@
           <option value="N">Sin stock</option>
         </select>
         <div style="display:flex;align-items:center;gap:4px;margin-bottom:6px;font-size:12px;color:var(--t3)">
-          <span style="width:44px">Desde</span><input type="date" class="finp" id="desp-fdesde" style="flex:1;font-size:12px;padding:3px 5px" onchange="renderDesp()"></div>
+          <span style="width:44px">Desde</span><input type="date" class="finp" id="desp-fdesde" style="flex:1;font-size:12px;padding:3px 5px" onchange="despSelIdx=null;renderDesp();document.getElementById('desp-body').scrollTop=0"></div>
         <div style="display:flex;align-items:center;gap:4px;margin-bottom:6px;font-size:12px;color:var(--t3)">
           <span style="width:44px">Hasta</span><input type="date" class="finp" id="desp-fhasta" style="flex:1;font-size:12px;padding:3px 5px" onchange="renderDesp()"></div>
         <a href="#" style="font-size:12px;color:var(--acc)" onclick="event.preventDefault();despLimpiarFiltros()">Limpiar filtros</a>
@@ -2987,7 +2987,7 @@
 <script src="js/permisos.js?v=15"></script>
 <script src="js/facturacion.js?v=24"></script>
 <script src="js/mailpdf.js?v=4"></script>
-<script src="js/despachos.js?v=11"></script>
+<script src="js/despachos.js?v=12"></script>
 <script src="js/saldos.js?v=2"></script>
 <script src="js/histart.js?v=4"></script>
 <script src="js/movstock.js?v=3"></script>

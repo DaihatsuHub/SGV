@@ -61,7 +61,9 @@ function filtDesps() {
   const dentro = (a,b) => (a.dep_desp||'').localeCompare(b.dep_desp||'') || (a.dep_art||'').localeCompare(b.dep_art||'');
   list = list.slice().sort((a,b) => {
     let r = 0;
-    if(srt==='fec-desc') r = (b.dep_fec||'').localeCompare(a.dep_fec||'');
+    // Con "Desde" puesto se muestra DESDE esa fecha en adelante (Ricardo, 30/12/2026)
+    if(srt==='fec-desc' && !fd) r = (b.dep_fec||'').localeCompare(a.dep_fec||'');
+    else if(srt==='fec-desc') r = (a.dep_fec||'').localeCompare(b.dep_fec||'');
     else if(srt==='fec-asc')  r = (a.dep_fec||'').localeCompare(b.dep_fec||'');
     else if(srt==='nro-asc')  r = (a.dep_desp||'').localeCompare(b.dep_desp||'');
     else if(srt==='nro-desc') r = (b.dep_desp||'').localeCompare(a.dep_desp||'');
