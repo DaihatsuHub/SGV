@@ -32,9 +32,9 @@ const COL_DEFS = {
     {field:'ART_UNIBULTO', label:'Bulto',      width:'60px',  align:'right', active:true, nuevo:true, alFinal:true},   // Unid. x Bulto: SIEMPRE la última (Dic 2026)
   ],
   desp: [
+    {field:'DEP_FEC',   label:'Fecha',       width:'90px',  active:true},   // a la izquierda (Ricardo, 30/12/2026)
     {field:'DEP_DESP',  label:'Despacho',    width:'130px', active:true},
     {field:'DEP_SUB',   label:'Sub',         width:'45px',  active:true},
-    {field:'DEP_FEC',   label:'Fecha',       width:'90px',  active:true},
     {field:'DEP_ART',   label:'Artículo',    width:'110px', active:true},
     {field:'DEP_DES',   label:'Descripción', width:'1fr',   active:true},
     {field:'DEP_PROC',  label:'Procedencia', width:'90px',  active:true},

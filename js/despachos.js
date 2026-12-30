@@ -32,6 +32,8 @@ function filtDesps() {
   const srt = document.getElementById('desp-sort')?.value||'fec-desc';
   const emp = (document.getElementById('desp-emp')?.value||'').toUpperCase();
   const stk = document.getElementById('desp-stk')?.value||'';
+  const fd  = document.getElementById('desp-fdesde')?.value||'';   // por fecha (Ricardo, 30/12/2026)
+  const fh  = document.getElementById('desp-fhasta')?.value||'';
 
   let list = DESPS.filter(d => {
     const mn = !nro || (d.dep_desp||'').trim() === nro;
@@ -42,7 +44,9 @@ function filtDesps() {
     // Con stock = le queda disponible para facturar
     const disp = Number(d.dep_stk)||0;
     const ms = !stk || (stk==='S' ? disp > 0 : disp <= 0);
-    return mn && ma && md && me && ms;
+    const f = String(d.dep_fec||'').substring(0,10);
+    const mf = (!fd || f >= fd) && (!fh || f <= fh);
+    return mn && ma && md && me && ms && mf;
   });
 
   const porArt  = (a,b) => (a.dep_art ||'').localeCompare(b.dep_art ||'') || (a.dep_desp||'').localeCompare(b.dep_desp||'');
@@ -744,13 +748,13 @@ function despImportMonError(distintos, mone){
 
 // Botón "Filtros ▾": muestra cuántos hay puestos y se pinta si hay alguno
 function despFiltrosCant(){
-  const n=['desp-nro','desp-emp','desp-stk'].filter(id=>document.getElementById(id)?.value).length;
+  const n=['desp-nro','desp-emp','desp-stk','desp-fdesde','desp-fhasta'].filter(id=>document.getElementById(id)?.value).length;
   const b=document.getElementById('desp-fbtn'); if(!b) return;
   b.textContent = n ? `🔽 Filtros (${n}) ▾` : '🔽 Filtros ▾';
   b.classList.toggle('tb-act', !!n);
 }
 function despLimpiarFiltros(){
-  ['desp-nro','desp-emp','desp-stk'].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=''; });
+  ['desp-nro','desp-emp','desp-stk','desp-fdesde','desp-fhasta'].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=''; });
   renderDesp();
 }
 

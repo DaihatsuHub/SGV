@@ -1216,6 +1216,10 @@
           <option value="S">Con stock</option>
           <option value="N">Sin stock</option>
         </select>
+        <div style="display:flex;align-items:center;gap:4px;margin-bottom:6px;font-size:12px;color:var(--t3)">
+          <span style="width:44px">Desde</span><input type="date" class="finp" id="desp-fdesde" style="flex:1;font-size:12px;padding:3px 5px" onchange="renderDesp()"></div>
+        <div style="display:flex;align-items:center;gap:4px;margin-bottom:6px;font-size:12px;color:var(--t3)">
+          <span style="width:44px">Hasta</span><input type="date" class="finp" id="desp-fhasta" style="flex:1;font-size:12px;padding:3px 5px" onchange="renderDesp()"></div>
         <a href="#" style="font-size:12px;color:var(--acc)" onclick="event.preventDefault();despLimpiarFiltros()">Limpiar filtros</a>
       </div>
     </div>
@@ -2969,7 +2973,7 @@
 <script src="js/supabase.js?v=4"></script>
 <script src="js/ui.js?v=21"></script>
 <script src="js/listamovil.js?v=1"></script>
-<script src="js/columnas.js?v=8"></script>
+<script src="js/columnas.js?v=9"></script>
 <script src="js/nav.js?v=13"></script>
 <script src="js/articulos.js?v=12"></script>
 <script src="js/clientes.js?v=4"></script>
@@ -2983,7 +2987,7 @@
 <script src="js/permisos.js?v=15"></script>
 <script src="js/facturacion.js?v=24"></script>
 <script src="js/mailpdf.js?v=4"></script>
-<script src="js/despachos.js?v=8"></script>
+<script src="js/despachos.js?v=9"></script>
 <script src="js/saldos.js?v=2"></script>
 <script src="js/histart.js?v=4"></script>
 <script src="js/movstock.js?v=3"></script>
