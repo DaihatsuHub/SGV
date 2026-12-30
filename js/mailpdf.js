@@ -99,7 +99,7 @@ Saludos cordiales.`}</textarea>
 
 // PDF (base64) de un elemento de la ventana `win`, sin botones ni el formulario.
 // Las opciones se arman DENTRO de esa ventana: html2pdf no reconoce listas de otra.
-async function _mpPdf(win, el){
+async function _mpPdf(win, el, apaisado){
   if(!win.html2pdf){
     await new Promise((res,rej)=>{ const s=win.document.createElement('script');
       s.src='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
@@ -115,8 +115,12 @@ async function _mpPdf(win, el){
   try{
     const opt=win.JSON.parse(JSON.stringify({ margin:[10,10,10,10], image:{type:'jpeg',quality:0.95},
       html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff'},
-      jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}, pagebreak:{mode:['css','legacy']} }));
-    const uri=await win.html2pdf().set(opt).from(el||d.body).outputPdf('datauristring');
+      jsPDF:{unit:'mm',format:'a4',orientation:apaisado?'landscape':'portrait'}, pagebreak:{mode:['css','legacy']} }));
+    // Hojas numeradas abajo a la derecha, como al imprimir (Ricardo, 30/12/2026)
+    const uri=await win.html2pdf().set(opt).from(el||d.body).toPdf().get('pdf').then(pdf=>{
+      const n=pdf.internal.getNumberOfPages(), W=pdf.internal.pageSize.getWidth(), H=pdf.internal.pageSize.getHeight();
+      if(n>1) for(let i=1;i<=n;i++){ pdf.setPage(i); pdf.setFontSize(8); pdf.setTextColor(90); pdf.text(`Hoja ${i} / ${n}`, W-10, H-5, {align:'right'}); }
+    }).outputPdf('datauristring');
     return String(uri).split(',')[1];
   } finally { st.remove(); ocultos.forEach(e=>{ e.style.display=e.dataset.mpDisp||''; }); }
 }
@@ -130,6 +134,63 @@ async function _mpPdfHtml(html){
     const w=fr.contentWindow;
     w.document.open(); w.document.write(html); w.document.close();
     await new Promise(r=>{ if(w.document.readyState==='complete') r(); else w.onload=r; setTimeout(r,1500); });
-    return await _mpPdf(w, w.document.body);
+    let ap=false;
+    try{ ap=_mpPaginar(w.document); }catch(e){ console.warn('mailpdf paginar', e); }
+    return await _mpPdf(w, w.document.body, ap);
   } finally { fr.remove(); }
+}
+
+// LISTADOS EN PDF (Ricardo, 30/12/2026): si no entra en una hoja, se parte en
+// hojas A4 y cada una REPITE los títulos de columna (el PDF se arma como imagen,
+// así que el thead no se repite solo). Si la tabla es más ancha que la hoja,
+// se achica entera, igual que al imprimir.
+function _mpPaginar(d){
+  const fit=d.getElementById('sgv-fit'); if(!fit) return false;
+  const body=d.body; let bw=body.getBoundingClientRect().width; if(!bw) return false;
+  let tw=bw; fit.querySelectorAll('table').forEach(t=>{ tw=Math.max(tw, t.getBoundingClientRect().width); });
+  // Igual que al imprimir: vertical; si hay que achicar a menos del 80%, apaisado
+  const ap = (bw/tw) < (typeof SGV_ESC_MIN!=='undefined'?SGV_ESC_MIN:0.8);
+  if(ap){ body.style.width='277mm'; bw=body.getBoundingClientRect().width; tw=Math.max(tw,bw); }
+  const pxmm=bw/(ap?277:190), pageH=((ap?210:297)-20-6)*pxmm;   // hoja − márgenes − pie con el número de hoja
+  const s=Math.min(1, bw/tw);
+  const top0=fit.getBoundingClientRect().top-body.getBoundingClientRect().top;
+  // Bloques: cada renglón de tabla (con su tabla de origen) o cada elemento suelto
+  const bloques=[];
+  [...fit.children].forEach(el=>{
+    if(el.tagName==='TABLE'){
+      const th=el.tHead;
+      [...el.querySelectorAll(':scope > tbody > tr, :scope > tfoot > tr, :scope > tr')].forEach(tr=>bloques.push({tr, tabla:el, th, h:tr.getBoundingClientRect().height}));
+    } else bloques.push({el, h:el.getBoundingClientRect().height});
+  });
+  if(!bloques.length) return ap;
+  const total=bloques.reduce((a,b)=>a+b.h,0)*s;
+  if(total+top0<=pageH && s===1) return ap;                  // entra en una hoja: nada que hacer
+  const hojas=[]; let hoja=null, libre=0, tActual=null, tbody=null;
+  const nueva=()=>{ hoja=d.createElement('div'); hoja.style.cssText=`transform:scale(${s});transform-origin:left top;width:${tw}px`;
+                    hojas.push(hoja); libre=(hojas.length===1?pageH-top0:pageH)/s; tActual=null; tbody=null; };
+  nueva();
+  for(const b of bloques){
+    if(b.tr){
+      const hTh=(tActual===b.tabla)?0:(b.th?b.th.getBoundingClientRect().height:0);
+      if(b.h+hTh>libre && hoja.childNodes.length){ nueva(); }
+      if(tActual!==b.tabla){
+        const t=b.tabla.cloneNode(false); if(b.th) t.appendChild(b.th.cloneNode(true));
+        tbody=d.createElement('tbody'); t.appendChild(tbody); hoja.appendChild(t);
+        tActual=b.tabla; libre-=(b.th?b.th.getBoundingClientRect().height:0);
+      }
+      tbody.appendChild(b.tr); libre-=b.h;
+    } else {
+      if(b.h>libre && hoja.childNodes.length) nueva();
+      hoja.appendChild(b.el); tActual=null; libre-=b.h;
+    }
+  }
+  fit.innerHTML='';
+  hojas.forEach((h,i)=>{
+    if(i){ const br=d.createElement('div'); br.className='html2pdf__page-break'; fit.appendChild(br); }
+    // Caja del tamaño YA achicado, para que la hoja siguiente arranque donde corresponde
+    const caja=d.createElement('div'); caja.style.cssText='width:100%;overflow:hidden';
+    caja.appendChild(h); fit.appendChild(caja);
+    caja.style.height=Math.ceil(h.getBoundingClientRect().height)+'px';
+  });
+  return ap;
 }
