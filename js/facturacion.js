@@ -1453,7 +1453,7 @@ async function facImprimir(modo) {
   .cae-dato{margin-bottom:1mm}
   .qr-img{width:22mm;height:22mm}
   .extras-box{font-size:9px;border:1px solid #ddd;padding:2mm 3mm;margin-bottom:2mm}
-  @media print{body{margin:0}.page{width:100%;padding:0}.no-print{display:none}}
+  @media print{body{margin:0}.page{width:100%;min-height:0;padding:0}.no-print{display:none}}
 </style>
 </head>
 <body>
