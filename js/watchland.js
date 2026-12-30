@@ -61,11 +61,12 @@ function wlPintar(alFinal) {
       <td class="r m" style="color:var(--t2)">${_wlF(f.cotiz)}</td>
       <td class="r m" style="color:${u < 0 ? 'var(--grn)' : 'var(--red)'}">${_wlF(u)}</td>
       <td class="r m" style="font-weight:600">${_wlF(f._saldo)}</td>
+      <td class="r m wl-sp">${_wlF(f._saldo * (+f.cotiz || 0))}</td>
       <td title="${esc(f.obs || '')}" style="color:var(--t2)">${esc(f.obs || '')}</td></tr>`; }).join('');
   body.innerHTML = `<table class="wl-t sgv-cebra"><thead><tr><th style="width:80px">Fecha</th><th style="width:170px">Tipo</th><th style="width:120px">Número</th>
-      <th class="r" style="width:150px">Importe $</th><th class="r" style="width:90px">Cotiz.</th><th class="r" style="width:120px">U$S</th><th class="r" style="width:130px">Saldo U$S</th><th>Observaciones</th></tr></thead>
+      <th class="r" style="width:150px">Importe $</th><th class="r" style="width:90px">Cotiz.</th><th class="r" style="width:120px">U$S</th><th class="r" style="width:130px">Saldo U$S</th><th class="r wl-sp" style="width:160px" title="Saldo U$S × la cotización del renglón (sólo informativo)">Saldo en $</th><th>Observaciones</th></tr></thead>
     <tbody>${tr}</tbody>
-    <tfoot><tr><td></td><td>TOTAL · ${L.length} mov.</td><td></td><td class="r m">${_wlF(tp)}</td><td></td><td class="r m">${_wlF(tu)}</td><td></td><td></td></tr></tfoot></table>`;
+    <tfoot><tr><td></td><td>TOTAL · ${L.length} mov.</td><td></td><td class="r m">${_wlF(tp)}</td><td></td><td class="r m">${_wlF(tu)}</td><td></td><td></td><td></td></tr></tfoot></table>`;
   if (alFinal) { body.scrollTop = body.scrollHeight; }
 }
 function wlElegir(id) { _wlSel = id; document.querySelectorAll('.wl-t tbody tr').forEach(tr => tr.classList.toggle('wl-sel', tr.dataset.id === String(id))); }
@@ -133,16 +134,17 @@ async function wlExcel() {
   const L = _wlFiltradas(); if (!L.length) { toast('No hay movimientos', 'err'); return; }
   try { await _wlExcelJS(); } catch (e) { toast(e.message, 'err'); return; }
   const wb = new ExcelJS.Workbook(); const ws = wb.addWorksheet('Watchland');
-  ws.columns = [{ width: 11 }, { width: 22 }, { width: 14 }, { width: 18 }, { width: 10 }, { width: 14 }, { width: 14 }, { width: 40 }];
+  ws.columns = [{ width: 11 }, { width: 22 }, { width: 14 }, { width: 18 }, { width: 10 }, { width: 14 }, { width: 14 }, { width: 18 }, { width: 40 }];
   ws.addRow(['Watchland - Cuenta corriente']).font = { bold: true, size: 14 }; ws.addRow([]);
-  const hr = ws.addRow(['Fecha', 'Tipo', 'Número', 'Importe $', 'Cotiz.', 'U$S', 'Saldo U$S', 'Observaciones']);
+  const hr = ws.addRow(['Fecha', 'Tipo', 'Número', 'Importe $', 'Cotiz.', 'U$S', 'Saldo U$S', 'Saldo en $', 'Observaciones']);
   hr.font = { bold: true }; hr.eachCell(c => { c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2EAF5' } }; });
-  L.forEach(f => { const r = ws.addRow([new Date(f.fecha + 'T12:00:00'), _wlNomTipo(f.tipo), f.numero || '', _wlPesos(f), +f.cotiz, _wlUsd(f), f._saldo, f.obs || '']);
-    r.getCell(1).numFmt = 'dd/mm/yy'; [4, 5, 6, 7].forEach(i => r.getCell(i).numFmt = '#,##0.00'); });
+  L.forEach(f => { const r = ws.addRow([new Date(f.fecha + 'T12:00:00'), _wlNomTipo(f.tipo), f.numero || '', _wlPesos(f), +f.cotiz, _wlUsd(f), f._saldo, f._saldo * (+f.cotiz || 0), f.obs || '']);
+    r.getCell(1).numFmt = 'dd/mm/yy'; [4, 5, 6, 7, 8].forEach(i => r.getCell(i).numFmt = '#,##0.00');
+    r.getCell(8).font = { bold: true }; r.getCell(8).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF3C4' } }; });
   const n = 3 + L.length;
   const t = ws.addRow(['Total', '', '', { formula: `SUM(D4:D${n})` }, '', { formula: `SUM(F4:F${n})` }]); t.font = { bold: true }; [4, 6].forEach(i => t.getCell(i).numFmt = '#,##0.00');
   ws.views = [{ state: 'frozen', ySplit: 3 }];
-  ws.autoFilter = { from: { row: 3, column: 1 }, to: { row: n, column: 8 } };
+  ws.autoFilter = { from: { row: 3, column: 1 }, to: { row: n, column: 9 } };
   _wlBajar(await sgvXlsBuffer(wb), `Watchland_${new Date().toISOString().substring(0, 10)}.xlsx`);
 }
 function wlImprimir() {
