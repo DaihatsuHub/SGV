@@ -56,7 +56,7 @@ function wlPintar(alFinal) {
   let tp = 0, tu = 0;
   const tr = L.map(f => { const p = _wlPesos(f), u = _wlUsd(f); tp += p; tu += u;
     return `<tr class="${f.id === _wlSel ? 'wl-sel' : ''}" data-id="${f.id}" onclick="wlElegir(${f.id})" ondblclick="wlModif()">
-      <td class="m">${_wlFec(f.fecha)}</td><td>${esc(_wlNomTipo(f.tipo))}</td><td class="m">${esc(f.numero || '')}</td>
+      <td class="m">${_wlFec(f.fecha)}</td><td${f.tipo === 'FAC' ? ' style="font-weight:700"' : ''}>${esc(_wlNomTipo(f.tipo))}</td><td class="m">${esc(f.numero || '')}</td>
       <td class="r m" style="color:${p < 0 ? 'var(--grn)' : 'var(--red)'}">${_wlF(p)}</td>
       <td class="r m" style="color:var(--t2)">${_wlF(f.cotiz)}</td>
       <td class="r m" style="color:${u < 0 ? 'var(--grn)' : 'var(--red)'}">${_wlF(u)}</td>
