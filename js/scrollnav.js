@@ -17,7 +17,11 @@
       box-shadow:0 2px 8px rgba(0,0,0,.18);opacity:.75;transition:opacity .15s}
     #sgv-snav button:hover{opacity:1}
     #sgv-snav button:disabled{opacity:.25;cursor:default}
-    @media print{#sgv-snav{display:none!important}}`;
+    /* Mientras se ven las flechas, la pantalla deja libre el borde derecho
+       para que no queden encima de la grilla (Ricardo, 30/12/2026) */
+    body.sgv-snav-on .page.active{padding-right:46px}
+    body.sgv-snav-on .page-list.active{padding-right:38px}
+    @media print{#sgv-snav{display:none!important} body.sgv-snav-on .page.active,body.sgv-snav-on .page-list.active{padding-right:0}}`;
   document.head.appendChild(st);
 
   const nav = document.createElement('div'); nav.id = 'sgv-snav';
@@ -34,7 +38,7 @@
   function objetivo(){
     const modal = [...document.querySelectorAll('body > div')].some(d => d !== nav && d.id !== 'sgv-snav' &&
       getComputedStyle(d).position === 'fixed' && d.offsetWidth >= innerWidth * .9 && d.offsetHeight >= innerHeight * .9);
-    if (modal) return null;
+    if (modal) return 'modal';
     const pag = document.querySelector('.page.active') || document.body;
     let mejor = null, area = 0;
     // Sólo los contenedores (no cada renglón: una grilla puede tener miles)
@@ -51,8 +55,12 @@
 
   let actual = null;
   function revisar(){
-    actual = objetivo();
+    const o = objetivo();
+    // Con un popup abierto se ocultan, pero el margen queda igual (si no, la grilla de atrás "salta")
+    if (o === 'modal') { actual = null; nav.style.display = 'none'; return; }
+    actual = o;
     nav.style.display = actual ? 'flex' : 'none';
+    document.body.classList.toggle('sgv-snav-on', !!actual);
     if (actual) {
       bUp.disabled = actual.scrollTop <= 2;
       bDn.disabled = actual.scrollTop + actual.clientHeight >= actual.scrollHeight - 2;
