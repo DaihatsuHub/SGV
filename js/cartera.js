@@ -235,7 +235,10 @@ function cartFit(){
   const PAD     = 24;                            // padding horizontal del thead (12+12)
   const natural = sum + selW + (tracks-1)*6 + PAD;
   const parent  = wrap.parentElement;
-  const avail   = parent ? parent.clientWidth : natural;
+  // Ancho ÚTIL del contenedor: clientWidth incluye el padding (p. ej. el margen
+  // que dejan las flechas de scroll), así que se descuenta (Ricardo, 30/12/2026)
+  let avail = natural;
+  if(parent){ const cs=getComputedStyle(parent); avail=parent.clientWidth-(parseFloat(cs.paddingLeft)||0)-(parseFloat(cs.paddingRight)||0); }
   if(natural>0 && avail>0){
     wrap.style.width = natural + 'px';
     wrap.style.zoom  = Math.min(1, avail / natural).toFixed(4);   // nunca AGRANDA; solo achica si no entra

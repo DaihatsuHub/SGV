@@ -197,7 +197,9 @@ function reciFit(){
   const PAD     = 24;
   const natural = sum + (tracks-1)*6 + PAD;
   const parent  = wrap.parentElement;
-  const avail   = parent ? parent.clientWidth : natural;
+  // Ancho ÚTIL: sin el padding del contenedor (margen de las flechas de scroll)
+  let avail = natural;
+  if(parent){ const cs=getComputedStyle(parent); avail=parent.clientWidth-(parseFloat(cs.paddingLeft)||0)-(parseFloat(cs.paddingRight)||0); }
   if(natural>0 && avail>0){
     const z = Math.min(1, avail/natural);   // nunca AGRANDA (letra normal); solo achica si no entra
     wrap.style.width = natural+'px';
