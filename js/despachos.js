@@ -266,9 +266,10 @@ function despMonArt(artCod){
   const a=(ARTS||[]).find(x=>(x.ART_COD||'').trim()===(artCod||'').trim());
   return a ? (String(a.ART_MONEDA||'P').trim()||'P') : '';
 }
-function despMonOpts(artCod, sel){
+function despMonOpts(artCod, sel, conActual){
   const ma=despMonArt(artCod);
-  const ok = ma ? [...new Set([ma,'A'])] : null;          // sin artículo elegido: todas
+  // conActual: también la que ya tiene el ítem (despachos viejos)
+  const ok = ma ? [...new Set([ma,'A', ...(conActual&&sel?[sel]:[])])] : null;   // sin artículo elegido: todas
   const L=(TABLAS['MONE']||[]).filter(m=>!ok || ok.includes(m.CODIGO));
   const s = (sel && L.some(m=>m.CODIGO===sel)) ? sel : (ma || 'P');
   return L.map(m=>`<option value="${m.CODIGO}"${m.CODIGO===s?' selected':''}>${esc(m.STRING1||'')} ${esc(m.DETALLE||'')}</option>`).join('');
@@ -407,9 +408,14 @@ function despGastoModal(desp, items){
   const totFob  = items.reduce((s,it)=>s+((Number(it.dep_fob)||0)*(Number(it.dep_ent)||0)),0);
   const gasActual = Number(items[0]?.dep_gas2)||0;
   const cotActual = Number(items[0]?.dep_cotiz)||0;
-  const monCod = items[0]?.dep_moneda || 'P';
-  const mm=(TABLAS['MONE']||[]).find(m=>m.CODIGO===monCod);
-  const mon = mm?(mm.STRING1||mm.CODIGO):'$';
+  // MONEDA POR ÍTEM (Ricardo, 30/12/2026): la del artículo o Dólar Aduana
+  const _simb = c => { const mm=(TABLAS['MONE']||[]).find(m=>m.CODIGO===(c||'P')); return mm?(mm.STRING1||mm.CODIGO):'$'; };
+  const _mons = [...new Set(items.map(it=>it.dep_moneda||'P'))];
+  const mon = _mons.length===1 ? _simb(_mons[0]) : '';
+  const _monTodos = '<option value="">La de cada ítem</option>' + (TABLAS['MONE']||[])
+    .filter(m=>m.CODIGO==='A' || items.some(it=>despMonArt(it.dep_art)===m.CODIGO))
+    .map(m=>`<option value="${m.CODIGO}">${esc(m.STRING1||'')} ${esc(m.DETALLE||'')}</option>`).join('');
+  window._despGastoItems = items;
   let ov=document.getElementById('ov-desp-gasto');
   if(!ov){ ov=document.createElement('div'); ov.id='ov-desp-gasto'; ov.className='ov'; document.body.appendChild(ov); }
   ov.innerHTML=`<div class="modal" style="max-width:760px;width:96%">
@@ -424,6 +430,9 @@ function despGastoModal(desp, items){
       <div class="fgrp" style="max-width:160px"><label class="flbl2">Cotización del despacho</label>
         <input id="di-cotiz" class="finp" type="text" value="${cotActual?fmtN(cotActual,2):''}" placeholder="0,00" onclick="this.select()" style="width:100%;text-align:right;font-size:15px;font-weight:700">
       </div>
+      <div class="fgrp" style="max-width:170px"><label class="flbl2">Moneda (todos)</label>
+        <select id="dg-mon-todos" class="finp" style="width:100%" onchange="despGastoMonTodos(this.value)">${_monTodos}</select>
+      </div>
       <div style="font-size:12px;color:var(--t2);padding-bottom:6px">Se recalcula <strong>Costo = FOB × (1 + %/100)</strong> en los ${items.length} artículos. La <strong>cotización</strong> —la del día que entró la mercadería— lleva ese costo a pesos en los informes de resultado.</div>
     </div>
     <div style="max-height:300px;overflow:auto;border:1px solid var(--b1);border-radius:6px">
@@ -434,6 +443,7 @@ function despGastoModal(desp, items){
           <th style="text-align:right;padding:6px 8px;border-bottom:1px solid var(--b1)">Cant</th>
           <th style="text-align:right;padding:6px 8px;border-bottom:1px solid var(--b1)">FOB unit.</th>
           <th style="text-align:right;padding:6px 8px;border-bottom:1px solid var(--b1)">FOB total</th>
+          <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--b1)">Moneda</th>
         </tr></thead>
         <tbody>
           ${items.map((it,i)=>{
@@ -443,8 +453,9 @@ function despGastoModal(desp, items){
               <td style="padding:5px 8px;font-family:var(--mono);color:var(--acc)">${esc(it.dep_art||'')}</td>
               <td style="padding:5px 8px">${esc(art?art.ART_DES:'')}</td>
               <td style="padding:5px 8px;text-align:right">${it.dep_ent||0}</td>
-              <td style="padding:5px 8px;text-align:right">${mon} ${fmtN(it.dep_fob,2)}</td>
-              <td style="padding:5px 8px;text-align:right">${mon} ${fmtN(fobTot,2)}</td>
+              <td style="padding:5px 8px;text-align:right">${fmtN(it.dep_fob,2)}</td>
+              <td style="padding:5px 8px;text-align:right">${fmtN(fobTot,2)}</td>
+              <td style="padding:3px 8px"><select class="finp dg-mon-it" data-art="${esc(it.dep_art||'')}" style="font-size:12px;padding:2px 4px;min-width:130px">${despMonOpts(it.dep_art, it.dep_moneda||'P', true)}</select></td>
             </tr>`;
           }).join('')}
         </tbody>
@@ -453,6 +464,7 @@ function despGastoModal(desp, items){
           <td style="padding:8px;text-align:right">${totUnid}</td>
           <td></td>
           <td style="padding:8px;text-align:right">${mon} ${fmtN(totFob,2)}</td>
+          <td></td>
         </tr></tfoot>
       </table>
     </div>
@@ -465,6 +477,15 @@ function despGastoModal(desp, items){
   ov.classList.add('open');
 }
 
+// "Moneda (todos)" en el % de gasto: la pone en los ítems que la admiten
+function despGastoMonTodos(v){
+  const items=window._despGastoItems||[];
+  document.querySelectorAll('#ov-desp-gasto .dg-mon-it').forEach(sl=>{
+    const it=items.find(x=>(x.dep_art||'')===sl.dataset.art);
+    const val = v || (it && it.dep_moneda) || 'P';
+    if([...sl.options].some(o=>o.value===val)) sl.value=val;
+  });
+}
 async function despGastoConfirmar(desp){
   // Formato es-AR: "1.500,00" → 1500
   const num = id => sgvParseNum(document.getElementById(id)?.value);
@@ -473,16 +494,18 @@ async function despGastoConfirmar(desp){
   // Los dos son obligatorios: sin gasto o sin cotización el costo queda
   // incompleto y los informes de resultado no lo pueden usar.
   if(pct<=0){ toast('El % de gasto no puede ser 0','err'); document.getElementById('di-gasto')?.focus(); return; }
-  if(cotiz<=0){ toast('Cargá la cotización del despacho','err'); document.getElementById('di-cotiz')?.focus(); return; }
+  const monedas={}; document.querySelectorAll('#ov-desp-gasto .dg-mon-it').forEach(sl=>{ monedas[sl.dataset.art]=sl.value; });
+  // La cotización hace falta si algún ítem no está en pesos
+  if(cotiz<=0 && Object.values(monedas).some(m=>m!=='P')){ toast('Cargá la cotización del despacho','err'); document.getElementById('di-cotiz')?.focus(); return; }
   const btn=document.getElementById('di-gasto-conf');
   if(btn){ btn.disabled=true; btn.textContent='⏳ Aplicando…'; }
   procesandoOn('Aplicando % de gasto…');
   syncSaving();
   try {
-    const res = await apiPost('/despachos/aplicar-gasto', { desp, pct, cotiz });
+    const res = await apiPost('/despachos/aplicar-gasto', { desp, pct, cotiz, monedas });
     if(!res.ok){ syncErr(); procesandoOff(); toast(res.error||'Error','err'); if(btn){btn.disabled=false;btn.textContent='✓ Aplicar';} return; }
     // actualizar DESPS en memoria
-    DESPS.forEach(d=>{ if(d.dep_desp===desp){ d.dep_gas2=res.pct; d.dep_cotiz=res.cotiz; d.dep_costo=Math.round((Number(d.dep_fob)||0)*(1+res.pct/100)*100)/100; } });
+    DESPS.forEach(d=>{ if(d.dep_desp===desp){ d.dep_gas2=res.pct; d.dep_cotiz=res.cotiz; d.dep_costo=Math.round((Number(d.dep_fob)||0)*(1+res.pct/100)*100)/100; if(res.monedas && res.monedas[d.dep_art]) d.dep_moneda=res.monedas[d.dep_art]; } });
     syncOk(); procesandoOff();
     document.getElementById('ov-desp-gasto').classList.remove('open');
     renderDesp();
