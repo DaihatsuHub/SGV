@@ -164,6 +164,7 @@
         <button class="dd-item" id="ddi-oc" onclick="showSubPage('cmp','oc');renderOC()">📋 Ordenes de Compra</button>
         <button class="dd-item" id="ddi-desp" onclick="showSubPage('cmp','desp')">🚢 Despachos</button>
         <button class="dd-item" id="ddi-gast" onclick="showSubPage('cmp','gast')">💸 Gastos Generales</button>
+        <button class="dd-item" id="ddi-watchland" onclick="showSubPage('cmp','watchland')">⌚ Watchland - CCte</button>
         <button class="dd-item" id="ddi-regc" onclick="showSubPage('cmp','regc')">📒 Registro de Compras (IVA)</button>
         <button class="dd-item" id="ddi-cret" onclick="showSubPage('cmp','cret')">🧾 Certificados de Retenciones</button>
         <div style="height:1px;background:rgba(255,255,255,0.15);margin:6px 12px"></div>
@@ -502,6 +503,62 @@
       <div style="font-size:11px;color:var(--t3)">La columna la decide el rubro (los retiros van en negativo). Saldo = anterior + aporte − debe + haber.</div>
     </div>
     <div class="mft"><button class="btn" onclick="closeOv('ov-soc')">Cancelar</button><button class="btn pri" onclick="socGuardar()">💾 Grabar</button></div>
+  </div>
+</div>
+
+<div class="page" id="page-watchland">
+  <div class="toolbar">
+    <button class="btn pri" onclick="wlAlta()">＋ Alta</button>
+    <button class="btn" onclick="wlModif()">✏️ Modificar</button>
+    <button class="btn" onclick="wlDuplicar()" title="Copia el movimiento elegido con la fecha de hoy">⧉ Duplicar</button>
+    <button class="btn dng" onclick="wlBorrar()">✕ Baja</button>
+    <span class="tb-sep"></span>
+    <label style="font-size:12px;color:var(--t2)">Desde</label><input type="date" class="finp" id="wl-desde" style="width:140px" onchange="wlPintar(true)">
+    <label style="font-size:12px;color:var(--t2)">Hasta</label><input type="date" class="finp" id="wl-hasta" style="width:140px" onchange="wlPintar(true)">
+    <select class="fsel" id="wl-tipo" onchange="wlPintar(true)"><option value="">Todos los tipos</option></select>
+    <div class="srch-wrap"><span class="srch-ico">⌕</span>
+      <input class="srch" id="wl-q" placeholder="Número u observación…" onfocus="this.select()" oninput="wlPintar(true)">
+      <button class="srch-clr" onclick="clrSrch('wl-q',function(){wlPintar(true)})" title="Limpiar">✕</button></div>
+    <div class="tb-dd">
+      <button class="btn" onclick="tbDd(this)">📤 Salidas/Informes ▾</button>
+      <div class="tb-dd-menu">
+        <button class="tb-dd-it" onclick="wlResumen()">📊 Resumen por tipo</button>
+        <button class="tb-dd-it" onclick="wlImprimir()">🖨 Imprimir (lo filtrado)</button>
+        <button class="tb-dd-it" onclick="wlExcel()">⬇ Excel (lo filtrado)</button>
+        <button class="tb-dd-it" style="border-top:1px solid var(--b1)" onclick="wlTipos()">🗂 Tipos de movimiento</button>
+      </div></div>
+    <div class="spacer"></div><span id="wl-tot" style="font-size:13px;color:var(--t2)"></span>
+  </div>
+  <style>
+    #wl-body{max-height:calc(100vh - 210px);overflow:auto;border:1px solid var(--b1);border-radius:8px;background:var(--s1)}
+    .wl-t{width:100%;border-collapse:separate;border-spacing:0;font-size:12px}
+    .wl-t th{position:sticky;top:0;z-index:2;background:var(--s3);color:var(--t2);font-size:11px;text-align:left;padding:6px 8px;border-bottom:1px solid var(--b1)}
+    .wl-t td{padding:4px 8px;border-bottom:1px solid var(--b1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:420px;cursor:pointer}
+    .wl-t .r{text-align:right} .wl-t .c{text-align:center} .wl-t .m{font-family:var(--mono)}
+    .wl-t tfoot td{position:sticky;bottom:0;background:var(--s2);font-weight:700;border-top:2px solid var(--acc)}
+    .wl-t tr.wl-sel td{background:rgba(26,86,219,.18) !important}
+  </style>
+  <div id="wl-body"></div>
+</div>
+
+<div class="ov" id="ov-wl">
+  <div class="modal" style="width:620px;max-width:95vw">
+    <div class="mhd"><div class="mtit"><span id="wl-mtit">Nuevo movimiento</span></div><button class="mcls" onclick="closeOv('ov-wl')">✕</button></div>
+    <div class="mbdy">
+      <div class="frow">
+        <div class="fgrp"><label class="flbl2">Fecha *</label><input type="date" class="finp" id="wlf-fecha"></div>
+        <div class="fgrp" style="flex:2"><label class="flbl2">Tipo *</label><select class="finp" id="wlf-tipo" onchange="wlCalc()"></select></div>
+        <div class="fgrp"><label class="flbl2">Número</label><input class="finp" id="wlf-num" maxlength="40" placeholder="09517"></div>
+      </div>
+      <div class="frow">
+        <div class="fgrp"><label class="flbl2">Importe $ *</label><input class="finp" id="wlf-imp" inputmode="decimal" onfocus="this.select()" onmouseup="event.preventDefault()" oninput="wlCalc()" style="text-align:right"></div>
+        <div class="fgrp"><label class="flbl2">Cotización *</label><input class="finp" id="wlf-cotiz" inputmode="decimal" onfocus="this.select()" onmouseup="event.preventDefault()" oninput="wlCalc()" style="text-align:right"></div>
+        <div class="fgrp" style="flex:1.4"><label class="flbl2">Efecto</label><div id="wlf-calc" style="padding:7px 2px;font-size:13px;font-weight:600">—</div></div>
+      </div>
+      <div class="fgrp"><label class="flbl2">Observaciones</label><input class="finp" id="wlf-obs"></div>
+      <div style="font-size:11px;color:var(--t3)">El importe va siempre en positivo: el tipo decide si suma o resta deuda. La cotización propuesta es la del último movimiento cargado.</div>
+    </div>
+    <div class="mft"><button class="btn" onclick="closeOv('ov-wl')">Cancelar</button><button class="btn pri" onclick="wlGuardar()">💾 Grabar</button></div>
   </div>
 </div>
 
@@ -2873,6 +2930,7 @@
 
 <script src="js/supabase-client.js"></script>
 <script src="js/socios.js?v=2"></script>
+<script src="js/watchland.js?v=1"></script>
 <script src="js/api.js?v=3"></script>
 <script src="js/progreso.js?v=2"></script>
 <script src="js/sgvprint.js?v=20"></script>
@@ -2886,7 +2944,7 @@
 <script src="js/ui.js?v=21"></script>
 <script src="js/listamovil.js?v=1"></script>
 <script src="js/columnas.js?v=7"></script>
-<script src="js/nav.js?v=12"></script>
+<script src="js/nav.js?v=13"></script>
 <script src="js/articulos.js?v=12"></script>
 <script src="js/clientes.js?v=4"></script>
 <script src="js/tablas.js?v=4"></script>
@@ -2896,7 +2954,7 @@
 <script src="js/buscamail.js?v=2"></script>
 <script src="js/reglas.js?v=3"></script>
 <script src="js/reglas2.js?v=4"></script>
-<script src="js/permisos.js?v=14"></script>
+<script src="js/permisos.js?v=15"></script>
 <script src="js/facturacion.js?v=22"></script>
 <script src="js/mailpdf.js?v=4"></script>
 <script src="js/despachos.js?v=6"></script>

@@ -178,6 +178,7 @@ const MENU_DEF = [
     { id:'ddi-oc',   mod:'oc',   label:'📋 Ordenes de Compra' },
     { id:'ddi-desp', mod:'desp', label:'🚢 Despachos' },
     { id:'ddi-gast', mod:'gast', label:'💸 Gastos Generales' },
+    { id:'ddi-watchland', mod:'watchland', label:'⌚ Watchland - CCte' },   // lo habilita "Qué ve cada grupo" (arranca apagado, 30/12/2026)
     { id:'ddi-regc', mod:'regc', label:'📒 Registro de Compras (IVA)', tabla:true },
     { id:'ddi-cret', mod:'cret', label:'🧾 Certificados de Retenciones', tabla:true },
     { id:'ddi-cgas', mod:'cgas', label:'🏷 Conceptos de Gasto', tabla:true },

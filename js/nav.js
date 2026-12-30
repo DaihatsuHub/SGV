@@ -104,6 +104,7 @@ function showSubPage(menu, sub) {
   else if (sub==='cret') { if(typeof renderCertRet==='function') renderCertRet(); }
   else if (sub==='meli') { if(typeof renderMeli==='function') renderMeli(); }
   else if (sub==='socios') { if(typeof renderSocios==='function') renderSocios(); }
+  else if (sub==='watchland') { if(typeof renderWatchland==='function') renderWatchland(); }
   else if (sub==='antig') { if(typeof renderAntiguedad==='function') renderAntiguedad(); }
   else if (sub==='ctip') renderCtip();
   else if (sub==='mone') renderTabGral('MONE');
