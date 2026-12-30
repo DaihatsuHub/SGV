@@ -84,6 +84,32 @@ async function sgvVerComp(nro){
         }).join('') + `</div>`;
   }
 
+  // DETALLE de los comprobantes sin renglones: NC/ND por leyenda y cheques
+  // rechazados (Ricardo, 30/12/2026)
+  if(!items.length){
+    let det='';
+    if(tipo==='R'){
+      try{
+        const rc=await apiGet('/cheques-rechazados/'+encodeURIComponent((f.fac_nro||'').trim()));
+        const c=rc&&rc.cheque;
+        if(c){
+          const bn=((typeof TABLAS!=='undefined'?TABLAS['BANC']:null)||[]).find(b=>String(b.CODIGO).trim()===String(c.banco||'').trim());
+          const fila=(l,v)=>v?`<div style="display:flex;gap:6px"><span style="color:var(--t3);width:96px;flex-shrink:0">${l}</span><span style="font-weight:600">${v}</span></div>`:'';
+          det+=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:3px 18px;font-size:13px">
+            ${fila('Banco',_vcEsc((c.banco||'')+(bn?' — '+bn.DETALLE:'')))}${fila('Localidad',_vcEsc(c.localidad||''))}
+            ${fila('N° cheque',_vcEsc(c.numero||''))}${fila('Fecha de pago',c.fecha_pago?_vcFec(c.fecha_pago):'')}
+            ${fila('Librador',_vcEsc(c.librador||''))}${fila('N° de cuenta',_vcEsc(c.cuenta||''))}
+            ${fila('Importe',_vcFmt(c.importe))}${fila('Gasto',Number(c.gasto)?_vcFmt(c.gasto):'')}
+          </div>${c.concepto?`<div style="margin-top:6px;white-space:pre-wrap;font-size:13px">${_vcEsc(c.concepto)}</div>`:''}`;
+        }
+      }catch(e){ console.warn('vercomp cheque', e); }
+    }
+    if(String(f.fac_leyenda||'').trim())
+      det+=`<div style="white-space:pre-wrap;font-size:13px;line-height:1.5${det?';margin-top:8px':''}">${_vcEsc(String(f.fac_leyenda).trim())}</div>`;
+    if(det) h+=`<div style="border:1px solid var(--b1);border-radius:8px;padding:8px 10px;margin-bottom:10px;background:var(--s2)">
+        <div style="font-size:11px;font-weight:700;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px">${tipo==='R'?'Cheque rechazado':'Detalle'}</div>${det}</div>`;
+  }
+
   const linea=(l,v,b)=>`<div style="display:flex;justify-content:space-between;gap:20px;padding:2px 0;${b?'font-weight:700;font-size:15px;border-top:1px solid var(--b1);margin-top:3px;padding-top:5px':'font-size:13px;color:var(--t2)'}"><span>${l}</span><span style="font-family:var(--mono)">${mon} ${_vcFmt(v)}</span></div>`;
   h+=`<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><div style="min-width:260px">
       ${(Number(f.fac_iva)||0)>0?linea('Subtotal neto',(Number(f.fac_sub)||0)-(Number(f.fac_iva)||0))+linea('IVA',f.fac_iva):linea('Subtotal',f.fac_sub)}
