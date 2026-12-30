@@ -790,7 +790,10 @@ async function renderFacDetalle(f, vista) {
   // Consumidor Final: venta prepaga, no lleva "Esperar Pago" (Ricardo, Oct 2026)
   const _esCF = String(f.fac_tiva||'').trim().toUpperCase()==='C';
   const _espera = esFactura && !_esCF && !!f.fac_esperar_pago && _conSaldo;   // sólo FACTURAS
-  const _dsel = _puedeModifFac && !f.fac_anul;
+  // Entrega, transporte, "Esperar Pago", comentario y firmas: los cambia quien
+  // los VE, sin depender de "Modificar" (Ricardo, 30/12/2026)
+  const _puedeSeguim = (typeof puedeh==='function') ? puedeh('fac','ver') : false;
+  const _dsel = _puedeSeguim && !f.fac_anul;
   const espEdit = (esFactura && !_esCF && _conSaldo)
     ? `<label style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap;${_dsel?'cursor:pointer':''}">
          <input type="checkbox" ${_espera?'checked':''} ${_dsel?'':'disabled'} onchange="facGuardarCampo('${f.fac_nro}','esperar_pago',this.checked)" style="accent-color:var(--red)">
@@ -810,7 +813,7 @@ async function renderFacDetalle(f, vista) {
 
   // Fecha de entrega (fac_salida): editable si tiene permiso modificar en facturas
   const _salVal = (f.fac_salida||'').substring(0,10);
-  const salEdit = (_puedeModifFac && !(f.fac_esperar_pago && Math.abs(Number(f.fac_saldo)||0)>0.005))
+  const salEdit = (_puedeSeguim && !f.fac_anul && !(f.fac_esperar_pago && Math.abs(Number(f.fac_saldo)||0)>0.005))
     ? `<input type="date" value="${_salVal}" style="background:var(--s3);border:1px solid var(--b1);border-radius:4px;color:var(--txt);padding:1px 6px;font-family:var(--mono);font-size:12px" onchange="facGuardarSalida('${f.fac_nro}',this.value)">`
     : (_salVal ? _salVal.split('-').reverse().join('/') : '<span style="color:var(--wrn,#f59e0b)">pendiente</span>');
 
@@ -1214,7 +1217,7 @@ function _ccLocProv(cli){
 async function facComentario(facNro){
   const f=FACS.find(x=>x.fac_nro===facNro); if(!f) return;
   await facRefrescar(f);        // siempre el dato del server
-  const puede=(typeof puedeh==='function') && puedeh('fac','modif');
+  const puede=(typeof puedeh==='function') && puedeh('fac','ver') && !sgvBtnOculto('fac-comentario');
   document.getElementById('fac-coment-modal')?.remove();
   const m=document.createElement('div');
   m.id='fac-coment-modal';
@@ -1249,7 +1252,7 @@ async function facComentarioGuardar(facNro){
 async function facFirmar(facNro){
   const f=FACS.find(x=>x.fac_nro===facNro); if(!f) return;
   await facRefrescar(f);                    // siempre el dato del server
-  const puede=(typeof puedeh==='function') && puedeh('fac','modif') && !f.fac_anul;
+  const puede=(typeof puedeh==='function') && puedeh('fac','ver') && !sgvBtnOculto('fac-firmar') && !f.fac_anul;
   document.getElementById('fac-firma-modal')?.remove();
   const m=document.createElement('div');
   m.id='fac-firma-modal';
