@@ -2638,7 +2638,7 @@
     <div class="mbdy">
       <div class="fgrp"><label class="flbl2">Fecha</label><input class="finp" id="ocpago-fecha" type="date"></div>
       <div class="fgrp" style="margin-top:12px"><label class="flbl2">Aplicar a (elegí uno)</label><div id="ocpago-opts" style="display:flex;flex-direction:column;gap:7px;margin-top:4px"></div></div>
-      <div class="fgrp" style="margin-top:12px"><label class="flbl2">Importe</label><input class="finp" id="ocpago-imp" type="text" inputmode="decimal" onfocus="this.select()" onclick="this.select()" oninput="ocPagoChk()"><div id="ocpago-hint" style="font-size:11px;color:var(--t3);margin-top:4px">&nbsp;</div></div>
+      <div class="fgrp" style="margin-top:12px"><label class="flbl2">Importe</label><input class="finp" id="ocpago-imp" type="text" inputmode="decimal" onfocus="this.select()" onmouseup="event.preventDefault()" oninput="ocPagoChk()"><div id="ocpago-hint" style="font-size:11px;color:var(--t3);margin-top:4px">&nbsp;</div></div>
     </div>
     <div class="mft"><button class="btn" onclick="closeOv('ov-ocpago')">Cancelar</button><button class="btn pri" id="ocpago-save" onclick="ocPagoSave()">💾 Registrar</button></div>
   </div>
@@ -2907,7 +2907,7 @@
 <script src="js/retenciones.js?v=2"></script>
 <script src="js/recibos.js?v=13"></script>
 <script src="js/cartera.js?v=5"></script>
-<script src="js/oc.js?v=2"></script>
+<script src="js/oc.js?v=3"></script>
 <script src="js/fichacli.js?v=4"></script>
 <script src="js/comprascli.js?v=3"></script>
 <script src="js/saldoscont.js?v=2"></script>

@@ -417,14 +417,22 @@ function ocPagoOpen(pedido){
   ].filter(b=>b.saldo>0.005);
   document.getElementById('ocpago-opts').innerHTML=blocks.map((b,i)=>
     `<label style="display:flex;align-items:center;gap:7px;font-size:13px;cursor:pointer">
-       <input type="radio" name="ocpago-tipo" value="${b.t}" data-saldo="${b.saldo}" ${i===0?'checked':''} onchange="ocPagoChk()">
+       <input type="radio" name="ocpago-tipo" value="${b.t}" data-saldo="${b.saldo}" ${i===0?'checked':''} onchange="ocPagoTipo()">
        ${OC_PAGO_LBL[b.t]} <span style="color:var(--t3);font-size:11px">(pend. ${ocFmt(b.saldo)})</span>
      </label>`).join('');
-  ocPagoChk();
+  ocPagoTipo();
   document.getElementById('ov-ocpago').classList.add('open');
   setTimeout(()=>document.getElementById('ocpago-imp')?.focus(),60);
 }
 
+// Al elegir el bloque se propone su saldo pendiente; al hacer clic en el
+// importe queda todo seleccionado y se sobreescribe (Ricardo, 30/12/2026)
+function ocPagoTipo(){
+  const sel=document.querySelector('input[name="ocpago-tipo"]:checked');
+  const el=document.getElementById('ocpago-imp');
+  if(el) el.value=sel?ocFmt(Number(sel.dataset.saldo)||0):'';
+  ocPagoChk();
+}
 function ocPagoChk(){
   const sel=document.querySelector('input[name="ocpago-tipo"]:checked');
   const saldo=sel?(Number(sel.dataset.saldo)||0):0;
