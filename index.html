@@ -598,7 +598,7 @@
     <span class="tb-sep"></span>
     <button class="btn" onclick="gastResumen()">📊 Resumen</button>
     <div class="spacer"></div>
-    <input type="date" class="fsel" id="gast-fecha" onchange="gastIrFecha(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();gastIrFecha(this.value)}" onblur="this.value=''" title="Ir a esa fecha" style="cursor:pointer">
+    <input type="date" class="fsel" id="gast-fecha" data-sgv-enter="queda" onchange="gastIrFecha(this.value)" onblur="this.value=''" title="Ir a esa fecha" style="cursor:pointer">
   </div>
   <div class="tbl-wrap">
     <div id="gast-head"><span>Fecha</span><span>Centro de costos</span><span>Concepto</span><span class="r">Importe</span><span>Detalle</span><span></span></div>
@@ -777,7 +777,7 @@
     </div>
     <button class="btn" onclick="trfExcel()" title="Excel de lo filtrado">⬇ Excel</button>
     <div class="spacer"></div>
-    <input type="date" class="fsel" id="trf-fecha" onchange="trfIrFecha(this.value)" title="Ir a esa fecha" style="cursor:pointer">
+    <input type="date" class="fsel" id="trf-fecha" data-sgv-enter="queda" onchange="trfIrFecha(this.value)" title="Ir a esa fecha" style="cursor:pointer">
   </div>
   <datalist id="trf-cli-list"></datalist>
   <div class="tbl-wrap">
@@ -2971,7 +2971,7 @@
   );
 </script>
 <script src="js/supabase.js?v=4"></script>
-<script src="js/ui.js?v=21"></script>
+<script src="js/ui.js?v=22"></script>
 <script src="js/listamovil.js?v=1"></script>
 <script src="js/columnas.js?v=9"></script>
 <script src="js/nav.js?v=13"></script>

@@ -111,7 +111,9 @@ function sgvFecha(el){
       el._buf?pintar():ver(vis(iso2d(el._iso))); return; }
     if(e.key==='Delete'){ e.preventDefault(); el._buf=''; el.value='';
       el.dispatchEvent(new Event('change',{bubbles:true})); return; }
-    if(e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); if(confirmar()) siguiente(); return; }
+    // data-sgv-enter="queda": buscadores "ir a fecha" — el Enter NO pasa al campo
+    // siguiente, que es el 1er renglón de la grilla y la hacía saltar arriba (Ricardo, 31/12/2026)
+    if(e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); if(confirmar() && el.dataset.sgvEnter!=='queda') siguiente(); return; }
     if(e.key==='Tab'){ confirmar(); return; }
     if(e.key==='Escape'&&el._buf){ el._buf=''; ver(vis(iso2d(el._iso))); e.stopPropagation(); return; }
     if(e.key.length===1&&!e.ctrlKey&&!e.metaKey) e.preventDefault();   // sólo dígitos
