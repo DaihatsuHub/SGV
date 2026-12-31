@@ -66,10 +66,11 @@ function _gPosicionar(fecha, arriba){
   document.querySelector(`#gast-body .g-row[data-i="${i}"]`)?.scrollIntoView({block: arriba?'start':'center'});
   return i;
 }
-// Buscador por fecha: se posiciona y blanquea el campo
+// Buscador por fecha: se posiciona. El campo se blanquea al SALIR de él: antes
+// se blanqueaba en cada cambio y, al tipear la fecha, el primer dígito del año
+// ya disparaba la búsqueda y borraba lo escrito (Ricardo, 31/12/2026).
 function gastIrFecha(val){
-  const inp=document.getElementById('gast-fecha'); if(inp) inp.value='';
-  if(!val) return;
+  if(!val || Number(String(val).substring(0,4))<2000) return;   // todavía tipeando el año
   const i=_gPosicionar(val, false);
   if(i>=0 && String(_gastos[i].fecha||'').substring(0,10)!==val) toast(`No hay gastos del ${_gFechaTxt(val)}: fui al anterior (${_gFechaTxt(_gastos[i].fecha)})`);
 }
