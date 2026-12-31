@@ -305,3 +305,9 @@ body{font-family:var(--sans);background:var(--bg);color:var(--txt);min-height:10
    Para cualquier tabla de informe: class="sgv-cebra" en la tabla (o sgv-fila en cada <tr>). */
 .sgv-cebra tbody tr:nth-child(even){background:var(--cebra)}
 .sgv-cebra tbody tr:hover, tr.sgv-fila:hover{background:rgba(26,86,219,.13) !important}
+
+/* GRILLAS CEBRADAS (Ricardo, 31/12/2026): renglones pares sombreados en todas las
+   grillas de las pantallas. Va como una capa (background-image) encima del color
+   propio del renglón, así no tapa la selección ni los colores especiales
+   (vistos en naranja, anulados, rubros destacados…). */
+.tbl-body > div:nth-child(even){background-image:linear-gradient(var(--cebra),var(--cebra))}
