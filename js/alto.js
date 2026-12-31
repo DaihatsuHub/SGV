@@ -18,19 +18,32 @@
     // Las que achicamos antes: se sueltan para volver a medir (la ventana pudo crecer)
     pg.querySelectorAll('[data-sgv-alto]').forEach(el => { el.style.maxHeight = el.dataset.sgvAlto === '-' ? '' : el.dataset.sgvAlto; });
     const lim = window.innerHeight - MARGEN;
-    const cand = [...pg.querySelectorAll('.tbl-body, .page-list-body, [id$="-body"]')].filter(el => {
-      if(!el.offsetParent) return false;
+    // Dónde termina lo que se ve de la pantalla (en coordenadas de la PÁGINA, por si
+    // quedó corrida): el recuadro de la grilla, pero también lo que haya debajo
+    // (totales, barras de estado…)
+    const fondo = () => {
+      let b = 0;
+      for(const ch of pg.children){
+        if(!ch.offsetParent || ch.tagName === 'STYLE' || ch.tagName === 'SCRIPT') continue;
+        b = Math.max(b, ch.getBoundingClientRect().bottom);
+      }
+      return b + window.scrollY;
+    };
+    // Cajas de alto FIJO que se pueden achicar, de afuera hacia adentro (orden del
+    // documento): las grillas con scroll y los armados de alto completo (Facturación,
+    // paneles de dos columnas, etc.)
+    const cand = [...pg.querySelectorAll('.tbl-body, .page-list-body, [id$="-body"], .fac-layout, [style*="100vh"], [id$="-wrap"]')].filter(el => {
+      if(!el.offsetParent || el.clientHeight <= 120) return false;
       const cs = getComputedStyle(el);
-      return (cs.overflowY === 'auto' || cs.overflowY === 'scroll') && el.clientHeight > 120;
+      return cs.overflowY === 'auto' || cs.overflowY === 'scroll' || el.matches('.fac-layout, [style*="100vh"]');
     });
     for(const el of cand){
-      const caja = el.closest('.tbl-wrap') || el;               // el recuadro que se ve
-      const rc = caja.getBoundingClientRect(), re = el.getBoundingClientRect();
-      // En coordenadas de la PÁGINA: si la página quedó corrida (scroll), igual cuenta
-      const sobra = rc.bottom + window.scrollY - lim;            // cuánto se pasa del margen
-      if(sobra <= 0.5) continue;
+      const sobra = fondo() - lim;                               // cuánto se pasa del margen
+      if(sobra <= 0.5) break;
+      const h = el.getBoundingClientRect().height;
+      if(h - sobra < 120) continue;                              // esa no da para achicar: probar la siguiente
       if(el.dataset.sgvAlto == null) el.dataset.sgvAlto = el.style.maxHeight || '-';
-      el.style.maxHeight = Math.max(120, Math.floor(re.height - sobra)) + 'px';
+      el.style.maxHeight = Math.floor(h - sobra) + 'px';
     }
   }
   function pedir(){ if(!pend){ pend = true; requestAnimationFrame(ajustar); } }
